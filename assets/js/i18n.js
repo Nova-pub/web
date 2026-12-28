@@ -15,6 +15,7 @@ const STR = {
   "nav.catalogues": ["Catalogues", "الكتالوجات"],
   "nav.trends": ["Tendances", "روابط"],
   "nav.quote": ["Demande de devis", "طلب ثمن"],
+  "nav.sales": ["Soldes", "التخفيضات"],
   "nav.finder": ["Trouver un produit", "اعثر على المنتج"],
   "nav.menu": ["Menu", "القائمة"],
   "nav.close": ["Fermer", "إغلاق"],
@@ -60,7 +61,7 @@ const STR = {
   "sec.whySub": ["Ce qui fait de nous le partenaire de confiance des professionnels de la communication visuelle au Maroc.", "ما يجعلنا شريككم الموثوق لمهنيي الاتصال البصري في المغرب."],
   "sec.brandsTitle": ["Marques", "العلامات"],
   "sec.brandsSub": ["Les grandes marques distribuées", "العلامات الكبرى الموزَّعة"],
-  "sec.offersKicker": ["OFFRES & BONNES PLANS", "عروض وخصومات"],
+  "sec.offersKicker": ["SOLDES EN COURS", "تخفيضات جارية"],
   "sec.offersTitle": ["Jusqu'à −30 % sur une sélection", "خصومات تصل إلى 30٪ على مختارات"],
   "sec.offersSub": ["Des promotions renouvelées tout au long de l'année pour les professionnels.", "عروض متجددة طوال السنة للمهنيين."],
   "sec.offersCta": ["Profiter des offres", "استفد من العروض"],
@@ -96,6 +97,20 @@ const STR = {
   "cat.clearRecent": ["Effacer l'historique", "مسح السجل"],
   "cat.noRecent": ["Naviguez dans le catalogue et vos produits vus apparaîtront ici.", "تصفّح الكتالوج وستظهر منتجاتك المشاهدة هنا."],
   "cat.perPage": ["Voir plus de produits", "عرض المزيد من المنتجات"],
+  "cat.filters": ["Filtres", "التصفية"],
+  "cat.showFilters": ["Afficher les filtres", "اعرض التصفية"],
+  "cat.hideFilters": ["Masquer les filtres", "أخفِ التصفية"],
+  "cat.filtersActive": ["actifs", "مفعّل"],
+
+  /* ---------------- devis cart ---------------- */
+  "cart.title": ["Ma sélection", "اختياري"],
+  "cart.sendWa": ["Envoyer la sélection", "أرسل الاختيار"],
+  "cart.toQuote": ["Continuer vers le formulaire", "أكمل نحو الاستمارة"],
+  "cart.clear": ["Vider la sélection", "إفراغ الاختيار"],
+  "cart.empty": ["Votre sélection est vide. Ajoutez des produits depuis le catalogue.", "اختيارك فارغ. أضف منتجات من الكتالوج."],
+  "cart.added": ["Ajouté à votre sélection", "أُضيف إلى اختيارك"],
+  "cart.remove": ["Retirer", "حذف"],
+  "q.selected": ["Produits sélectionnés", "المنتجات المختارة"],
 
   /* ---------------- product page ---------------- */
   "p.inStock": ["En stock", "متوفر"],
@@ -117,6 +132,11 @@ const STR = {
   "p.breadcrumbHome": ["Accueil", "الرئيسية"],
   "p.imageAlt": ["Image du produit", "صورة المنتج"],
   "p.gallery": ["Photos", "صور"],
+  "p.prev": ["Image précédente", "الصورة السابقة"],
+  "p.next": ["Image suivante", "الصورة التالية"],
+  "p.zoomHint": ["Survolez l'image pour zoomer", "مرّر فوق الصورة للتكبير"],
+  "p.addDevis": ["Ajouter au devis", "أضف إلى عرض الثمن"],
+  "p.inDevis": ["Ajouté ✓", "مُضاف ✓"],
 
   /* ---------------- finder wizard ---------------- */
   "f.kicker": ["Assistant produit", "المساعد الذكي"],

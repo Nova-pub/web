@@ -1,14 +1,14 @@
 /* home.js — hero mosaic, category cards, featured/offers rails,
    why-us, brands, trends. All data comes from the synced JSON. */
 import { getCatalog, getContent, imgUrl } from "../api.js";
-import { renderGrid, productCard, bindWa, catName } from "../ui.js";
+import { renderGrid, productCard, bindWa, catName, icon } from "../ui.js";
 import { recommend } from "../recommend.js";
 import { t, isAr, LOCALE } from "../i18n.js";
 
 const CAT_ICON = {
-  "supports-souples": "🖼️", "supports-rigides": "🧱", "support-plv-presentoirs": "🏷️",
-  "eclairage-solutions-led": "💡", "consommables": "🎨", "outillages-equipements": "🛠️",
-  "colles-adhesifs": "🧴", "accessoires-divers": "🧩",
+  "supports-souples": "image", "supports-rigides": "brick", "support-plv-presentoirs": "tag",
+  "eclairage-solutions-led": "bolt", "consommables": "palette", "outillages-equipements": "cog",
+  "colles-adhesifs": "bottle", "accessoires-divers": "puzzle",
 };
 
 const AR_WHY = [
@@ -56,13 +56,13 @@ export async function init() {
   const catGrid = document.getElementById("catGrid");
   if (catGrid) {
     catGrid.innerHTML = roots.map((c) => {
-      const ico = CAT_ICON[c.slug] || "📁";
-      const icon = c.icon
-        ? `<img src="${esc(c.icon)}" alt="" style="width:30px;height:30px" onerror="this.parentElement.innerHTML='${ico}'">`
-        : ico;
+      const fallbackIco = icon(CAT_ICON[c.slug] || "folder");
+      const catIco = c.icon
+        ? `<img src="${esc(c.icon)}" alt="" style="width:30px;height:30px" onerror='window.__icoFail(this, ${JSON.stringify(fallbackIco)})'>`
+        : fallbackIco;
       return `
       <a class="cat-card" href="category.html?slug=${encodeURIComponent(c.slug)}">
-        <span class="cat-card-ico">${icon}</span>
+        <span class="cat-card-ico">${catIco}</span>
         <h3>${esc(catName(c))}</h3>
         <p>${esc(cardText(c.name))}</p>
         <span class="cat-count">${c.count} ${t("cat.results")} →</span>

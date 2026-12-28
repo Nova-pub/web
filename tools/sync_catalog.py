@@ -624,6 +624,67 @@ def homepage_tabs(page: str) -> dict[str, str]:
     return out
 
 
+def image_hygiene(products):
+    """Cards must never look like they show another product's photo.
+
+    The source catalog reuses photos across items (and lists literal
+    duplicates with '-copie' slugs). Two passes:
+      1) drop a product when another product has the same normalized
+         name AND they share imagery (same item listed twice);
+      2) promote the most-unique image to position 0, so the card a
+         visitor sees carries a photo nobody else uses when possible.
+    Returns the cleaned list (same dicts, reordered images).
+    """
+    def img_key(u):
+        return re.sub(r"_(original|md|thumb)(\.\w+)?$", "", u.split("/")[-1])
+
+    def norm_name(s):
+        s = re.sub(r"[^\w\s]", " ", (s or "").lower(), flags=re.UNICODE)
+        return re.sub(r"\s+", " ", s).strip()
+
+    # --- pass 1: identical name + shared imagery = duplicate listing ---
+    by_name, dropped = {}, set()
+    for p in products:
+        key = norm_name(p.get("name", ""))
+        if not key:
+            continue
+        prev = by_name.get(key)
+        if prev is None:
+            by_name[key] = p
+            continue
+        sa = {img_key(u) for u in prev.get("images", [])}
+        sb = {img_key(u) for u in p.get("images", [])}
+        if sa & sb:                       # same photos → same product
+            keep, lose = (prev, p) if len(sa) >= len(sb) else (p, prev)
+            dropped.add(lose["slug"])
+            by_name[key] = keep
+    if dropped:
+        products = [p for p in products if p["slug"] not in dropped]
+
+    # --- pass 2: unique image first ---
+    owner = {}
+    for p in products:
+        for u in p.get("images", []):
+            owner.setdefault(img_key(u), set()).add(p["slug"])
+    for p in products:
+        imgs = p.get("images") or []
+        if len(imgs) < 2:
+            continue
+        if len(owner[img_key(imgs[0])]) == 1:
+            continue
+        best_i, best_n = None, None
+        for i, u in enumerate(imgs):
+            n = len(owner[img_key(u)])
+            if n == 1:
+                best_i, best_n = i, 1
+                break
+            if best_n is None or n < best_n:
+                best_i, best_n = i, n
+        if best_i:
+            p["images"] = [imgs[best_i]] + imgs[:best_i] + imgs[best_i + 1:]
+    return products, dropped
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quiet", action="store_true")
@@ -677,6 +738,15 @@ def main() -> int:
     brands = [parse_brand(p, brand_pages[BASE + p]) for p in sm["brands"] if BASE + p in brand_pages]
     art_pages = fetch_many([BASE + p for p in sm["tendances"]], "articles", q)
     articles = [parse_article(p, art_pages[BASE + p]) for p in sm["tendances"] if BASE + p in art_pages]
+
+    # brand pages list their products — backfill p.brand where empty
+    _bmap = {}
+    for b in brands:
+        for s in b.get("products", []):
+            _bmap.setdefault(s, b["name"])
+    for p in products:
+        if not p.get("brand") and p["slug"] in _bmap:
+            p["brand"] = _bmap[p["slug"]]
 
     log("5/6 static content")
     static_paths = sorted(set(sm["pages"]) | {"/", "/faq", "/a-propos", "/contact", "/catalogues", "/produits", "/brands"})
@@ -753,6 +823,8 @@ def main() -> int:
     DROP_KEYS = {"phones", "emails", "addresses", "wa", "socials",
                  "catalogues", "source", "contact", "categoryIcons"}
     PHONES = re.compile(r"\+212[\d\s().-]{7,}\d|(?<!\d)0[5-7](?:[\s.-]?\d{2}){4}(?!\d)")
+    # pictographic emoji are banned site-wide (AGENTS §3) — strip them from data too
+    EMOJI = re.compile("[\U0001F000-\U0001FAFF\U0001FA70-\U0001FAFF☀-➿⬀-⯿️]")
     EMAILS = re.compile(r"[\w.+-]+@[\w.-]+\.\w{2,}")
     WA_LINK = re.compile(r"https?://(?:www\.)?(?:wa\.me|api\.whatsapp\.com)/\S*", re.I)
     SOCIAL = re.compile(r"https?://(?:www\.)?(?:facebook|instagram|linkedin|youtube|tiktok)\.com/\S*", re.I)
@@ -766,6 +838,7 @@ def main() -> int:
         s = SRC_WORD.sub(BRAND_TOKEN, s)
         s = PHONES.sub("", s)
         s = EMAILS.sub("", s)
+        s = EMOJI.sub("", s)        # no pictographs in client-visible data
         s = re.sub(r"\bdepuis nos plateformes\s+à\s+Salé(?:\s+et\s+Tanger)?", "partout au Maroc", s)
         s = re.sub(r"\bSalé(?:\s+et\s+Tanger)?\b|\bTanger\b", "", s)
         s = re.sub(r"[ \t]{2,}", " ", s)
@@ -795,6 +868,10 @@ def main() -> int:
 
     # product photography is mirrored locally (no third-party host in the
     # published site) before the data is serialised
+    products, dropped_slugs = image_hygiene(products)
+    if dropped_slugs:
+        log(f"   dropped {len(dropped_slugs)} duplicate product(s): "
+            f"{', '.join(sorted(dropped_slugs))}")
     mirror_images(products, log)
 
     content = walk({

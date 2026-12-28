@@ -65,6 +65,18 @@ export function msgProducts(list, source, criteria) {
   return `Bonjour, je souhaite un devis pour ces produits :\n${items}${source ? `\n\nOrigine : ${source}` : ""}${criteria ? `\nCritères : ${criteria}` : ""}\n\nQuantités :\n${sign()}`;
 }
 
+/** Devis cart: several products with quantities. */
+export function msgCart(entries, source) {
+  const ar = isAr();
+  const items = entries.map((e, i) =>
+    `${i + 1}. ${e.p.name}${e.p.sku ? ` (${e.p.sku})` : ""}${e.qty > 1 ? ` × ${e.qty}` : ""}`
+  ).join("\n");
+  if (ar) {
+    return `السلام عليكم، أود عرض ثمن لهذه المنتجات:\n${items}${source ? `\n\nالمصدر: ${source}` : ""}\n\nالكميات:\n${sign()}`;
+  }
+  return `Bonjour, je souhaite un devis pour ces produits :\n${items}${source ? `\n\nOrigine: ${source}` : ""}\n\nQuantités :\n${sign()}`;
+}
+
 /** Structured RFQ from the quote form. */
 export function msgQuote(fields) {
   const ar = isAr();

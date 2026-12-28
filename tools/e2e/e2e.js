@@ -186,6 +186,88 @@ const ok = (name, cond, extra = "") => {
   const nf = await page3.$eval("main", (e) => e.textContent);
   ok("404 renders content", nf.includes("404"), "");
 
+  /* ---------- 11. devis cart: add 2 products → badge → drawer → quote ---------- */
+  console.log("11. devis cart");
+  const page4 = await browser.newPage();
+  await page4.setViewport({ width: 1360, height: 900 });
+  page4.on("pageerror", (e) => errors.push(String(e)));
+  page4.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page4.goto(`${BASE}/products.html`, { waitUntil: "networkidle0" });
+  await page4.evaluate(() => localStorage.removeItem("np_cart"));
+  await page4.reload({ waitUntil: "networkidle0" });
+  await page4.waitForSelector("#grid .p-card [data-add-devis]");
+  const cartSlugs = await page4.$$eval("#grid .p-card", (els) => els.slice(0, 2).map((e) => e.dataset.slug));
+  await page4.click(`.p-card[data-slug="${cartSlugs[0]}"] [data-add-devis]`);
+  await page4.click(`.p-card[data-slug="${cartSlugs[1]}"] [data-add-devis]`);
+  const badge = await page4.$eval("#cartBadge", (e) => e.textContent);
+  ok("cart badge counts 2", badge === "2", `(${badge})`);
+  await page4.click("#cartBtn");
+  await page4.waitForSelector("#cartDrawer .cart-line", { visible: true, timeout: 4000 });
+  const cartLines = await page4.$$eval("#cartDrawer .cart-line", (e) => e.length);
+  ok("cart drawer lists 2 lines", cartLines === 2, `(${cartLines})`);
+  const cartWa = decodeURIComponent((await page4.$eval("#cartWa", (a) => a.getAttribute("href"))) || "");
+  ok("cart WhatsApp targets configured number", cartWa.includes("wa.me/212777668797"), cartWa.slice(0, 60));
+  ok("cart WhatsApp names the products", cartWa.includes("devis pour ces produits"), "");
+  await page4.goto(`${BASE}/quote.html`, { waitUntil: "networkidle0" });
+  const selLines = await page4.$$eval("#cartSel .sel-line", (e) => e.length);
+  ok("quote page shows the selection", selLines === 2, `(${selLines})`);
+  await page4.close();
+
+  /* ---------- 12. cards stock pill + gallery arrows/zoom ---------- */
+  console.log("12. cards & gallery");
+  const page5 = await browser.newPage();
+  await page5.setViewport({ width: 1360, height: 900 });
+  page5.on("pageerror", (e) => errors.push(String(e)));
+  page5.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page5.goto(`${BASE}/products.html`, { waitUntil: "networkidle0" });
+  await page5.waitForSelector("#grid .p-card");
+  const stockCards = await page5.$$eval("#grid .p-card", (els) => els.filter((e) => e.querySelector(".stock-pill")).length);
+  ok("every card shows a stock pill", stockCards === 24, `(${stockCards}/24)`);
+  const shareBtns = await page5.$$eval("#grid .p-card .share-overlay", (els) => els.length);
+  ok("share button rendered on every card", shareBtns === 24, `(${shareBtns}/24)`);
+  const multiSlug = await page5.evaluate(async () => {
+    const c = await (await fetch("assets/data/catalog.json")).json();
+    const p = c.products.find((x) => (x.images || []).length > 2);
+    return p ? p.slug : "";
+  });
+  if (multiSlug) {
+    await page5.goto(`${BASE}/product.html?slug=${encodeURIComponent(multiSlug)}`, { waitUntil: "networkidle0" });
+    await page5.waitForSelector("#pdNext", { timeout: 5000 });
+    const src0 = await page5.$eval("#pdMainImg", (e) => e.getAttribute("src"));
+    await page5.click("#pdNext");
+    await new Promise((r) => setTimeout(r, 350));
+    const src1 = await page5.$eval("#pdMainImg", (e) => e.getAttribute("src"));
+    ok("next arrow changes the image", src0 !== src1, "");
+    await page5.click("#pdPrev");
+    await new Promise((r) => setTimeout(r, 350));
+    const src2 = await page5.$eval("#pdMainImg", (e) => e.getAttribute("src"));
+    ok("prev arrow returns to first image", src2 === src0, "");
+    ok("zoom lens present", !!(await page5.$("#pdLens")), "");
+  } else {
+    ok("multi-image product found", false, "(none)");
+  }
+  await page5.close();
+
+  /* ---------- 13. mobile: collapsible filters ---------- */
+  console.log("13. mobile filters");
+  const page6 = await browser.newPage();
+  await page6.setViewport({ width: 390, height: 844, isMobile: true });
+  page6.on("pageerror", (e) => errors.push(String(e)));
+  page6.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page6.goto(`${BASE}/products.html`, { waitUntil: "networkidle0" });
+  const tgVisible = await page6.$eval("#filtersToggle", (e) => getComputedStyle(e).display !== "none");
+  const bodyHidden = await page6.$eval("#filtersBody", (e) => getComputedStyle(e).display === "none");
+  ok("filters start collapsed on mobile", tgVisible && bodyHidden, `(${tgVisible}/${bodyHidden})`);
+  await page6.click("#filtersToggle");
+  const opened = await page6.$eval("#filters", (e) => e.classList.contains("is-open"));
+  ok("filter panel opens", opened === true);
+  const catScroll = await page6.$eval("#catFilters", (e) => e.scrollHeight > e.clientHeight);
+  ok("open category list scrolls (capped height)", catScroll === true);
+  await page6.click("#filtersToggle");
+  const closed = await page6.$eval("#filters", (e) => !e.classList.contains("is-open"));
+  ok("filter panel closes", closed === true);
+  await page6.close();
+
   ok("zero console/page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 
   await browser.close();

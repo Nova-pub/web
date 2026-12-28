@@ -3,7 +3,15 @@
    module named by <body data-page="…">.
    ============================================================ */
 import { initI18n, applyI18n, t } from "./i18n.js";
-import { mountHeader, mountFooter, mountFab, bindShare } from "./ui.js";
+import { mountHeader, mountFooter, mountFab, bindShare, ICONS } from "./ui.js";
+
+/** Paint static <span data-icon="…"> placeholders (AGENTS §3: no emoji). */
+function paintIcons(root = document) {
+  root.querySelectorAll("[data-icon]").forEach((el) => {
+    const svg = ICONS[el.dataset.icon];
+    if (svg && !el.firstElementChild) { el.innerHTML = svg; el.classList.add("ico"); }
+  });
+}
 
 const PAGES = {
   home: () => import("./pages/home.js"),
@@ -22,6 +30,7 @@ const PAGES = {
 async function boot() {
   initI18n();
   applyI18n(document);          // static [data-i18n] strings first (no flash)
+  paintIcons(document);
   document.body.classList.add("is-ready");
 
   const page = document.body.dataset.page || "home";
@@ -53,6 +62,7 @@ async function boot() {
 
   // share buttons rendered by the page module (cards, product page)
   bindShare(document);
+  paintIcons(document);
 }
 
 if (document.readyState === "loading") {

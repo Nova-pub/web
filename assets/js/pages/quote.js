@@ -2,9 +2,10 @@
    Supports ?product=slug prefill. No backend: the message is
    composed client-side and opened in WhatsApp.                */
 import { getCatalog } from "../api.js";
-import { openWa, msgQuote, waNumberDisplay } from "../whatsapp.js";
+import { openWa, msgQuote, msgCart, waNumberDisplay } from "../whatsapp.js";
+import { getCart, removeFromCart, onCartChange } from "../cart.js";
 import { t, isAr } from "../i18n.js";
-import { toast } from "../ui.js";
+import { toast, icon } from "../ui.js";
 
 const $ = (id) => document.getElementById(id);
 let step = 1;
@@ -44,6 +45,28 @@ export async function init() {
   $("f_category").innerHTML = `<option value="">—</option>` +
     [...new Map(catalog.categories.map((c) => [c.name, c])).values()]
       .map((c) => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
+
+  /* ---- products selected in the devis cart (cards → quote) ---- */
+  const selBox = $("cartSel");
+  const cartLines = () => Object.entries(getCart())
+    .map(([slug, qty]) => ({ p: catalog.bySlug.get(slug), qty }))
+    .filter((l) => l.p);
+  const renderSel = () => {
+    const lines = cartLines();
+    if (!lines.length) { selBox.hidden = true; selBox.innerHTML = ""; return; }
+    selBox.hidden = false;
+    selBox.innerHTML = `<div class="sel-head">${icon("cart")}<strong>${t("q.selected")}</strong>
+        <span class="sel-count">${lines.length}</span></div>` +
+      lines.map(({ p, qty }) => `<div class="sel-line">
+          <span class="sel-name">${esc(p.name)}${qty > 1 ? ` <b>× ${qty}</b>` : ""}</span>
+          <button type="button" class="sel-rm" data-rm="${esc(p.slug)}"
+            aria-label="${t("cart.remove")}">✕</button>
+        </div>`).join("");
+    selBox.querySelectorAll("[data-rm]").forEach((b) =>
+      b.addEventListener("click", () => { removeFromCart(b.dataset.rm); renderSel(); }));
+  };
+  renderSel();
+  onCartChange(renderSel);
 
   /* prefill from product page */
   const pre = new URLSearchParams(location.search).get("product");
@@ -86,7 +109,11 @@ export async function init() {
       deadline: $("f_deadline").value.trim(),
       message: $("f_message").value.trim(),
     };
-    openWa(msgQuote(fields));
+    const lines = cartLines();
+    const msg = lines.length
+      ? `${msgCart(lines, t("cart.title"))}\n\n${msgQuote(fields)}`
+      : msgQuote(fields);
+    openWa(msg);
     toast(isAr() ? "تم فتح واتساب ✓" : "WhatsApp ouvert ✓");
   });
 }

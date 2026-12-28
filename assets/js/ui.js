@@ -6,9 +6,10 @@
    ============================================================ */
 import { CONFIG } from "./config.js";
 import { t, isAr, applyI18n, LOCALE, CATEGORY_AR } from "./i18n.js";
-import { getCatalog, imgUrl } from "./api.js";
+import { getCatalog, imgUrl, getContent } from "./api.js";
 import { suggest } from "./search.js";
-import { bindWa, openWa, msgGeneral, waLink } from "./whatsapp.js";
+import { bindWa, openWa, msgGeneral, waLink, msgCart } from "./whatsapp.js";
+import { getCart, cartCount, addToCart, setQty, removeFromCart, clearCart, onCartChange } from "./cart.js";
 export { bindWa };   // re-export so pages can import it from either module
 export { t } from "./i18n.js";
 import { trackSearch } from "./history.js";
@@ -33,6 +34,62 @@ const LOGO_SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" ar
 function navLink(href, key, page, extra = "") {
   const active = document.body.dataset.page === page ? " is-active" : "";
   return `<a class="nav-link${active}" href="${href}" ${extra}>${t(key)}</a>`;
+}
+
+/* ---------------------------------------------------------------- icons
+   Inline SVG icon set (AGENTS §3: no pictographic emoji anywhere).
+   Stroke inherits currentColor so icons adapt to their context. */
+
+const svg = (body) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" ` +
+  `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+export const ICONS = {
+  chat: svg(`<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H9l-5 4v-4.9A8.5 8.5 0 1 1 21 11.5z"/>`),
+  tag: svg(`<path d="M20.6 13.4 12 22l-9-9V4h9z"/><circle cx="7.5" cy="7.5" r="1.4"/>`),
+  truck: svg(`<path d="M3 6.5h11v10H3z"/><path d="M14 10h3.6l3.4 3.4v3.1h-7z"/><circle cx="7" cy="18.4" r="1.9"/><circle cx="17.5" cy="18.4" r="1.9"/>`),
+  bolt: svg(`<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>`),
+  clock: svg(`<circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.4 2.1"/>`),
+  folder: svg(`<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>`),
+  link: svg(`<path d="M10 14a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 4.9L11.5 6.4"/><path d="M14 10a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 19.1l1.5-1.5"/>`),
+  share: svg(`<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.8 7.3-4.2M8.4 13.2l7.3 4.2"/>`),
+  refresh: svg(`<path d="M21 12a9 9 0 1 1-2.7-6.4"/><path d="M21 4v5h-5"/>`),
+  check: svg(`<path d="m4 12.6 5.2 5.2L20 6.6"/>`),
+  doc: svg(`<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h5"/>`),
+  help: svg(`<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.6 2.6 0 1 1 3.5 2.5c-.8.4-1.1 1-1.1 1.9"/><path d="M12 16.7h.01"/>`),
+  search: svg(`<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>`),
+  cart: svg(`<path d="M3 4h2.6l2.3 11h10l2.3-8H7"/><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>`),
+  plus: svg(`<path d="M12 5v14M5 12h14"/>`),
+  image: svg(`<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m5 17 4.5-4.5L14 17l3-3 2 2"/>`),
+  ruler: svg(`<path d="m3 16 13-13 5 5L8 21z"/><path d="m7 12 2 2M10 9l2 2M13 6l2 2"/>`),
+  target: svg(`<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.4"/><path d="M12 12h.01"/>`),
+  gem: svg(`<path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3 7.5 9 12 21M15 3l1.5 6L12 21"/>`),
+  megaphone: svg(`<path d="M12 12h.01"/><path d="M8.6 8.6a5 5 0 0 0 0 6.8M15.4 8.6a5 5 0 0 1 0 6.8M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>`),
+  flask: svg(`<path d="M9 3h6M10 3v6l-5.4 8.8A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-3.2L14 9V3"/><path d="M7.6 15h8.8"/>`),
+  timer: svg(`<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.4 1.4M9.5 2.5h5"/>`),
+  cog: svg(`<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.2 2.2M16.3 16.3l2.2 2.2M18.5 5.5l-2.2 2.2M7.7 16.3l-2.2 2.2"/>`),
+  brick: svg(`<rect x="3.5" y="6" width="17" height="5" rx="1"/><rect x="3.5" y="13" width="17" height="5" rx="1"/><path d="M12 6v5M8 13v5M16 13v5"/>`),
+  palette: svg(`<path d="M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3 3h-2a2.5 2.5 0 0 0-2 4c.5.80 2-2 2z"/><path d="M7.6 11.6h.01M10.4 7.4h.01M15 7.8h.01"/>`),
+  bottle: svg(`<path d="M10 3h4v3l2 3v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9l2-3z"/><path d="M8 13h8"/>`),
+  puzzle: svg(`<path d="M10 4.5a2 2 0 1 1 4 0H18v4a2 2 0 1 1 0 4v4h-4a2 2 0 1 0-4 0H6v-4a2 2 0 1 0 0-4v-4h4z"/>`),
+  receipt: svg(`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>`),
+  phone: svg(`<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>`),
+  download: svg(`<path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/>`),
+  external: svg(`<path d="M8 16 16 8M9.5 8H16v6.5"/>`),
+  percent: svg(`<path d="M19 5 5 19"/><circle cx="7.6" cy="7.6" r="2.4"/><circle cx="16.4" cy="16.4" r="2.4"/>`),
+  sliders: svg(`<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>`),
+  close: svg(`<path d="M6 6l12 12M18 6 6 18"/>`),
+  send: svg(`<path d="M21 3 3 10.5l7 3 3 7z"/><path d="m10 13.5 11-10.5"/>`),
+};
+
+/** Image fallback used by inline onerror handlers (safe for HTML attrs). */
+if (typeof window !== "undefined") {
+  window.__icoFail = (img, html) => { if (img?.parentElement) img.parentElement.innerHTML = html || ""; };
+}
+
+/** Inline icon markup: <span class="ico">…svg…</span> (sized by CSS .ico svg). */
+export function icon(name) {
+  return `<span class="ico">${ICONS[name] || ""}</span>`;
 }
 
 export async function mountHeader() {
@@ -74,11 +131,11 @@ export async function mountHeader() {
   <header class="site-header">
     <div class="topbar">
       <div class="container topbar-in">
-        <span class="topbar-item">🏷 ${t("top.phone")}</span>
-        <span class="topbar-item topbar-hide-sm">🚚 ${t("top.delivery")}</span>
-        <span class="topbar-item topbar-hide-sm">⚡ ${t("top.quote48")}</span>
-        <span class="topbar-item topbar-hide-md">🕐 ${t("top.hours")}</span>
-        <a class="topbar-item topbar-wa" href="${waLink(msgGeneral(""))}" target="_blank" rel="noopener">💬 ${CONFIG.WHATSAPP_DISPLAY}</a>
+        <span class="topbar-item">${icon("tag")} ${t("top.phone")}</span>
+        <span class="topbar-item topbar-hide-sm">${icon("truck")} ${t("top.delivery")}</span>
+        <span class="topbar-item topbar-hide-sm">${icon("bolt")} ${t("top.quote48")}</span>
+        <span class="topbar-item topbar-hide-md">${icon("clock")} ${t("top.hours")}</span>
+        <a class="topbar-item topbar-wa" href="${waLink(msgGeneral(""))}" target="_blank" rel="noopener">${icon("chat")} ${CONFIG.WHATSAPP_DISPLAY}</a>
       </div>
     </div>
     <div class="nav-bar">
@@ -95,18 +152,19 @@ export async function mountHeader() {
         </a>
         <nav class="main-nav" aria-label="Menu">
           ${navLink("index.html", "nav.home", "home")}
+          <a class="nav-link nav-sale" href="index.html#offers">${t("nav.sales")}</a>
           <button class="nav-link nav-cat-btn" id="catBtn" aria-expanded="false" aria-controls="mega">
             ${t("nav.categories")} <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           ${navLink("products.html", "nav.products", "products")}
           ${navLink("finder.html", "nav.finder", "finder")}
           ${navLink("catalogues.html", "nav.catalogues", "catalogues")}
-          ${navLink("tendances.html", "nav.trends", "trends")}
           ${navLink("faq.html", "nav.faq", "faq")}
-          ${navLink("about.html", "nav.about", "about")}
-          ${navLink("contact.html", "nav.contact", "contact")}
         </nav>
         <div class="nav-actions">
+          <button class="icon-btn cart-btn" id="cartBtn" aria-label="${t("cart.title")}" aria-expanded="false" aria-controls="cartDrawer">
+            ${icon("cart")}<span class="cart-badge" id="cartBadge" hidden>0</span>
+          </button>
           <button class="icon-btn" id="searchBtn" aria-label="${t("search.placeholder")}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </button>
@@ -135,6 +193,7 @@ export async function mountHeader() {
         <nav class="drawer-nav">
           ${navLink("index.html", "nav.home", "home")}
           ${navLink("products.html", "nav.products", "products")}
+          <a class="nav-link nav-sale" href="index.html#offers">${t("nav.sales")}</a>
           ${navLink("finder.html", "nav.finder", "finder")}
           ${navLink("catalogues.html", "nav.catalogues", "catalogues")}
           ${navLink("tendances.html", "nav.trends", "trends")}
@@ -144,9 +203,24 @@ export async function mountHeader() {
           ${navLink("quote.html", "nav.quote", "quote")}
         </nav>
         <div class="drawer-cats">${catAccordion}</div>
-        <a class="btn btn-wa btn-block" href="${waLink(msgGeneral(""))}" target="_blank" rel="noopener" data-wa="general" data-source="drawer">💬 ${t("c.waCta")}</a>
+        <a class="btn btn-wa btn-block" href="${waLink(msgGeneral(""))}" target="_blank" rel="noopener" data-wa="general" data-source="drawer">${icon("chat")} ${t("c.waCta")}</a>
       </div>
       <div class="drawer-scrim" id="drawerScrim"></div>
+    </div>
+    <div class="cart-drawer" id="cartDrawer" hidden>
+      <div class="cart-panel" role="dialog" aria-label="${t("cart.title")}">
+        <div class="cart-head">
+          <strong>${icon("cart")} ${t("cart.title")} <span class="cart-count" id="cartCount"></span></strong>
+          <button class="icon-btn" id="cartClose" aria-label="${t("nav.close")}">✕</button>
+        </div>
+        <div class="cart-body" id="cartBody"></div>
+        <div class="cart-foot" id="cartFoot" hidden>
+          <a class="btn btn-wa btn-block" id="cartWa" href="#" target="_blank" rel="noopener" data-wa="cart" data-source="cart">${icon("chat")} ${t("cart.sendWa")}</a>
+          <a class="btn btn-ghost btn-block" id="cartQuote" href="quote.html">${t("cart.toQuote")}</a>
+          <button class="cart-clear" id="cartClear">${t("cart.clear")}</button>
+        </div>
+      </div>
+      <div class="cart-scrim" id="cartScrim"></div>
     </div>
   </header>`;
 
@@ -214,11 +288,11 @@ export async function mountHeader() {
       }
       if (r.type === "category") {
         return `<a class="search-row" href="category.html?slug=${encodeURIComponent(r.category.slug)}" data-track="${esc(q)}">
-          <span class="search-row-ico">📁</span>
+          <span class="search-row-ico">${icon("folder")}</span>
           <span class="search-row-txt"><strong>${esc(r.category.name)}</strong><small>${t("nav.categories")}</small></span></a>`;
       }
       return `<a class="search-row" href="products.html?brand=${encodeURIComponent(r.brand.slug)}" data-track="${esc(q)}">
-        <span class="search-row-ico">🏷</span>
+        <span class="search-row-ico">${icon("tag")}</span>
         <span class="search-row-txt"><strong>${esc(r.brand.name)}</strong><small>${t("p.brand")}</small></span></a>`;
     }).join("") + `<a class="search-all" href="products.html?q=${encodeURIComponent(q)}">${t("search.viewAll")} →</a>`;
     drop.hidden = false;
@@ -239,7 +313,115 @@ export async function mountHeader() {
     }
   });
 
+  /* --- sales badges (shared by every card) --- */
+  loadSales().then(() => syncDevisButtons(document));
+
+  /* --- devis cart --- */
+  const cartEl = el.querySelector("#cartDrawer");
+  const cartBody = el.querySelector("#cartBody");
+  const cartFoot = el.querySelector("#cartFoot");
+  const cartBadge = el.querySelector("#cartBadge");
+  const cartBtnEl = el.querySelector("#cartBtn");
+  const cartCountEl = el.querySelector("#cartCount");
+
+  const updateBadge = () => {
+    const n = cartCount();
+    cartBadge.hidden = n === 0;
+    cartBadge.textContent = n > 9 ? "9+" : String(n);
+    cartBtnEl.classList.toggle("is-empty", n === 0);
+  };
+
+  const renderCart = () => {
+    const cart = getCart();
+    const lines = Object.entries(cart)
+      .map(([slug, qty]) => ({ p: catalog.bySlug.get(slug), qty }))
+      .filter((l) => l.p);
+    if (!lines.length) {
+      cartBody.innerHTML = `<div class="cart-empty">
+        ${icon("cart")}<p>${t("cart.empty")}</p>
+        <a class="btn btn-ghost btn-sm" href="products.html">${t("nav.products")}</a></div>`;
+      cartFoot.hidden = true;
+      cartCountEl.textContent = "";
+      return;
+    }
+    cartCountEl.textContent = `(${lines.length})`;
+    cartBody.innerHTML = lines.map(({ p, qty }) => {
+      const url = `product.html?slug=${encodeURIComponent(p.slug)}`;
+      const img = p.images?.length ? imgUrl(p.images[0], "thumb") : "";
+      return `<div class="cart-line" data-slug="${esc(p.slug)}">
+        <a class="cart-thumb" href="${url}">${img
+          ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+          : `<span class="ico">${ICONS.image || ""}</span>`}</a>
+        <div class="cart-line-txt">
+          <a class="cart-line-name" href="${url}">${esc(p.name)}</a>
+          <small>${esc(p.brand || p.category)}</small>
+          <div class="qty-step">
+            <button type="button" data-qty="-1" aria-label="−">−</button>
+            <span>${qty}</span>
+            <button type="button" data-qty="1" aria-label="+">+</button>
+          </div>
+        </div>
+        <button class="cart-rm" type="button" data-rm aria-label="${t("cart.remove")}">${ICONS.close ? icon("close") : "✕"}</button>
+      </div>`;
+    }).join("");
+    cartFoot.hidden = false;
+    const wa = cartFoot.querySelector("#cartWa");
+    wa.href = waLink(msgCart(lines, t("cart.title")));
+  };
+
+  const setCartOpen = (v) => {
+    cartEl.hidden = !v;
+    cartBtnEl.setAttribute("aria-expanded", String(v));
+    document.body.classList.toggle("no-scroll", v);
+    if (v) renderCart();
+  };
+  cartBtnEl.addEventListener("click", () => setCartOpen(cartEl.hidden));
+  el.querySelector("#cartClose").addEventListener("click", () => setCartOpen(false));
+  el.querySelector("#cartScrim").addEventListener("click", () => setCartOpen(false));
+
+  cartBody.addEventListener("click", (e) => {
+    const line = e.target.closest(".cart-line");
+    if (!line) return;
+    const slug = line.dataset.slug;
+    if (e.target.closest("[data-rm]")) { removeFromCart(slug); return; }
+    const step = e.target.closest("[data-qty]");
+    if (step) {
+      const next = (getCart()[slug] || 0) + Number(step.dataset.qty);
+      setQty(slug, next);
+    }
+  });
+  el.querySelector("#cartClear").addEventListener("click", () => clearCart());
+
+  /* "＋ Devis" buttons — anywhere on the page (cards, product page, rails) */
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest?.("[data-add-devis]");
+    if (!btn) return;
+    e.preventDefault();
+    addToCart(btn.dataset.addDevis);
+    toast(t("cart.added"));
+    syncDevisButtons(document);
+  });
+
+  const refreshAll = () => {
+    updateBadge();
+    syncDevisButtons(document);
+    if (!cartEl.hidden) renderCart();
+  };
+  onCartChange(refreshAll);
+  updateBadge();
+
   bindWa(el);
+}
+
+/** Reflect cart state on every "＋ Devis" button inside root. */
+export function syncDevisButtons(root = document) {
+  const cart = getCart();
+  root.querySelectorAll("[data-add-devis]").forEach((b) => {
+    const on = !!cart[b.dataset.addDevis];
+    b.classList.toggle("is-added", on);
+    const lbl = b.querySelector(".devis-label") || b.querySelector("span:last-child");
+    if (lbl) lbl.textContent = on ? t("p.inDevis") : t("p.addDevis");
+  });
 }
 
 function categoryAr(slug) {
@@ -280,8 +462,11 @@ export async function mountFooter() {
         <a href="finder.html">${t("nav.finder")}</a>
         <a href="quote.html">${t("nav.quote")}</a>
         <a href="catalogues.html">${t("nav.catalogues")}</a>
+        <a href="index.html#offers">${t("nav.sales")}</a>
         <a href="faq.html">${t("nav.faq")}</a>
+        <a href="tendances.html">${t("nav.trends")}</a>
         <a href="about.html">${t("nav.about")}</a>
+        <a href="contact.html">${t("nav.contact")}</a>
       </div>
       <div class="footer-col">
         <h4>${t("ftr.categories")}</h4>
@@ -291,7 +476,7 @@ export async function mountFooter() {
         <h4>${t("ftr.contact")}</h4>
         <p class="footer-tag" style="margin-top:0">${t("ftr.waOnly")}</p>
         <div class="footer-cta-list">
-          <a class="btn btn-wa btn-sm" href="${waHref}" target="_blank" rel="noopener" data-wa="general" data-source="footer">💬 ${t("c.waCta")}</a>
+          <a class="btn btn-wa btn-sm" href="${waHref}" target="_blank" rel="noopener" data-wa="general" data-source="footer">${icon("chat")} ${t("c.waCta")}</a>
           <a class="btn btn-ghost btn-sm" href="quote.html">${t("nav.quote")}</a>
         </div>
         <p class="meta-line" style="margin-top:.7rem;color:var(--amber)">${esc(CONFIG.WHATSAPP_DISPLAY)}</p>
@@ -305,7 +490,7 @@ export async function mountFooter() {
           <a href="faq.html">${t("ftr.privacy")}</a>
           <a href="faq.html">${t("ftr.terms")}</a>
         </span>
-        <span class="footer-sync">♻ ${t("ftr.sourceNote")}${synced ? ` · ${t("ftr.synced")} ${synced}` : ""}</span>
+        <span class="footer-sync">${icon("refresh")} ${t("ftr.sourceNote")}${synced ? ` · ${t("ftr.synced")} ${synced}` : ""}</span>
       </div>
     </div>
   </footer>`;
@@ -319,8 +504,12 @@ export async function mountFooter() {
 export function productCard(p, opts = {}) {
   const variants = (p.images || []).map((u) => imgUrl(u, "md")).filter(Boolean);
   const alt = p.name;
-  const sale = opts.badge && opts.badge.off ? `<span class="badge badge-sale">−${opts.badge.off}%</span>` : "";
-  const stock = p.stock ? "" : `<span class="badge badge-soft">${t("p.outStock")}</span>`;
+  const badge = opts.badge || saleFor(p.slug);
+  const sale = badge && badge.off ? `<span class="badge badge-sale">−${badge.off}%</span>` : "";
+  /* stock pill is always visible: green "En stock" / grey "Sur devis" */
+  const stock = p.stock
+    ? `<span class="stock-pill stock-in">${icon("check")}${t("p.inStock")}</span>`
+    : `<span class="stock-pill stock-out">${icon("clock")}${t("p.outStock")}</span>`;
   const reason = opts.reason
     ? `<span class="p-reason">${esc(reasonText(opts.reason))}</span>` : "";
   return `
@@ -329,25 +518,50 @@ export function productCard(p, opts = {}) {
       <div class="p-card-media">
         <img src="${esc(variants[0] || "")}" data-fallbacks='${esc(JSON.stringify(variants.slice(1)))}'
              alt="${esc(alt)}" loading="lazy" decoding="async" onerror="window.imgFail&&imgFail(this)">
-        ${sale}${stock}
+        ${sale}
+        <span class="p-card-share-slot">${shareChip(p, "share-overlay")}</span>
+        ${stock}
       </div>
       <div class="p-card-body">
-        ${p.brand ? `<span class="p-card-brand">${esc(p.brand)}</span>` : ""}
-        <h3 class="p-card-name">${esc(p.name)}</h3>
-        <div class="p-card-meta">${p.sku ? `<span>${esc(p.sku)}</span>` : ""}<span>${esc(p.category)}</span></div>
+        <div class="p-card-head">
+          <span class="p-card-brand">${esc(p.brand || p.category)}</span>
+          <h3 class="p-card-name">${esc(p.name)}</h3>
+        </div>
+        ${(p.sku || (p.brand && p.category)) ? `<div class="p-card-meta">${
+          p.sku ? `<span>${esc(p.sku)}</span>` : ""}${
+          p.brand && p.category ? `<span>${esc(p.category)}</span>` : ""}</div>` : ""}
         ${reason}
       </div>
     </a>
     <div class="p-card-actions">
-      <span class="price-chip" title="${t("p.askPrice")}">${t("p.askPrice")}</span>
-      <button class="wa-chip" data-wa="product" data-intent="order"
-        data-ctx='${esc(JSON.stringify(p))}' aria-label="${t("p.orderWa")}">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>
-        ${t("u.whatsapp")}
+      <div class="p-card-row">
+        <span class="price-chip" title="${t("p.askPrice")}">${t("p.askPrice")}</span>
+        <button class="wa-chip" data-wa="product" data-intent="order"
+          data-ctx='${esc(JSON.stringify(p))}' aria-label="${t("p.orderWa")}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>
+          ${t("u.whatsapp")}
+        </button>
+      </div>
+      <button class="devis-chip" data-add-devis="${esc(p.slug)}">
+        ${icon("plus")}<span class="devis-label">${t("p.addDevis")}</span>
       </button>
-      ${shareChip(p)}
     </div>
   </article>`;
+}
+
+/* ---------------------------------------------------------------- sales
+   Sale map is loaded once with the header chrome so every card (any page,
+   any rail) shows the same −X% badge from content.json home.sales. */
+
+let SALE_MAP = {};
+export function saleFor(slug) { return SALE_MAP[slug] || null; }
+async function loadSales() {
+  try {
+    const content = await getContent();
+    const map = {};
+    (content.home?.sales || []).forEach((s) => { map[s.slug] = { off: s.off }; });
+    SALE_MAP = map;
+  } catch { /* sales are optional */ }
 }
 
 /* ---------------------------------------------------------------- share */
@@ -384,11 +598,11 @@ export function openShare(p, anchor) {
   shareMenu.className = "share-menu";
   shareMenu.setAttribute("role", "menu");
   shareMenu.innerHTML = `
-    <a class="share-opt" role="menuitem" href="${waLink(shareText)}" target="_blank" rel="noopener">💬 ${t("share.wa")}</a>
+    <a class="share-opt" role="menuitem" href="${waLink(shareText)}" target="_blank" rel="noopener">${icon("chat")} ${t("share.wa")}</a>
     <a class="share-opt" role="menuitem" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener"> f &nbsp;${t("share.fb")}</a>
-    <button class="share-opt" role="menuitem" data-copy="1">🔗 ${t("share.copy")}</button>
+    <button class="share-opt" role="menuitem" data-copy="1">${icon("link")} ${t("share.copy")}</button>
     ${typeof navigator !== "undefined" && navigator.share
-      ? `<button class="share-opt" role="menuitem" data-native="1">📲 ${t("share.native")}</button>` : ""}`;
+      ? `<button class="share-opt" role="menuitem" data-native="1">${icon("share")} ${t("share.native")}</button>` : ""}`;
   document.body.appendChild(shareMenu);
 
   const r = (anchor || document.body).getBoundingClientRect();
@@ -472,6 +686,7 @@ export function renderGrid(container, products, opts = {}) {
   }).join("");
   bindWa(container);
   bindShare(container);
+  syncDevisButtons(container);
 }
 
 /* ---------------------------------------------------------------- parts */

@@ -8,7 +8,7 @@ import { getCatalog, categoryTreeSlugs, slugify } from "../api.js";
 import { buildIndex, search as runSearch, sortList, normalize } from "../search.js";
 import { recommend } from "../recommend.js";
 import { getHistory, clearHistory, trackSearch, trackView } from "../history.js";
-import { renderGrid, bindWa, catName, toast, t } from "../ui.js";
+import { renderGrid, bindWa, catName, toast, t, icon } from "../ui.js";
 import { applyI18n } from "../i18n.js";
 
 const PAGE = 24;
@@ -50,6 +50,27 @@ function currentResults() {
 }
 
 /* ------------------------------------------------------------ filters */
+function filterCount() {
+  return (state.cat ? 1 : 0) + (state.brand ? 1 : 0) + (state.stock ? 1 : 0);
+}
+
+function syncFilterBadge() {
+  const badge = $("filtersBadge");
+  if (!badge) return;
+  const n = filterCount();
+  badge.hidden = n === 0;
+  badge.textContent = String(n);
+}
+
+function closeFiltersMobile() {
+  const box = $("filters"), btn = $("filtersToggle");
+  if (!box || !btn) return;
+  if (window.matchMedia("(max-width: 720px)").matches) {
+    box.classList.remove("is-open");
+    btn.setAttribute("aria-expanded", "false");
+  }
+}
+
 function renderFilters() {
   const catBox = $("catFilters");
   const roots = catalog.roots;
@@ -59,19 +80,42 @@ function renderFilters() {
   for (const r of roots) {
     const slugs = categoryTreeSlugs(catalog, r.slug);
     const n = catalog.products.filter((p) => slugs.includes(p.categorySlug)).length;
-    rows.push(`<button class="filter-item ${state.cat === r.slug ? "is-active" : ""}" data-cat="${r.slug}">
-        <span>${esc(catName(r))}</span><span class="cnt">${n}</span></button>`);
+    const kids = [];
     for (const ch of catalog.children.get(r.slug) || []) {
       const cn = catalog.products.filter((p) => p.categorySlug === ch.slug).length;
       if (!cn) continue;
-      rows.push(`<button class="filter-item ${state.cat === ch.slug ? "is-active" : ""}"
+      kids.push(`<button class="filter-item ${state.cat === ch.slug ? "is-active" : ""}"
           data-cat="${ch.slug}" style="padding-inline-start:1.4em;font-size:.82rem">
           <span>${esc(ch.name)}</span><span class="cnt">${cn}</span></button>`);
     }
+    rows.push(`<div class="filter-row">
+      <button class="filter-item ${state.cat === r.slug ? "is-active" : ""}" data-cat="${r.slug}">
+        <span>${esc(catName(r))}</span><span class="cnt">${n}</span></button>
+      ${kids.length ? `<button class="filter-caret" data-tree="${esc(r.slug)}" aria-expanded="false"
+          aria-label="${t("cat.showFilters")}">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>` : ""}
+    </div>`);
+    if (kids.length) rows.push(`<div class="filter-children" data-children="${esc(r.slug)}">${kids.join("")}</div>`);
   }
   catBox.innerHTML = rows.join("");
+
+  /* caret expands only the children of that root (mobile accordion) */
+  catBox.querySelectorAll("[data-tree]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const kids = catBox.querySelector(`[data-children="${btn.dataset.tree}"]`);
+      if (!kids) return;
+      const open = !kids.classList.contains("is-open");
+      kids.classList.toggle("is-open", open);
+      btn.setAttribute("aria-expanded", String(open));
+    }));
+
   catBox.querySelectorAll("[data-cat]").forEach((b) =>
-    b.addEventListener("click", () => { state.cat = b.dataset.cat; state.shown = PAGE; update(); }));
+    b.addEventListener("click", () => {
+      state.cat = b.dataset.cat; state.shown = PAGE;
+      closeFiltersMobile();
+      update();
+    }));
 
   const brandBox = $("brandFilters");
   const brands = [...new Set(catalog.products.map((p) => p.brand).filter(Boolean))].sort();
@@ -84,20 +128,26 @@ function renderFilters() {
   }
   brandBox.innerHTML = brows.join("");
   brandBox.querySelectorAll("[data-brand]").forEach((b) =>
-    b.addEventListener("click", () => { state.brand = b.dataset.brand; state.shown = PAGE; update(); }));
+    b.addEventListener("click", () => {
+      state.brand = b.dataset.brand; state.shown = PAGE;
+      closeFiltersMobile();
+      update();
+    }));
+
+  syncFilterBadge();
 }
 
 /* ------------------------------------------------------------ chips */
 function renderChips() {
   const box = $("activeChips");
   const chips = [];
-  if (state.q) chips.push({ k: "q", label: `🔍 ${state.q}` });
+  if (state.q) chips.push({ k: "q", label: `${icon("search")} ${state.q}` });
   if (state.cat) {
     const c = catalog.catBySlug.get(state.cat);
-    if (c) chips.push({ k: "cat", label: `📁 ${catName(c)}` });
+    if (c) chips.push({ k: "cat", label: `${icon("folder")} ${catName(c)}` });
   }
-  if (state.brand) chips.push({ k: "brand", label: `🏷 ${state.brand}` });
-  if (state.stock) chips.push({ k: "stock", label: `✅ ${t("cat.inStockOnly")}` });
+  if (state.brand) chips.push({ k: "brand", label: `${icon("tag")} ${state.brand}` });
+  if (state.stock) chips.push({ k: "stock", label: `${icon("check")} ${t("cat.inStockOnly")}` });
   box.innerHTML = chips.map((c) => `<button class="chip is-active" data-x="${c.k}">${esc(c.label)} ✕</button>`).join("");
   box.querySelectorAll("[data-x]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -184,6 +234,15 @@ export async function init() {
   });
 
   $("stockOnly").checked = state.stock;
+  /* mobile: collapsible filter panel */
+  const fToggle = $("filtersToggle"), fBox = $("filters");
+  if (fToggle && fBox) {
+    fToggle.addEventListener("click", () => {
+      const open = !fBox.classList.contains("is-open");
+      fBox.classList.toggle("is-open", open);
+      fToggle.setAttribute("aria-expanded", String(open));
+    });
+  }
   $("stockOnly").addEventListener("change", (e) => { state.stock = e.target.checked; state.shown = PAGE; update(); });
   $("sortSel").value = state.sort;
   $("sortSel").addEventListener("change", (e) => { state.sort = e.target.value; state.shown = PAGE; update(); });

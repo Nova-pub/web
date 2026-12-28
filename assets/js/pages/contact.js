@@ -4,7 +4,7 @@
 import { openWa, waNumberDisplay, msgGeneral, waLink } from "../whatsapp.js";
 import { CONFIG } from "../config.js";
 import { t, isAr, applyI18n } from "../i18n.js";
-import { toast, bindWa } from "../ui.js";
+import { toast, bindWa, icon } from "../ui.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -19,7 +19,7 @@ export async function init() {
       <p class="wa-number">${esc(CONFIG.WHATSAPP_DISPLAY)}</p>
       <div style="display:grid;gap:.5rem;margin-top:1rem">
         <a class="btn btn-wa btn-lg" href="${wa}" target="_blank" rel="noopener"
-           data-wa="general" data-source="contact">💬 ${t("c.waCta")}</a>
+           data-wa="general" data-source="contact">${icon("chat")} ${t("c.waCta")}</a>
         <a class="btn btn-ghost" href="quote.html">${t("c.orderTitle")}</a>
       </div>
     </div>
@@ -28,13 +28,13 @@ export async function init() {
       <span class="kicker">${t("c.orderTitle")}</span>
       <h3 style="font-size:1.15rem;margin:.4rem 0 .5rem">${t("c.orderSub")}</h3>
       <ul class="check-list">
-        <li>✅ ${isAr() ? "التوفر والأجل" : "Disponibilité et délai"}</li>
-        <li>🏷 ${isAr() ? "الثمن حسب الكمية" : "Prix selon les quantités"}</li>
-        <li>🚚 ${t("top.delivery")}</li>
-        <li>🧾 ${isAr() ? "فاتورة لكل طلب" : "Facture sur chaque commande"}</li>
+        <li>${icon("check")} ${isAr() ? "التوفر والأجل" : "Disponibilité et délai"}</li>
+        <li>${icon("tag")} ${isAr() ? "الثمن حسب الكمية" : "Prix selon les quantités"}</li>
+        <li>${icon("truck")} ${t("top.delivery")}</li>
+        <li>${icon("receipt")} ${isAr() ? "فاتورة لكل طلب" : "Facture sur chaque commande"}</li>
       </ul>
       <a class="btn btn-primary btn-block" style="margin-top:1rem" href="${wa}" target="_blank"
-         rel="noopener" data-wa="general" data-source="contact-price">⚡ ${t("nav.quote")}</a>
+         rel="noopener" data-wa="general" data-source="contact-price">${icon("bolt")} ${t("nav.quote")}</a>
     </div>
 
     <div class="form-card" style="padding:1.7rem">
@@ -42,8 +42,8 @@ export async function init() {
       <h3 style="font-size:1.15rem;margin:.4rem 0 .5rem">${t("c.docsTitle")}</h3>
       <p class="meta-line">${t("c.docsSub")}</p>
       <div style="display:grid;gap:.5rem;margin-top:1rem">
-        <a class="btn btn-ghost btn-block" href="catalogues.html">📄 ${t("catl.title")}</a>
-        <a class="btn btn-ghost btn-block" href="faq.html">❓ ${t("nav.faq")}</a>
+        <a class="btn btn-ghost btn-block" href="catalogues.html">${icon("doc")} ${t("catl.title")}</a>
+        <a class="btn btn-ghost btn-block" href="faq.html">${icon("help")} ${t("nav.faq")}</a>
       </div>
     </div>`;
 

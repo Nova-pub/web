@@ -9,6 +9,8 @@ browser can load, or typed list numbering in the markup.
 """
 import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +25,10 @@ SOCIAL = re.compile(r"https?://(?:www\.)?(?:facebook\.com/(?!sharer)|instagram\.
 WA_THIRD = re.compile(r"wa\.me/(?!212777668797)\d{8,}|api\.whatsapp\.com/(?:phone=(?!212777668797)\d|\?text=)", re.I)
 MY_OWN_WA = re.compile(r"212777668797|212[\s.-]?777[\s.-]?668[\s.-]?797")
 CITY = re.compile(r"\bSalé\b|\bTanger\b|(?<![\u0621-\u064A])سلا(?![\u0621-\u064A])|(?<![\u0621-\u064A])طنجة(?![\u0621-\u064A])", re.I)
+# pictographic emoji are banned everywhere client-visible (typographic
+# glyphs like → ← ✕ ✓ ● are fine and fall outside these ranges)
+EMOJI = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u26FF\u2700-\u27BF]")
+EMOJI_OK = set("✓✕")
 
 problems: list[str] = []
 
@@ -74,14 +80,14 @@ def check_leaks(path: Path, text: str) -> None:
     # last-resort fallback — that is a warning, everything else is a leak
     if SUPPLIER_WORD.search(text) and not path.name == "sync_catalog.py":
         # config.js / tools are not shipped to browsers
-        if path.suffix in {".html", ".js", ".css", ".json"} and "tools/" not in str(path):
+        if path.suffix in {".html", ".js", ".css", ".json", ".pdf"} and "tools/" not in str(path):
             fail(f"{path}: supplier name")
     for rx, label in ((PHONE, "phone number"), (SOCIAL, "social URL"),
                       (WA_THIRD, "third-party WhatsApp number"),
                       (CITY, "supplier city")):
         if rx.search(text) and path.name not in {"sync_catalog.py", "seo_head.py"}:
             fail(f"{path.relative_to(ROOT)}: {label} → {rx.search(text).group(0)[:60]!r}")
-    if path.suffix == ".html" and EMAIL.search(text):
+    if path.suffix in {".html", ".pdf"} and EMAIL.search(text):
         fail(f"{path}: e-mail address")
 
 
@@ -102,7 +108,7 @@ def main() -> int:
             continue
         check_leaks(p, p.read_text(encoding="utf-8", errors="replace"))
 
-    # catalog: image URLs must be local (mirror step of the sync)
+    # catalogue: image URLs must be local (mirror step of the sync)
     cat = ROOT / "assets" / "data" / "catalog.json"
     if cat.exists():
         raw = cat.read_text(encoding="utf-8")
@@ -114,7 +120,27 @@ def main() -> int:
             if "http" in m.group(2):
                 fail(f"catalog.json: absolute {m.group(1)} → {m.group(2)}")
 
-    print(f"checked {len(pages)} pages + {len(targets)} assets")
+    # shipped PDF: same broker-leak scan on its extracted text
+    pdf = ROOT / "catalogue.pdf"
+    if pdf.exists():
+        tool = shutil.which("pdftotext")
+        if not tool:
+            print("  warn: pdftotext not found — catalogue.pdf leak scan skipped")
+        else:
+            try:
+                extracted = subprocess.run([tool, str(pdf), "-"], capture_output=True,
+                                           text=True, timeout=120).stdout
+            except Exception as exc:  # noqa: BLE001
+                fail(f"catalogue.pdf: cannot extract text ({exc})")
+            else:
+                check_leaks(pdf, extracted)
+                for m in EMOJI.finditer(extracted):
+                    if m.group(0) not in EMOJI_OK:
+                        fail(f"catalogue.pdf: emoji {m.group(0)!r}")
+                        break
+
+    print(f"checked {len(pages)} pages + {len(targets)} assets"
+          + (" + catalogue.pdf" if pdf.exists() else ""))
     if problems:
         print(f"PROBLEMS ({len(problems)}):")
         for p in problems:

@@ -2,7 +2,7 @@
    WhatsApp quote for the whole selection.                     */
 import { getCatalog } from "../api.js";
 import { FINDER, finderRecommend } from "../recommend.js";
-import { renderGrid, bindWa, toast, t } from "../ui.js";
+import { renderGrid, bindWa, toast, t, icon } from "../ui.js";
 import { openWa, msgProducts } from "../whatsapp.js";
 import { isAr } from "../i18n.js";
 
@@ -12,7 +12,7 @@ let answers = [];
 let results = [];
 let catalog;
 
-const OPT_ICON = ["🎯", "📐", "⏱️", "💎", "📣", "🧪"];
+const OPT_ICON = ["target", "ruler", "timer", "gem", "megaphone", "flask"];
 
 function renderSteps() {
   $("steps").innerHTML = FINDER.map((_, i) =>
@@ -24,7 +24,7 @@ function renderStep() {
   const q = FINDER[step];
   const opts = q.options.map((o, i) => `
     <button class="opt-card ${answers[step] === i ? "is-picked" : ""}" data-opt="${i}">
-      <span class="opt-ico">${OPT_ICON[i] || "•"}</span>
+      <span class="opt-ico">${icon(OPT_ICON[i]) || "•"}</span>
       <span>${t(o.key)}</span>
     </button>`).join("");
 

@@ -62,15 +62,23 @@
 
       <div class="catalog">
         <aside class="filters" id="filters">
-          <h3 data-i18n="nav.categories"></h3>
-          <div class="filter-list" id="catFilters"></div>
-          <h3 data-i18n="p.brand"></h3>
-          <div class="filter-list" id="brandFilters"></div>
-          <h3 data-i18n="cat.inStockOnly"></h3>
-          <label class="filter-check">
-            <input type="checkbox" id="stockOnly">
-            <span data-i18n="cat.inStockOnly"></span>
-          </label>
+          <button class="filters-toggle" id="filtersToggle" aria-expanded="false" aria-controls="filtersBody">
+            <span class="ico" data-icon="sliders"></span>
+            <span data-i18n="cat.filters"></span>
+            <span class="filters-badge" id="filtersBadge" hidden></span>
+            <svg class="ft-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="filters-body" id="filtersBody">
+            <h3 data-i18n="nav.categories"></h3>
+            <div class="filter-list" id="catFilters"></div>
+            <h3 data-i18n="p.brand"></h3>
+            <div class="filter-list" id="brandFilters"></div>
+            <h3 data-i18n="cat.inStockOnly"></h3>
+            <label class="filter-check">
+              <input type="checkbox" id="stockOnly">
+              <span data-i18n="cat.inStockOnly"></span>
+            </label>
+          </div>
         </aside>
 
         <div class="catalog-main">
