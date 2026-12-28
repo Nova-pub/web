@@ -3,7 +3,7 @@
    module named by <body data-page="…">.
    ============================================================ */
 import { initI18n, applyI18n, t } from "./i18n.js";
-import { mountHeader, mountFooter, mountFab } from "./ui.js";
+import { mountHeader, mountFooter, mountFab, bindShare } from "./ui.js";
 
 const PAGES = {
   home: () => import("./pages/home.js"),
@@ -50,6 +50,9 @@ async function boot() {
   // mark active nav link
   document.querySelectorAll(`.nav-link[href^="${location.pathname.split("/").pop() || "index.html"}"]`)
     .forEach((a) => a.classList.add("is-active"));
+
+  // share buttons rendered by the page module (cards, product page)
+  bindShare(document);
 }
 
 if (document.readyState === "loading") {

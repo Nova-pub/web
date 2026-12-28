@@ -20,7 +20,7 @@ const STR = {
   "nav.close": ["Fermer", "إغلاق"],
   "nav.allCategories": ["Toutes catégories", "كل الأقسام"],
 
-  "top.phone": ["Salé · Tanger", "سلا · طنجة"],
+  "top.phone": ["Grossiste & détail", "بيع بالجملة والتجزئة"],
   "top.delivery": ["Livraison partout au Maroc", "توصيل لكل المغرب"],
   "top.quote48": ["Devis sous 48 h", "جواب خلال 48 ساعة"],
   "top.hours": ["Sam–Ven · 8h30–18h30", "السبت–الجمعة · 8:30–18:30"],
@@ -51,6 +51,10 @@ const STR = {
   "sec.featuredKicker": ["EN VEDETTE", "مختارات"],
   "sec.featuredTitle": ["Produits du moment", "منتجات اليوم"],
   "sec.featuredSub": ["Sélection courante — prix et disponibilité sur devis", "مختارات حالية — الثمن والتوفر عبر الطلب"],
+  "sec.essKicker": ["LES PLUS UTILISÉS", "الأكثر استخداماً"],
+  "sec.essTitle": ["Ce que les enseignes rachètent sans réfléchir", "ما تشتريه محلات اللافتات دون تردد"],
+  "sec.essSub": ["Les références incontournables des ateliers de signalétique et d'impression, classées par usage.", "المراجع الأساسية لدى ورشات اللافتات والطباعة، مرتّبة حسب الاستعمال."],
+  "sec.essPro": ["Usage pro", "استعمال مهني"],
   "sec.whyKicker": ["Pourquoi nous choisir", "لماذا تختارنا"],
   "sec.whyTitle": ["Pourquoi " + "@BRAND@" + " ?", "لماذا @BRAND@ ؟"],
   "sec.whySub": ["Ce qui fait de nous le partenaire de confiance des professionnels de la communication visuelle au Maroc.", "ما يجعلنا شريككم الموثوق لمهنيي الاتصال البصري في المغرب."],
@@ -181,6 +185,12 @@ const STR = {
   "c.agency": ["Agence", "وكالة"],
   "c.formTitle": ["Ou écrivez-nous directement", "أو راسلنا مباشرة"],
   "c.hq": ["Siège", "المقر الرئيسي"],
+  "c.oneLine": ["Un seul numéro, une seule adresse : WhatsApp", "رقم واحد وعنوان واحد: واتساب"],
+  "c.answer": ["Réponse en moins d'une heure, du samedi au vendredi", "الجواب في أقل من ساعة، من السبت إلى الجمعة"],
+  "c.orderTitle": ["Commander ou demander un prix", "اطلب أو اطلب عرض ثمن"],
+  "c.orderSub": ["Envoyez la référence, la quantité et les dimensions : nous confirmons la disponibilité et le prix.", "أرسل المرجع والكمية والأبعاد: نؤكد التوفر والثمن."],
+  "c.docsTitle": ["Besoin d'un catalogue ou d'une fiche technique ?", "هل تحتاج كتالوج أو ورقة تقنية؟"],
+  "c.docsSub": ["Toute la documentation produit est disponible en PDF sur le site.", "كل الوثائق التقنية متوفرة PDF في الموقع."],
 
   /* ---------------- faq ---------------- */
   "faq.kicker": ["FAQ", "الأسئلة الشائعة"],
@@ -193,11 +203,26 @@ const STR = {
   "about.title": ["Votre partenaire matériaux", "شريكك في المواد"],
 
   /* ---------------- catalogues ---------------- */
-  "catl.kicker": ["Catalogues", "الكتالوجات"],
-  "catl.title": ["Nos catalogues PDF", "كتالوجاتنا PDF"],
-  "catl.sub": ["Feuilletez toute la gamme hors ligne.", "تصفح كل المنتجات دون اتصال."],
-  "catl.open": ["Ouvrir le catalogue", "افتح الكتالوج"],
-  "catl.empty": ["Les catalogues seront publiés très prochainement.", "ستنشر الكتالوجات قريباً."],
+  "catl.kicker": ["Catalogue produits", "كتالوج المنتجات"],
+  "catl.title": ["Le catalogue complet", "الكتالوج الكامل"],
+  "catl.sub": ["Toute la gamme, classée par catégorie puis par usage professionnel. Un seul PDF — chaque image et chaque lien y renvoie vers le site.", "كل المنتجات، مرتّبة حسب القسم ثم حسب الاستعمال المهني. ملف PDF واحد — كل صورة وكل رابط يعيد إلى الموقع."],
+  "catl.open": ["Ouvrir le PDF", "افتح PDF"],
+  "catl.download": ["Télécharger le PDF", "حمّل ملف PDF"],
+  "catl.essentials": ["Les essentiels des enseignes", "أساسيات محلات اللافتات"],
+  "catl.essentialsSub": ["Les références les plus achetées par les ateliers de signalétique et d'impression.", "المراجع الأكثر شراءً لدى ورشات اللافتات والطباعة."],
+  "catl.byCat": ["Classé par catégorie", "مرتّب حسب القسم"],
+  "catl.updated": ["Mis à jour le", "آخر تحديث"],
+  "catl.count": ["références", "مرجع"],
+  "catl.print": ["Version imprimable", "نسخة للطباعة"],
+  "catl.empty": ["Le catalogue est en cours de génération.", "جارٍ إنشاء الكتالوج."],
+
+  /* ---------------- share ---------------- */
+  "share.btn": ["Partager", "مشاركة"],
+  "share.wa": ["Partager sur WhatsApp", "شارك عبر واتساب"],
+  "share.fb": ["Partager sur Facebook", "شارك على فيسبوك"],
+  "share.copy": ["Copier le lien", "انسخ الرابط"],
+  "share.copied": ["Lien copié ✓", "تم نسخ الرابط ✓"],
+  "share.native": ["Autres applications", "تطبيقات أخرى"],
 
   /* ---------------- trends ---------------- */
   "tr.kicker": ["Tendances", "روابط"],
@@ -215,7 +240,9 @@ const STR = {
   "ftr.privacy": ["Confidentialité", "الخصوصية"],
   "ftr.terms": ["CGV", "شروط البيع"],
   "ftr.cookies": ["Cookies", "ملفات الارتباط"],
-  "ftr.reseller": ["Revendeur officiel FORBEST", "موزّع رسمي FORBEST"],
+  "ftr.reseller": ["Matériaux publicitaires", "مواد إشهارية"],
+  "ftr.waOnly": ["Contact uniquement sur WhatsApp — nous restons votre interlocuteur unique.", "التواصل عبر واتساب فقط — نحن معك من البداية إلى التسليم."],
+  "ftr.aboutShort": ["Votre partenaire matériaux publicitaires au Maroc : supports, encres, LED, colles et outillage, livrés partout.", "شريكك في المواد الإشهارية بالمغرب: أحبار، دعامات، إضاءة LED، غراء وأدوات، توصيل لكل المغرب."],
   "ftr.sourceNote": ["Catalogue synchronisé automatiquement", "كتالوج متزامن تلقائياً"],
   "ftr.synced": ["Mise à jour", "آخر تحديث"],
 

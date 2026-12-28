@@ -3,14 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CATALOGUES PDF — Toute la gamme | MYBRAND</title>
-  <meta name="description" content="Téléchargez les catalogues PDF complets : toutes les références, formats et familles de produits.">
-  <meta name="theme-color" content="#064b7d">
+  <title>CATALOGUE PRODUITS PDF — toute la gamme | NOVAPUB</title>
+  <meta name="description" content="Téléchargez le catalogue produits NOVAPUB en PDF : toutes les références classées par catégorie, images et liens cliquables vers le site.">
+  <link rel="canonical" href="https://YOUR-USERNAME.github.io/YOUR-REPO/catalogues.html">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="author" content="NOVAPUB">
+  <meta name="theme-color" content="#12141a">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/main.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NOVAPUB">
+  <meta property="og:title" content="Catalogue produits NOVAPUB (PDF)">
+  <meta property="og:description" content="Toute la gamme classée par catégorie : un PDF, images et liens actifs.">
+  <meta property="og:url" content="https://YOUR-USERNAME.github.io/YOUR-REPO/catalogues.html">
+  <meta property="og:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/og-cover.png">
+  <meta property="og:locale" content="fr_MA">
+  <meta property="og:locale:alternate" content="ar_MA">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Catalogue produits NOVAPUB (PDF)">
+  <meta name="twitter:description" content="Toute la gamme classée par catégorie : un PDF, images et liens actifs.">
+  <meta name="twitter:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/og-cover.png">
   <script>(function(){var d=document.documentElement,n=(navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase();if(n.indexOf("ar")===0){d.lang="ar";d.dir="rtl";}})();</script>
 </head>
 <body data-page="catalogues">
@@ -26,7 +42,40 @@
     </section>
 
     <div class="container section">
-      <div class="grid" id="catlGrid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
+      <!-- PDF download -->
+      <div class="form-card pdf-card" id="pdfCard">
+        <div class="pdf-ico" aria-hidden="true">PDF</div>
+        <div class="pdf-info">
+          <span class="kicker" data-i18n="catl.byCat"></span>
+          <h2 data-i18n="catl.title"></h2>
+          <p class="meta-line" id="pdfMeta"></p>
+        </div>
+        <div class="pdf-actions">
+          <a class="btn btn-primary btn-lg" id="pdfDl" href="catalogue.pdf" download>⬇ <span data-i18n="catl.download"></span></a>
+          <a class="btn btn-ghost btn-lg" id="pdfOpen" href="catalogue.pdf" target="_blank" rel="noopener">↗ <span data-i18n="catl.open"></span></a>
+        </div>
+      </div>
+
+      <!-- essentials -->
+      <div class="section-head" style="margin-top:2.5rem">
+        <div>
+          <span class="kicker" data-i18n="catl.essentials"></span>
+          <h2 data-i18n="sec.essTitle"></h2>
+          <p class="section-sub" data-i18n="catl.essentialsSub"></p>
+        </div>
+      </div>
+      <div class="grid grid-cards" id="essGrid"></div>
+
+      <!-- every category, ordered, with counts -->
+      <div class="section-head" style="margin-top:2.5rem">
+        <div>
+          <span class="kicker" data-i18n="catl.kicker"></span>
+          <h2 data-i18n="catl.byCat"></h2>
+        </div>
+        <a class="head-link" href="products.html" data-i18n="sec.seeProducts"></a>
+      </div>
+      <div class="grid" id="catlCats" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))"></div>
+
       <div class="cta-band" style="margin-top:2rem">
         <div>
           <h2 data-i18n="sec.quoteTitle"></h2>

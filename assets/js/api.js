@@ -1,10 +1,23 @@
 /* ============================================================
    api.js — loads the synced JSON once, builds fast lookups.
    ============================================================ */
+import { CONFIG } from "./config.js";
 
 let _catalog = null;
 let _content = null;
 const _pending = new Map();
+
+/* The sync writes the brand as a {{BRAND}} token so a rename never
+   needs a re-fetch — resolve it here, once, from config.js. */
+function brandify(node) {
+  if (typeof node === "string") return node.replace(/\{\{BRAND\}\}/g, CONFIG.BRAND.name);
+  if (Array.isArray(node)) return node.map(brandify);
+  if (node && typeof node === "object") {
+    for (const k of Object.keys(node)) node[k] = brandify(node[k]);
+    return node;
+  }
+  return node;
+}
 
 async function loadJSON(url) {
   if (_pending.has(url)) return _pending.get(url);
@@ -20,7 +33,7 @@ async function loadJSON(url) {
 
 export async function getCatalog() {
   if (_catalog) return _catalog;
-  const raw = await loadJSON("assets/data/catalog.json");
+  const raw = brandify(await loadJSON("assets/data/catalog.json"));
   // roots = real level-0 categories (orphans keep their original parent
   // and level, so they never surface in nav but stay reachable by URL)
   raw.roots = raw.categories.filter((c) => c.level === 0);
@@ -50,7 +63,7 @@ export async function getCatalog() {
 
 export async function getContent() {
   if (_content) return _content;
-  _content = await loadJSON("assets/data/content.json");
+  _content = brandify(await loadJSON("assets/data/content.json"));
   return _content;
 }
 

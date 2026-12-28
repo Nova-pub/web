@@ -3,30 +3,40 @@
    ------------------------------------------------------------
    1. WHATSAPP  : your number, digits only, country code first
                   (Morocco: 212 + operator + number, no "+")
-   2. BRAND     : your reseller brand shown in header/title/footer
-   Swap these two values and the whole site follows.
+   2. BRAND     : your brand shown in header/title/footer/logo
+   3. SITE_URL  : your live URL (set once after GitHub Pages is up;
+                  also run:  bash tools/set_site_url.sh https://…)
+   Swap these values and the whole site follows.
    ============================================================ */
 
 export const CONFIG = {
   /* ---------- YOUR WhatsApp (every CTA lands here) ---------- */
-  WHATSAPP: "212600000000",              // ← change to your real number
-  WHATSAPP_DISPLAY: "+212 600 000 000",  // ← human-readable form
+  WHATSAPP: "212777668797",              // ← your real number
+  WHATSAPP_DISPLAY: "+212 777 668 797",  // ← human-readable form
 
   /* ---------- YOUR brand ---------- */
   BRAND: {
-    name: "MYBRAND",                     // ← your brand name
+    name: "NOVAPUB",                     // ← your brand name
     tagline: {
-      fr: "Revendeur officiel FORBEST — matériaux publicitaires & fournitures d'impression",
-      ar: "موزّع رسمي لـ FORBEST — مواد إشهارية ومستلزمات الطباعة",
+      fr: "Matériaux publicitaires & fournitures d'impression au Maroc",
+      ar: "مواد إشهارية ومستلزمات الطباعة في المغرب",
     },
     short: {
-      fr: "Revendeur officiel FORBEST",
-      ar: "موزّع رسمي FORBEST",
+      fr: "Votre partenaire matériaux publicitaires",
+      ar: "شريكك في المواد الإشهارية",
     },
   },
 
-  /* ---------- source catalog (auto-synced daily) ---------- */
-  CATALOG_SOURCE: "https://forbest.ma",
+  /* ---------- your live URL (canonical / sitemap / JSON-LD) ----------
+     Default = the documented GitHub Pages placeholder; replace both
+     here and in robots.txt/sitemap.xml (tools/set_site_url.sh does
+     all files at once). */
+  SITE_URL: "https://YOUR-USERNAME.github.io/YOUR-REPO",
+
+  /* ---------- source catalog (PRIVATE: used only by the daily sync
+     pipeline in tools/sync_catalog.py — never shipped to browsers
+     and never shown anywhere on the site) ---------- */
+  // Catalog source URL lives in tools/sync_catalog.py (BASE).
 
   /* ---------- locale: auto-detect, NO visible switcher ----------
      ar browsers → full Arabic RTL, everyone else → French.

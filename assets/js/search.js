@@ -164,7 +164,7 @@ export function sortList(list, sort) {
   if (sort === "name") l.sort((a, b) => a.name.localeCompare(b.name, "fr"));
   else if (sort === "nameDesc") l.sort((a, b) => b.name.localeCompare(a.name, "fr"));
   else if (sort === "stock") l.sort((a, b) => (b.stock ? 1 : 0) - (a.stock ? 1 : 0) || a.name.localeCompare(b.name, "fr"));
-  else l.sort((a, b) => (b.stock ? 1 : 0) - (a.stock ? 1 : 0) || (b.related?.length || 0) - (a.related?.length || 0) || a.name.localeCompare(b.name, "fr"));
+  else l.sort((a, b) => (a.rank ?? 3) - (b.rank ?? 3) || (b.stock ? 1 : 0) - (a.stock ? 1 : 0) || (b.related?.length || 0) - (a.related?.length || 0) || a.name.localeCompare(b.name, "fr"));
   return l;
 }
 

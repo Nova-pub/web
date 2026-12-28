@@ -17,6 +17,9 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import hashlib
+import json
+import os
 import re
 import sys
 import time
@@ -32,6 +35,7 @@ WORKERS = 8
 RETRIES = 3
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "assets" / "data"
+IMG_DIR = ROOT / "assets" / "img" / "p"
 
 # ---------------------------------------------------------------- fetching
 
@@ -82,6 +86,140 @@ def fetch_many(urls: list[str], what: str, quiet: bool = False) -> dict[str, str
             if not quiet and done % 50 == 0:
                 print(f"    {done}/{len(urls)}", flush=True)
     return out
+
+
+# ------------------------------------------------------------ image mirror
+#
+# The published site must never expose the supplier: product photography is
+# downloaded once into assets/img/p/ and the catalog points at the local
+# files. Existing files are never re-fetched, so a daily sync only pulls
+# what is new. On a hard failure the remote URL is kept as a last resort
+# (the site stays alive) and the miss is reported.
+
+
+def _variant_url(url: str, name: str) -> str:
+    m = re.match(r"^(.*)_(original)(\.\w+)$", url)
+    return f"{m.group(1)}_{name}{m.group(3)}" if m else url
+
+
+def _fetch_binary(url: str) -> bytes:
+    # spaces are legal in the catalog but not in a request target
+    url = urllib.parse.quote(url, safe=":/?&=%#@+;,~")
+    last = ""
+    for attempt in range(RETRIES):
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "User-Agent": UA,
+                    "Referer": BASE + "/",
+                    "Accept": "image/webp,image/*,*/*;q=0.8",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=40) as resp:
+                data = resp.read()
+            if data:
+                return data
+            last = "empty body"
+        except Exception as exc:  # noqa: BLE001 — network soup
+            last = str(exc)
+            time.sleep(0.6 * (attempt + 1))
+    raise RuntimeError(last)
+
+
+def mirror_images(products: list[dict], log) -> None:
+    """Download every product image locally and repoint the catalog."""
+    IMG_DIR.mkdir(parents=True, exist_ok=True)
+    urls = sorted({u for p in products for u in p.get("images", []) if u})
+    if not urls:
+        return
+
+    # already mirrored in an earlier run: keep as-is
+    local_ok = {u for u in urls if u.startswith("assets/img/")}
+    urls = [u for u in urls if u not in local_ok]
+    if not urls and local_ok:
+        log(f"   images: {len(local_ok)} product images served locally ✓")
+        return
+
+    def plan(u: str) -> tuple[str, list[tuple[str, str]]]:
+        """(local base path in the catalog, [(variant url, file name)])"""
+        key = hashlib.sha1(u.encode("utf-8")).hexdigest()[:16]
+        m = re.match(r"^(.*)_(original)(\.\w+)$", u)
+        if m:
+            ext = m.group(3)
+            names = [f"{key}_{v}{ext}" for v in ("original", "md", "thumb")]
+            return (f"assets/img/p/{names[0]}",
+                    [(_variant_url(u, v), n) for v, n in
+                     zip(("original", "md", "thumb"), names)])
+        ext = Path(urllib.parse.urlparse(u).path).suffix or ".webp"
+        name = f"{key}{ext}"
+        return (f"assets/img/p/{name}", [(u, name)])
+
+    jobs: dict[str, list[tuple[str, str]]] = {}
+    mapping: dict[str, str] = {u: u for u in local_ok}
+    for u in urls:
+        local, jobs_u = plan(u)
+        mapping[u] = local
+        jobs[u] = jobs_u
+
+    todo: list[tuple[str, str]] = []          # (url, dest name)
+    for u, jobs_u in jobs.items():
+        for remote, name in jobs_u:
+            dest = IMG_DIR / name
+            if not (dest.exists() and dest.stat().st_size > 0):
+                todo.append((remote, name))
+
+    failed = 0
+    if todo:
+        log(f"   images: {len(todo)} file(s) to download "
+            f"({len(urls)} products, {len(urls) * 3 - len(todo)} cached)")
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            futs = {pool.submit(_fetch_binary, remote): name for remote, name in todo}
+            done = 0
+            for fut in as_completed(futs):
+                name = futs[fut]
+                try:
+                    data = fut.result()
+                    tmp = IMG_DIR / (name + ".part")
+                    tmp.write_bytes(data)
+                    tmp.replace(IMG_DIR / name)
+                except Exception as exc:  # noqa: BLE001
+                    failed += 1
+                    print(f"  !! image {name}: {exc}", file=sys.stderr)
+                done += 1
+                if done % 100 == 0:
+                    log(f"    {done}/{len(todo)}")
+
+    # a variant that failed to download falls back to a copy of the original
+    # (same picture, just heavier) so a page never shows a broken image
+    import shutil
+    for _, jobs_u in jobs.items():
+        src = IMG_DIR / jobs_u[0][1]
+        if not src.exists():
+            continue
+        for _, name in jobs_u[1:]:
+            dest = IMG_DIR / name
+            if not (dest.exists() and dest.stat().st_size > 0):
+                shutil.copyfile(src, dest)
+
+    # a URL only moves to the local mirror when every variant landed
+    ok: set[str] = set(local_ok)
+    for u, jobs_u in jobs.items():
+        if all((IMG_DIR / n).exists() for _, n in jobs_u):
+            ok.add(u)
+    kept = 0
+    for p in products:
+        new = []
+        for u in p.get("images", []):
+            if u in ok:
+                new.append(mapping[u])
+            elif u:
+                kept += 1
+        p["images"] = new
+    total = len(urls) + len(local_ok)
+    log(f"   images: {total - kept}/{total} product images served locally"
+        + (f", {kept} remote fallback(s), {failed} download error(s)"
+           if kept or failed else " ✓"))
 
 
 # ---------------------------------------------------------------- parsing
@@ -471,9 +609,26 @@ def parse_about(page: str) -> dict:
 
 # ---------------------------------------------------------------- main
 
+def homepage_tabs(page: str) -> dict[str, str]:
+    """Featured-products tabs embedded in the homepage RSC payload.
+    Returns {slug: tab}; tab 'top-ventes' = the products professionals
+    buy most (used to curate what shows first everywhere)."""
+    i = page.find("featured_products")
+    if i < 0:
+        return {}
+    win = page[i:i + 400000]
+    pat = re.compile(r'\\"slug\\":\\"([\w-]+)\\"(?:(?!\\"slug\\").)*?\\"tab\\":\\"([\w-]+)\\"', re.S)
+    out: dict[str, str] = {}
+    for m in pat.finditer(win):
+        out[m.group(1)] = m.group(2)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--images-only", action="store_true",
+                    help="retry/complete the local image mirror, then exit")
     a = ap.parse_args()
     q = a.quiet
     t0 = time.time()
@@ -481,6 +636,19 @@ def main() -> int:
     def log(msg: str) -> None:
         if not q:
             print(msg, flush=True)
+
+    if a.images_only:
+        src = DATA / "catalog.json"
+        if not src.exists():
+            print("ERROR: run a full sync first", file=sys.stderr)
+            return 1
+        cat = json.loads(src.read_text(encoding="utf-8"))
+        log("image mirror only")
+        mirror_images(cat["products"], log)
+        src.write_text(json.dumps(cat, ensure_ascii=False, separators=(",", ":")),
+                       encoding="utf-8")
+        log(f"done in {time.time() - t0:.0f}s")
+        return 0
 
     log("1/6 sitemap")
     sm = parse_sitemap()
@@ -538,6 +706,18 @@ def main() -> int:
                     break
     home["sales"] = [s for s in home.get("sales", []) if s.get("slug")]
 
+    # curated importance: homepage featured tabs ('top-ventes' = what
+    # sign shops buy most) + current offers → pinned first everywhere
+    tabs = homepage_tabs(static_pages.get(BASE + "/", ""))
+    sales_slugs = {s["slug"] for s in home.get("sales", [])}
+    for p in products:
+        tab = tabs.get(p["slug"], "")
+        p["important"] = bool(tab) or p["slug"] in sales_slugs
+        p["rank"] = 0 if tab == "top-ventes" else (1 if tab else (2 if p["slug"] in sales_slugs else 3))
+    n_top = sum(1 for p in products if p.get("rank") == 0)
+    log(f"   {sum(1 for p in products if p['important'])} curated important "
+         f"({n_top} top-ventes)")
+
     # attach official category icons to top-level categories
     icons = home.get("categoryIcons", {})
     icon_dir = ROOT / "assets" / "img" / "cat"
@@ -552,29 +732,85 @@ def main() -> int:
                 # so hotlinking the SVG in <img> would be blocked by browsers
                 svg = fetch(url)
                 if svg and "<svg" in svg:
+                    # recolour: source icons ship in the supplier's corporate
+                    # blue — this site uses its own palette
+                    svg = re.sub(r"#064b7d", "#ef8c00", svg, flags=re.I)
                     (icon_dir / f"{slug}.svg").write_text(svg, encoding="utf-8")
                     c["icon"] = local
                     continue
             c["icon"] = local if (icon_dir / f"{slug}.svg").exists() else ""
 
-    content = {
+    # ---------------------------------------------------------------
+    # Client-facing hygiene: the site is the broker's OWN brand.
+    # Strip everything that would identify the supplier or let a
+    # client contact them directly: name, phones, emails, addresses,
+    # socials, wa.me links, source URLs. The brand name itself is
+    # emitted as a {{BRAND}} token that api.js replaces with the
+    # live brand from config.js (so a rename never needs a re-sync).
+    # ---------------------------------------------------------------
+    BRAND_TOKEN = "{{BRAND}}"
+    URL_KEYS = {"images", "icon", "url", "pdf", "link", "src", "href"}
+    DROP_KEYS = {"phones", "emails", "addresses", "wa", "socials",
+                 "catalogues", "source", "contact", "categoryIcons"}
+    PHONES = re.compile(r"\+212[\d\s().-]{7,}\d|(?<!\d)0[5-7](?:[\s.-]?\d{2}){4}(?!\d)")
+    EMAILS = re.compile(r"[\w.+-]+@[\w.-]+\.\w{2,}")
+    WA_LINK = re.compile(r"https?://(?:www\.)?(?:wa\.me|api\.whatsapp\.com)/\S*", re.I)
+    SOCIAL = re.compile(r"https?://(?:www\.)?(?:facebook|instagram|linkedin|youtube|tiktok)\.com/\S*", re.I)
+    SRC_URL = re.compile(r"https?://(?:[\w-]+\.)?forbest\.ma/\S*", re.I)
+    SRC_WORD = re.compile(r"\bFORBEST\b|\bForbest\b|\bforbest\b")
+
+    def scrub(s: str) -> str:
+        s = SRC_URL.sub("", s)      # supplier links first (else → token)
+        s = WA_LINK.sub("", s)
+        s = SOCIAL.sub("", s)
+        s = SRC_WORD.sub(BRAND_TOKEN, s)
+        s = PHONES.sub("", s)
+        s = EMAILS.sub("", s)
+        s = re.sub(r"\bdepuis nos plateformes\s+à\s+Salé(?:\s+et\s+Tanger)?", "partout au Maroc", s)
+        s = re.sub(r"\bSalé(?:\s+et\s+Tanger)?\b|\bTanger\b", "", s)
+        s = re.sub(r"[ \t]{2,}", " ", s)
+        s = re.sub(r"\s+([.,;:])", r"\1", s)
+        return s.strip()
+
+    def walk(node, key=""):
+        if isinstance(node, dict):
+            return {k: walk(v, k) for k, v in node.items() if k not in DROP_KEYS}
+        if isinstance(node, list):
+            return [walk(v, key) for v in node]
+        if isinstance(node, str):
+            return node if key in URL_KEYS else scrub(node)
+        return node
+
+    # product/category/brand links point at OUR pages, never the source
+    for p in products:
+        p["url"] = f"product.html?slug={p['slug']}"
+    for c in categories:
+        if "url" in c:
+            c["url"] = f"category.html?slug={c['slug']}"
+    for b in brands:
+        if "url" in b:
+            b["url"] = f"products.html?brand={b['slug']}"
+
+    home.pop("categoryIcons", None)
+
+    # product photography is mirrored locally (no third-party host in the
+    # published site) before the data is serialised
+    mirror_images(products, log)
+
+    content = walk({
         "home": home,
         "faq": faq,
         "about": about,
-        "contact": contact,
-        "catalogues": catalogues,
         "articles": articles,
         "syncedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "source": BASE,
-    }
+    })
 
-    catalog = {
+    catalog = walk({
         "categories": sorted(categories, key=lambda c: (c["level"], c["name"].lower())),
         "brands": sorted(brands, key=lambda b: b["name"].lower()),
         "products": sorted(products, key=lambda p: p["name"].lower()),
         "syncedAt": content["syncedAt"],
-        "source": BASE,
-    }
+    })
 
     log("6/6 writing JSON")
     DATA.mkdir(parents=True, exist_ok=True)
@@ -584,6 +820,30 @@ def main() -> int:
         old = dest.read_text(encoding="utf-8") if dest.exists() else ""
         dest.write_text(new, encoding="utf-8")
         log(f"   {name}: {len(new):,} bytes" + (" (changed)" if new != old else " (unchanged)"))
+
+    # sitemap: static pages + every product & category URL (SEO)
+    SITE = "https://YOUR-USERNAME.github.io/YOUR-REPO"   # ← tools/set_site_url.sh rewrites this
+    today = time.strftime("%Y-%m-%d")
+    urls = [
+        ("", "daily", "1.0"),
+        ("products.html", "daily", "0.9"),
+        ("finder.html", "weekly", "0.8"),
+        ("quote.html", "weekly", "0.8"),
+        ("contact.html", "monthly", "0.7"),
+        ("faq.html", "weekly", "0.6"),
+        ("about.html", "monthly", "0.5"),
+        ("catalogues.html", "weekly", "0.7"),
+        ("tendances.html", "weekly", "0.6"),
+    ] + [(f"product.html?slug={p['slug']}", "daily", "0.8") for p in products] \
+      + [(f"category.html?slug={c['slug']}", "weekly", "0.6") for c in categories]
+    smap = ['<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for path, freq, pri in urls:
+        smap.append(f"  <url><loc>{SITE}/{path}</loc><lastmod>{today}</lastmod>"
+                    f"<changefreq>{freq}</changefreq><priority>{pri}</priority></url>")
+    smap.append("</urlset>")
+    (ROOT / "sitemap.xml").write_text("\n".join(smap) + "\n", encoding="utf-8")
+    log(f"   sitemap.xml: {len(urls)} urls")
 
     log(f"done in {time.time() - t0:.0f}s")
     if not products:

@@ -4,6 +4,7 @@ import { getCatalog, categoryTreeSlugs } from "../api.js";
 import { sortList } from "../search.js";
 import { renderGrid, breadcrumbs, catName } from "../ui.js";
 import { t } from "../i18n.js";
+import { CONFIG } from "../config.js";
 
 const $ = (id) => document.getElementById(id);
 const PAGE = 24;
@@ -23,7 +24,18 @@ export async function init() {
     return;
   }
 
-  document.title = `${cat.name} — Catalogue | MYBRAND`;
+  document.title = `${catName(cat)} — Catalogue | ${CONFIG.BRAND.name}`;
+
+  /* canonical / og follow the real category URL (slug in query) */
+  const pageUrl = `${location.href.replace(/[^/]*$/, "")}category.html?slug=${encodeURIComponent(cat.slug)}`;
+  const can = document.querySelector('link[rel="canonical"]');
+  if (can) can.href = pageUrl;
+  const ogUrl = document.querySelector('meta[property="og:url"]');
+  if (ogUrl) ogUrl.setAttribute("content", pageUrl);
+  const ogT = document.querySelector('meta[property="og:title"]');
+  if (ogT) ogT.setAttribute("content", document.title);
+  const ogD = document.querySelector('meta[property="og:description"]');
+  if (ogD) ogD.setAttribute("content", (cat.description || "").slice(0, 200));
 
   /* ---- breadcrumb: walk parents up ---- */
   const chain = [];
@@ -38,7 +50,19 @@ export async function init() {
       href: i === chain.length - 1 ? "" : `category.html?slug=${encodeURIComponent(c.slug)}`,
     })));
   $("crumbs").innerHTML = breadcrumbs(trail).replace(/^<nav[^>]*>|<\/nav>$/g, "");
-  $("crumbs").querySelectorAll("a").forEach((a) => { a.style.color = "#a9d4f7"; });
+
+  /* ---- BreadcrumbList JSON-LD ---- */
+  const bc = document.createElement("script");
+  bc.type = "application/ld+json";
+  bc.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map((c, i) => ({
+      "@type": "ListItem", position: i + 1, name: c.label,
+      item: new URL(c.href || pageUrl.split("?")[0], pageUrl).href,
+    })),
+  });
+  document.head.appendChild(bc);
 
   /* ---- title + description ---- */
   $("catTitle").textContent = catName(cat);

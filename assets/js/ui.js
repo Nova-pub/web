@@ -19,9 +19,16 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
 /* ---------------------------------------------------------------- header */
 
 function logoMark() {
-  const b = CONFIG.BRAND.name;
-  return `<span class="logo-mark" aria-hidden="true">${esc(b.slice(0, 1).toUpperCase())}</span>`;
+  return `<span class="logo-mark" aria-hidden="true">${LOGO_SVG}</span>`;
 }
+
+/* Custom NOVAPUB mark — geometric N with an amber spark.
+   Same artwork is used in favicon.svg, so header and tab match. */
+const LOGO_SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect width="48" height="48" rx="14" fill="#12141a"/>
+  <path d="M13 35V13h5.4l11.2 13.1V13H35v22h-5.4L18.4 21.9V35z" fill="#ff9f1c"/>
+  <circle cx="35.5" cy="13.5" r="3.2" fill="#f7f4ee"/>
+</svg>`;
 
 function navLink(href, key, page, extra = "") {
   const active = document.body.dataset.page === page ? " is-active" : "";
@@ -67,7 +74,7 @@ export async function mountHeader() {
   <header class="site-header">
     <div class="topbar">
       <div class="container topbar-in">
-        <span class="topbar-item">📍 ${t("top.phone")}</span>
+        <span class="topbar-item">🏷 ${t("top.phone")}</span>
         <span class="topbar-item topbar-hide-sm">🚚 ${t("top.delivery")}</span>
         <span class="topbar-item topbar-hide-sm">⚡ ${t("top.quote48")}</span>
         <span class="topbar-item topbar-hide-md">🕐 ${t("top.hours")}</span>
@@ -250,18 +257,9 @@ export function catName(c) {
 
 export async function mountFooter() {
   const catalog = await getCatalog();
-  let content = null;
-  try {
-    const { getContent } = await import("./api.js");
-    content = await getContent();
-  } catch { /* offline-safe */ }
-
   const roots = catalog.roots;
-  const contact = content?.contact || {};
-  const phones = contact.phones?.length ? contact.phones : (content?.home?.phones || []);
-  const addresses = content?.home?.addresses || [];
-  const socials = content?.home?.socials || [];
   const synced = catalog.syncedAt ? catalog.syncedAt.slice(0, 10) : "";
+  const waHref = waLink(msgGeneral("footer"));
 
   const el = document.getElementById("site-footer");
   if (!el) return;
@@ -273,9 +271,7 @@ export async function mountFooter() {
         <a class="logo" href="index.html">${logoMark()}
           <span class="logo-txt"><strong>${esc(CONFIG.BRAND.name)}</strong><small>${t("ftr.reseller")}</small></span></a>
         <p class="footer-tag">${esc(CONFIG.BRAND.tagline[LOCALE.current] || CONFIG.BRAND.tagline.fr)}</p>
-        <div class="footer-social">
-          ${socials.slice(0, 3).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${esc(u.split("/")[2] || "social")}">${esc((u.split("/")[2] || "").replace("www.", "").split(".")[0])}</a>`).join("")}
-        </div>
+        <p class="footer-tag">${t("ftr.aboutShort")}</p>
       </div>
       <div class="footer-col">
         <h4>${t("ftr.menu")}</h4>
@@ -293,9 +289,12 @@ export async function mountFooter() {
       </div>
       <div class="footer-col footer-contact">
         <h4>${t("ftr.contact")}</h4>
-        ${addresses.slice(0, 2).map((a) => `<p>📍 ${esc(a)}</p>`).join("")}
-        ${phones.map((p) => `<a href="${waLink(msgGeneral("footer"))}" target="_blank" rel="noopener" data-wa="general" data-source="footer">📱 ${esc(p)}</a>`).join("")}
-        <a class="btn btn-wa btn-sm" href="${waLink(msgGeneral("footer"))}" target="_blank" rel="noopener" data-wa="general" data-source="footer">💬 ${t("c.waCta")}</a>
+        <p class="footer-tag" style="margin-top:0">${t("ftr.waOnly")}</p>
+        <div class="footer-cta-list">
+          <a class="btn btn-wa btn-sm" href="${waHref}" target="_blank" rel="noopener" data-wa="general" data-source="footer">💬 ${t("c.waCta")}</a>
+          <a class="btn btn-ghost btn-sm" href="quote.html">${t("nav.quote")}</a>
+        </div>
+        <p class="meta-line" style="margin-top:.7rem;color:var(--amber)">${esc(CONFIG.WHATSAPP_DISPLAY)}</p>
       </div>
     </div>
     <div class="footer-bottom">
@@ -306,7 +305,7 @@ export async function mountFooter() {
           <a href="faq.html">${t("ftr.privacy")}</a>
           <a href="faq.html">${t("ftr.terms")}</a>
         </span>
-        <span class="footer-sync" title="${esc(catalog.source || "")}">♻ ${t("ftr.sourceNote")}${synced ? ` · ${t("ftr.synced")} ${synced}` : ""}</span>
+        <span class="footer-sync">♻ ${t("ftr.sourceNote")}${synced ? ` · ${t("ftr.synced")} ${synced}` : ""}</span>
       </div>
     </div>
   </footer>`;
@@ -346,8 +345,95 @@ export function productCard(p, opts = {}) {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>
         ${t("u.whatsapp")}
       </button>
+      ${shareChip(p)}
     </div>
   </article>`;
+}
+
+/* ---------------------------------------------------------------- share */
+
+const SHARE_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>`;
+
+/** Share button markup — works on cards and on the product page. */
+export function shareChip(p, extraClass = "") {
+  const data = esc(JSON.stringify({ slug: p.slug, name: p.name }));
+  return `<button class="share-chip ${extraClass}" data-share='${data}'
+    aria-label="${t("share.btn")}" title="${t("share.btn")}">${SHARE_ICON}<span>${t("share.btn")}</span></button>`;
+}
+
+/** Canonical public URL of a product on THIS site. */
+export function productUrl(slug) {
+  const base = location.href.replace(/[^/]*$/, "");
+  return `${base}product.html?slug=${encodeURIComponent(slug)}`;
+}
+
+let shareMenu = null;
+
+function closeShare() {
+  if (shareMenu) { shareMenu.remove(); shareMenu = null; }
+}
+
+/** Popover with WhatsApp / Facebook / copy-link / native share. */
+export function openShare(p, anchor) {
+  closeShare();
+  const url = productUrl(p.slug);
+  const shareText = `${p.name} — ${CONFIG.BRAND.name}\n${url}`;
+
+  shareMenu = document.createElement("div");
+  shareMenu.id = "shareMenu";
+  shareMenu.className = "share-menu";
+  shareMenu.setAttribute("role", "menu");
+  shareMenu.innerHTML = `
+    <a class="share-opt" role="menuitem" href="${waLink(shareText)}" target="_blank" rel="noopener">💬 ${t("share.wa")}</a>
+    <a class="share-opt" role="menuitem" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener"> f &nbsp;${t("share.fb")}</a>
+    <button class="share-opt" role="menuitem" data-copy="1">🔗 ${t("share.copy")}</button>
+    ${typeof navigator !== "undefined" && navigator.share
+      ? `<button class="share-opt" role="menuitem" data-native="1">📲 ${t("share.native")}</button>` : ""}`;
+  document.body.appendChild(shareMenu);
+
+  const r = (anchor || document.body).getBoundingClientRect();
+  const w = 240;
+  let left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+  let top = r.bottom + 8;
+  if (top + shareMenu.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - shareMenu.offsetHeight - 8);
+  shareMenu.style.left = `${left}px`;
+  shareMenu.style.top = `${top}px`;
+
+  shareMenu.querySelector("[data-copy]").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(url); } catch { /* insecure context */ }
+    toast(t("share.copied"));
+    closeShare();
+  });
+  const nat = shareMenu.querySelector("[data-native]");
+  if (nat) nat.addEventListener("click", () => {
+    navigator.share({ title: p.name, text: `${CONFIG.BRAND.name} — ${p.name}`, url }).catch(() => {});
+    closeShare();
+  });
+
+  setTimeout(() => {
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onEsc);
+  }, 0);
+}
+
+function onDocClick(e) {
+  if (shareMenu && !shareMenu.contains(e.target) && !e.target.closest?.("[data-share]")) closeShare();
+}
+function onEsc(e) { if (e.key === "Escape") closeShare(); }
+
+/** Wire every share button inside a root (cards, product page, rails). */
+export function bindShare(root = document) {
+  root.querySelectorAll("[data-share]").forEach((btn) => {
+    if (btn._shareBound) return;
+    btn._shareBound = true;
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      let p = {};
+      try { p = JSON.parse(btn.dataset.share); } catch { /* ignore */ }
+      openShare(p, btn);
+    });
+  });
 }
 
 function reasonText(r) {
@@ -385,6 +471,7 @@ export function renderGrid(container, products, opts = {}) {
     return productCard(p, { reason: x.reason, badge: opts.badges?.[p.slug] });
   }).join("");
   bindWa(container);
+  bindShare(container);
 }
 
 /* ---------------------------------------------------------------- parts */

@@ -1,4 +1,12 @@
 User-agent: *
 Allow: /
+Disallow: /tools/
+Disallow: /*?q=
+Disallow: /*?brand=
+Disallow: /*?cat=
+
+# AI crawlers may read but not train on the catalogue
+User-agent: GPTBot
+Allow: /
 
 Sitemap: https://YOUR-USERNAME.github.io/YOUR-REPO/sitemap.xml

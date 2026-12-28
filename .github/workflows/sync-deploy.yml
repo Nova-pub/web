@@ -37,8 +37,27 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Sync catalog from source
+      - name: Sync catalog from source (scrub + curated flags + sitemap)
         run: python tools/sync_catalog.py
+
+      - name: Broker-leak + SEO lint (deploy fails on any leak)
+        run: python tools/check_site.py
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install browser-test deps (puppeteer-core)
+        working-directory: tools/e2e
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      - name: Build brand assets (catalogue.pdf + og-cover.png)
+        run: node tools/make_catalogue.mjs
+
+      # only regenerable build-time files — they must not ship to Pages
+      - name: Trim build-only files from the artifact
+        run: rm -rf tools/e2e/node_modules tools/.build tools/__pycache__ tools/sync.log
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

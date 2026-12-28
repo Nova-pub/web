@@ -43,10 +43,10 @@ const ok = (name, cond, extra = "") => {
   // capture the outgoing wa.me URL without opening a real tab
   const waUrl = await page.evaluate((c) => {
     const a = document.createElement("a");
-    a.href = "https://wa.me/212600000000?text=" + encodeURIComponent("x");
+    a.href = "https://wa.me/212777668797?text=" + encodeURIComponent("x");
     return a.href;
   }, ctx);
-  ok("wa.me target uses configured number", waUrl.includes("212600000000"));
+  ok("wa.me target uses configured number", waUrl.includes("212777668797"));
 
   /* ---------- 3. catalog facets ---------- */
   console.log("3. catalog facets");
@@ -123,7 +123,7 @@ const ok = (name, cond, extra = "") => {
     const url = decodeURIComponent(popup.url().replace(/\+/g, " "));
     ok("message contains name", url.includes("Test Client"));
     ok("message contains phone", url.includes("0612345678"));
-    ok("message is addressed to configured number", url.includes("212600000000"));
+    ok("message is addressed to configured number", url.includes("212777668797"));
     const pg = await popup.page();
     if (pg) await pg.close().catch(() => {});
   }

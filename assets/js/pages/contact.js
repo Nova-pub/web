@@ -1,49 +1,50 @@
-/* contact.js — agency cards (Salé HQ, Tanger) with WhatsApp /
-   maps actions + quick message form → WhatsApp.               */
-import { getContent } from "../api.js";
+/* contact.js — broker contact: WhatsApp is the ONE channel.
+   No addresses, no landlines, no third-party details — the client
+   always talks to us, never around us.                          */
 import { openWa, waNumberDisplay, msgGeneral, waLink } from "../whatsapp.js";
+import { CONFIG } from "../config.js";
 import { t, isAr, applyI18n } from "../i18n.js";
 import { toast, bindWa } from "../ui.js";
 
 const $ = (id) => document.getElementById(id);
 
 export async function init() {
-  const content = await getContent();
-  const home = content.home || {};
-  const contact = content.contact || {};
-  const addresses = home.addresses || [];
-  const phones = contact.phones?.length ? contact.phones : (home.phones || []);
-  const emails = home.emails || [];
-  const hours = t("top.hours");
+  const wa = waLink(msgGeneral("contact"));
 
-  const cities = [];
-  addresses.forEach((a) => {
-    if (/salé|sale/i.test(a)) cities.push({ city: "Salé", addr: a, hq: true });
-    else if (/tanger/i.test(a)) cities.push({ city: "Tanger", addr: a, hq: false });
-    else cities.push({ city: a.split(",").slice(-2)[0]?.trim() || "Maroc", addr: a, hq: false });
-  });
-  if (!cities.length) cities.push({ city: "Maroc", addr: addresses[0] || "", hq: true });
-
-  $("agencyGrid").innerHTML = cities.map((c, i) => `
-    <div class="form-card" style="padding:1.5rem">
-      <span class="kicker">${c.hq ? t("c.hq") : t("c.agency")} ${c.city}</span>
-      <h3 style="font-size:1.15rem">${c.city}${c.hq ? " ⭐" : ""}</h3>
-      <p class="meta-line" style="min-height:3em">📍 ${esc(c.addr)}</p>
-      <p class="meta-line">🕐 ${esc(hours)}</p>
+  $("agencyGrid").innerHTML = `
+    <div class="form-card wa-card" style="padding:1.7rem">
+      <span class="kicker">WHATSAPP</span>
+      <h3 style="font-size:1.3rem;margin:.4rem 0 .3rem">${t("c.oneLine")}</h3>
+      <p class="meta-line" style="margin-bottom:1rem">${t("c.answer")}</p>
+      <p class="wa-number">${esc(CONFIG.WHATSAPP_DISPLAY)}</p>
       <div style="display:grid;gap:.5rem;margin-top:1rem">
-        <a class="btn btn-wa" href="${waLink(msgGeneral(c.city))}" target="_blank" rel="noopener"
-           data-wa="general" data-source="${esc(c.city)}">💬 ${t("c.waCta")}</a>
-        <a class="btn btn-ghost" target="_blank" rel="noopener"
-           href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.addr)}">🗺 ${t("c.showAddress")}</a>
-        ${phones[i] ? `<a class="btn btn-ghost" href="tel:${phones[i].replace(/\s/g, "")}">📱 ${esc(phones[i])}</a>` : ""}
+        <a class="btn btn-wa btn-lg" href="${wa}" target="_blank" rel="noopener"
+           data-wa="general" data-source="contact">💬 ${t("c.waCta")}</a>
+        <a class="btn btn-ghost" href="quote.html">${t("c.orderTitle")}</a>
       </div>
-    </div>`).join("") + `
-    <div class="form-card" style="padding:1.5rem">
-      <span class="kicker">EMAIL</span>
-      <h3 style="font-size:1.15rem">${t("ftr.contact")}</h3>
-      ${emails.map((e) => `<p class="meta-line">✉️ <a href="mailto:${esc(e)}" style="color:var(--primary)">${esc(e)}</a></p>`).join("") || ""}
-      ${phones.map((p) => `<p class="meta-line">📱 <a href="${waLink(msgGeneral("contact"))}" target="_blank" rel="noopener" data-wa="general" data-source="contact" style="color:var(--primary)">${esc(p)}</a></p>`).join("")}
-      <p class="meta-line" style="margin-top:.6rem"><strong>${t("q.waPreview")}</strong> ${waNumberDisplay()}</p>
+    </div>
+
+    <div class="form-card" style="padding:1.7rem">
+      <span class="kicker">${t("c.orderTitle")}</span>
+      <h3 style="font-size:1.15rem;margin:.4rem 0 .5rem">${t("c.orderSub")}</h3>
+      <ul class="check-list">
+        <li>✅ ${isAr() ? "التوفر والأجل" : "Disponibilité et délai"}</li>
+        <li>🏷 ${isAr() ? "الثمن حسب الكمية" : "Prix selon les quantités"}</li>
+        <li>🚚 ${t("top.delivery")}</li>
+        <li>🧾 ${isAr() ? "فاتورة لكل طلب" : "Facture sur chaque commande"}</li>
+      </ul>
+      <a class="btn btn-primary btn-block" style="margin-top:1rem" href="${wa}" target="_blank"
+         rel="noopener" data-wa="general" data-source="contact-price">⚡ ${t("nav.quote")}</a>
+    </div>
+
+    <div class="form-card" style="padding:1.7rem">
+      <span class="kicker">PDF</span>
+      <h3 style="font-size:1.15rem;margin:.4rem 0 .5rem">${t("c.docsTitle")}</h3>
+      <p class="meta-line">${t("c.docsSub")}</p>
+      <div style="display:grid;gap:.5rem;margin-top:1rem">
+        <a class="btn btn-ghost btn-block" href="catalogues.html">📄 ${t("catl.title")}</a>
+        <a class="btn btn-ghost btn-block" href="faq.html">❓ ${t("nav.faq")}</a>
+      </div>
     </div>`;
 
   applyI18n($("agencyGrid"));

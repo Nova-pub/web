@@ -2,10 +2,11 @@
    related products, view tracking (feeds recommendations),
    Product JSON-LD injected for SEO.                              */
 import { getCatalog, imgUrl, categoryTreeSlugs } from "../api.js";
-import { renderGrid, breadcrumbs, bindWa, catName, toast } from "../ui.js";
+import { renderGrid, breadcrumbs, bindWa, bindShare, shareChip, productUrl, catName, toast } from "../ui.js";
 import { trackView } from "../history.js";
 import { t, isAr } from "../i18n.js";
 import { msgProduct, openWa } from "../whatsapp.js";
+import { CONFIG } from "../config.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -67,6 +68,10 @@ export async function init() {
       <button class="btn btn-wa btn-lg" data-wa="product" data-intent="order" data-ctx='${esc(JSON.stringify(p))}'>
         💬 ${t("p.orderWa")}</button>
       <a class="btn btn-primary btn-lg" href="quote.html?product=${encodeURIComponent(p.slug)}">${t("p.quote")}</a>
+      <div class="row pd-share-row">
+        ${shareChip(p, "is-lg")}
+        <a class="btn btn-ghost" href="${waShare(p)}" target="_blank" rel="noopener">💬 ${t("share.wa")}</a>
+      </div>
     </div>
     <h3 style="margin-top:1.6rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)">${t("p.description")}</h3>
     <p class="pd-desc">${esc(p.description)}</p>
@@ -88,7 +93,15 @@ export async function init() {
     $("relatedSection").hidden = false;
   }
 
-  /* ---- SEO: real Product JSON-LD ---- */
+  /* ---- SEO: real Product JSON-LD + breadcrumbs ---- */
+  const pageUrl = productUrl(p.slug);
+  const crumbs = [{ name: t("nav.home"), url: "index.html" },
+    { name: t("nav.products"), url: "products.html" },
+    ...(p.path || []).map((label, i) => ({
+      name: label,
+      url: p.pathSlugs?.[i] ? `category.html?slug=${encodeURIComponent(p.pathSlugs[i])}` : "products.html",
+    })),
+    { name: p.name }];
   const ld = document.createElement("script");
   ld.type = "application/ld+json";
   ld.textContent = JSON.stringify({
@@ -99,13 +112,44 @@ export async function init() {
     brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
     description: (p.description || "").slice(0, 300),
     image: p.images.slice(0, 3),
-    url: p.url,
+    url: pageUrl,
     offers: { "@type": "Offer", priceCurrency: "MAD", availability: p.stock ? "https://schema.org/InStock" : "https://schema.org/PreOrder" },
   });
   document.head.appendChild(ld);
 
-  document.title = `${p.name} | ${p.brand || ""} — MYBRAND`;
+  const bc = document.createElement("script");
+  bc.type = "application/ld+json";
+  bc.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((c, i) => ({
+      "@type": "ListItem", position: i + 1,
+      name: c.name,
+      item: new URL(c.url, pageUrl).href,
+    })),
+  });
+  document.head.appendChild(bc);
+
+  document.title = `${p.name}${p.brand ? " " + p.brand : ""} — ${CONFIG.BRAND.name}`;
+
+  /* canonical + og:url follow the real product URL (slug in query) */
+  const can = document.querySelector('link[rel="canonical"]');
+  if (can) can.href = pageUrl;
+  const ogUrl = document.querySelector('meta[property="og:url"]');
+  if (ogUrl) ogUrl.setAttribute("content", pageUrl);
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) ogTitle.setAttribute("content", document.title);
+  const ogDesc = document.querySelector('meta[property="og:description"]');
+  if (ogDesc) ogDesc.setAttribute("content", (p.description || "").slice(0, 200));
+
   bindWa($("pdInfo"));
+  bindShare($("pdInfo"));
+}
+
+/** Pre-filled WhatsApp share link for this product. */
+function waShare(p) {
+  const msg = `${p.name} — ${CONFIG.BRAND.name}\n${productUrl(p.slug)}`;
+  return `https://wa.me/?text=${encodeURIComponent(msg)}`;
 }
 
 function esc(s) {

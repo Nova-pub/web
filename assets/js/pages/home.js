@@ -14,7 +14,7 @@ const CAT_ICON = {
 const AR_WHY = [
   { title: "رضا العملاء", text: "سنوات من الخبرة في خدمة عملائنا المحترفين" },
   { title: "جودة مضمونة", text: "منتجات مختارة لتلبي احتياجات المهنيين" },
-  { title: "توصيل سريع", text: "توزيع وطني من مستودعاتنا في سلا وطنجة" },
+  { title: "توصيل سريع", text: "توزيع وطني إلى جميع المدن المغربية" },
   { title: "خدمة ما بعد البيع", text: "دعم سريع يرافقك بعد كل عملية شراء" },
   { title: "ابتكار مستمر", text: "متابعة دائمة لأحدث التقنيات والمواد" },
 ];
@@ -30,6 +30,19 @@ export async function init() {
     mosaic.innerHTML = picks.map((p) =>
       `<img src="${imgUrl(p.images[0], "md")}" alt="" loading="eager" decoding="async"
             onerror="this.style.display='none'">`).join("");
+  }
+
+  /* ---- stats strip (hero) ---- */
+  const stats = document.getElementById("heroStats");
+  if (stats) {
+    const nProd = catalog.products.length;
+    const nCat = catalog.categories.length;
+    const nBrand = catalog.brands.length;
+    const items = isAr()
+      ? [[nProd, "منتجاً في المخزون"], [nCat, "قسماً واسعاً"], [nBrand, "علامة احترافية"], ["48h", "للعرض والتجهيز"]]
+      : [[nProd, "références en stock"], [nCat, "catégories"], [nBrand, "marques pros"], ["48 h", "pour votre devis"]];
+    stats.innerHTML = items.map(([b, s]) =>
+      `<div class="stat"><b>${b}</b><span>${esc(s)}</span></div>`).join("");
   }
 
   /* ---- category cards ---- */
@@ -55,6 +68,17 @@ export async function init() {
         <span class="cat-count">${c.count} ${t("cat.results")} →</span>
       </a>`;
     }).join("");
+  }
+
+  /* ---- essentials: what sign shops buy most (curated in sync) ---- */
+  const essRail = document.getElementById("essRail");
+  if (essRail) {
+    const ess = catalog.products
+      .filter((p) => p.important)
+      .sort((a, b) => (a.rank ?? 3) - (b.rank ?? 3))
+      .slice(0, 12);
+    if (ess.length) renderGrid(essRail, ess, {});
+    else document.getElementById("essentials")?.remove();
   }
 
   /* ---- featured rail (recommendation engine, cold start) ---- */

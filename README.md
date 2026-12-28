@@ -1,27 +1,32 @@
-# MYBRAND — Revendeur officiel FORBEST (site vitrine complet)
+# NOVAPUB — site produits matériaux publicitaires (broker-ready)
 
-A modular, bilingual (FR/AR), mobile-first website built from the FORBEST
-catalog. **Every client action funnels to YOUR WhatsApp** — never to the
-original site. The catalog re-syncs itself from the source **every day** and
-re-publishes automatically on **free GitHub Pages hosting**.
+A modular, bilingual (FR/AR), mobile-first e-catalogue with an **original
+"Ink & Amber" design**, full **SEO** (structured data, sitemap, canonical, OG/Twitter)
+and a **broker model**: every client action funnels to **YOUR WhatsApp**
+(`+212 777 668 797`) — never to any third party. The catalogue re-syncs itself
+**every day**, regenerates the **PDF catalogue + sitemap**, and republishes on
+**free GitHub Pages hosting**.
+
+> **Broker rule:** nothing on the published site names, links to, or exposes the
+> upstream supplier — no name, no addresses, no phone numbers, no socials, no
+> source URLs. The scraper is a *private* build-time pipeline only.
 
 ---
 
 ## 1. The only file you edit: `assets/js/config.js`
 
 ```js
-WHATSAPP: "212600000000",            // ← your number (digits only, 212 first)
-WHATSAPP_DISPLAY: "+212 600 000 000", // ← how it's shown
-BRAND: { name: "MYBRAND", ... },      // ← your brand name (header, title, footer)
-DEFAULT_LOCALE: "auto",               // auto = Arabic browsers get RTL Arabic,
-                                      //        everyone else gets French.
-                                      // Set "ar" to force Arabic for everyone.
+WHATSAPP: "212777668797",              // ← your number (digits only, 212 first)
+WHATSAPP_DISPLAY: "+212 777 668 797",  // ← how it's shown
+BRAND: { name: "NOVAPUB", ... },       // ← your brand (header, title, footer, logo, PDF)
+DEFAULT_LOCALE: "auto",                // auto = Arabic browsers get RTL Arabic,
+                                       //        everyone else gets French.
+SITE_URL: "https://…",                 // ← set once (see §3), then run
+                                       //   bash tools/set_site_url.sh https://…
 ```
 
-Everything else (buttons, forms, messages, footer, floating button) reads
-these values. Change them → save → refresh. Done.
-
----
+Everything else (buttons, forms, messages, footer, floating button, PDF
+catalogue, JSON-LD) reads these values. Change them → save → refresh. Done.
 
 ## 2. Preview locally
 
@@ -30,120 +35,149 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-## 3. Deploy free (one time, ~5 minutes)
+## 3. Deploy free + SEO launch (one time, ~10 minutes)
 
-1. Create a **public** GitHub repository (e.g. `mybrand-site`).
-2. Push this folder:
+1. Create a **public** GitHub repository (e.g. `novapub-site`) and push:
    ```bash
-   git init
-   git add -A && git commit -m "site"
+   git init && git add -A && git commit -m "site"
    git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/mybrand-site.git
+   git remote add origin https://github.com/YOUR-USERNAME/novapub-site.git
    git push -u origin main
    ```
-3. GitHub → repo → **Settings → Pages → Source: GitHub Actions** (pick the
-   "GitHub Actions" option — required once).
-4. The workflow `.github/workflows/sync-deploy.yml` runs immediately:
-   it re-scrapes the catalog and publishes. Your site appears at
-   `https://YOUR-USERNAME.github.io/mybrand-site/`.
-5. Replace `YOUR-USERNAME.github.io/YOUR-REPO` inside `robots.txt` and
-   `sitemap.xml` with your real URL (2 lines each).
-
-**That's it — no servers, no bills, ever.** GitHub Pages + Actions are free
-for public repositories.
+2. GitHub → repo → **Settings → Pages → Source: GitHub Actions** (once).
+3. Workflow runs: sync → PDF catalogue → OG image → publish.
+   Site: `https://YOUR-USERNAME.github.io/novapub-site/`
+4. Point every absolute URL at the live address (canonical, OG, JSON-LD,
+   robots, sitemap, config):
+   ```bash
+   bash tools/set_site_url.sh https://YOUR-USERNAME.github.io/novapub-site
+   git add -A && git commit -m "site url" && git push
+   ```
+5. **Google Search Console** → *Add property* → *URL prefix* →
+   `https://YOUR-USERNAME.github.io/novapub-site/` → verify (HTML tag or
+   DNS) → **Sitemaps** → submit `sitemap.xml`.
+6. **Bing / Microsoft Webmaster Tools** → import from Google or verify →
+   submit the same sitemap (Bing also feeds DuckDuckGo, Yahoo, Yandex).
+7. IndexNow (instant indexing for Bing/Yandex/DuckDuckGo) — run once after
+   each publish:
+   ```bash
+   curl -X POST "https://api.indexnow.org/indexnow" \
+     -H "Content-Type: application/json; charset=utf-8" \
+     -d '{"host":"YOUR-USERNAME.github.io","key":"<paste-key-from-GSC>","urlList":["https://YOUR-USERNAME.github.io/novapub-site/"]}'
+   ```
+8. Optional but recommended: **Google Business Profile** (if you have a
+   shop) and 3–5 backlinks (annuaire.ma, PagesJaunes.ma, LinkedIn).
 
 ## 4. Automatic updates
 
 | When | What happens |
 |---|---|
-| Every day 03:10 UTC | `tools/sync_catalog.py` re-reads forbest.ma (sitemap → categories → products → FAQ/offers/articles) and the site republishes with fresh data |
-| Every push to `main` | same sync + republish |
-| Manually | Actions tab → *sync-catalog-and-deploy* → *Run workflow* |
+| Every day 03:10 UTC | re-reads the source catalog → scrubs it of any third-party contact data → flags the *most-used* products → rebuilds `sitemap.xml` (all product + category URLs) → rebuilds `catalogue.pdf` + `og-cover.png` → republishes |
+| Every push to `main` | same pipeline |
+| Manually | Actions → *sync-catalog-and-deploy* → *Run workflow* |
 
-The sync is deterministic (sorted JSON), so unchanged data produces no diff.
-It exits with an error if the source returns nothing, so a broken scrape can
-never publish an empty catalog. Locally: `python3 tools/sync_catalog.py`
-(Python 3.10+, standard library only — no pip install).
+Locally:
+```bash
+python3 tools/sync_catalog.py      # data + sitemap + image mirror (Python 3.10+, stdlib only)
+node tools/make_catalogue.mjs      # catalogue.pdf + og-cover.png (needs Chrome)
+python3 tools/check_site.py        # SEO + broker-leak lint (must PASS)
+node tools/check_i18n.mjs          # FR/AR key lint (must PASS)
+```
 
 ## 5. How clients reach you (conversion design)
 
-- **Every product card** has a one-tap `💬 WhatsApp` button with a
-  pre-written message (name, brand, ref, deep link).
+- **Every product card**: one-tap `💬 WhatsApp` (name, brand, ref, deep link) **and a share button** (WhatsApp / Facebook / copy link / native share sheet).
 - **Floating WhatsApp button** on all pages, contextual greeting per page.
-- **Quote form** (`quote.html`, 2 steps, validated) → composes a structured
-  message → opens WhatsApp. Supports `quote.html?product=slug` prefill.
-- **Finder** (`finder.html`) — 4-question wizard → ranked selection → one
-  WhatsApp message with the whole selection.
-- **Newsletter / contact / FAQ CTAs** all open WhatsApp (no backend needed).
-- No cart, no payment, no server: the site is a lead-generation machine.
+- **Contact page = WhatsApp only** — one number, one channel, no addresses.
+- **Quote form** (2 steps, validated) → structured message → WhatsApp.
+- **Finder** (4-question wizard) → ranked selection → one WhatsApp message.
+- No cart, no payment, no server: pure lead generation.
 
-## 6. Built-in algorithms
+## 6. PDF catalogue (`catalogue.pdf`)
 
-- **Search** (`assets/js/search.js`) — Arabic-aware normalization (tashkeel,
-  alef/ta-marbuta variants, French accents), field-weighted scoring
-  (sku > name > brand > category > path > description), prefix + typo-fuzzy
-  matching, coverage bonus. Powers the header instant-search, the catalog
-  page and the URL-synced `products.html?q=…`.
-- **Recommendations** (`assets/js/recommend.js`) — a local affinity profile
-  (viewed products, WhatsApp clicks weighted 2.5×, past searches) with a
-  7-day half-life decay, category/brand weights, co-view ("often viewed
-  together") links, and a curated cold start. Surfaces on
-  `products.html` as "Recommandés pour vous" with reasons.
-- **Finder** — answers map to category-slug prefixes; products score +2 per
-  matched answer, +1 in stock, premium-brand adjustment.
+Built by `tools/make_catalogue.mjs` on every sync:
 
-All signals stay in the visitor's browser (`localStorage`) — nothing is
-sent anywhere.
+- cover (brand, counts, WhatsApp, website) → **"Les essentiels des enseignes"**
+  (the curated top-sellers) → **one section per category**, ordered by
+  professional importance → back page with the WhatsApp CTA;
+- **every product image and name is a clickable link** to
+  `…/product.html?slug=…` on your site;
+- a running footer repeats brand + site + WhatsApp on every page;
+- `catalogues.html` offers *Download* and *Open* buttons, the essentials grid
+  and the full category index.
 
-## 7. Language & RTL
+## 7. SEO (what is built in)
 
-- Auto-detect only: Arabic browsers receive the complete right-to-left site
-  (UI strings translated, top-level category names in Arabic), everyone else
-  receives French (the source language). **There is no language switcher or
-  localization UI anywhere** — visitors never see it.
-- Product names/refs stay in their original brand form (standard B2B
-  practice in Morocco).
-- RTL uses CSS logical properties, so the whole layout flips cleanly.
+- **Per-page** `<title>`, meta description, `rel=canonical`, `robots`,
+  Open Graph + Twitter cards (1200×630 `og-cover.png`), theme-colour.
+- **JSON-LD**: `WebSite` + `SearchAction`, `Organization`, `Store` (no address,
+  no phone), `Product` + `Offer`, `BreadcrumbList` (product & category),
+  `FAQPage`. Refresh page copy with `python3 tools/seo_head.py`.
+- **sitemap.xml** — every static page *and every product & category URL* with
+  `lastmod`, regenerated by the sync. `robots.txt` points at it.
+- **Performance** — static JSON, no framework, lazy images, `content-visibility`,
+  font preconnect, one CSS + one JS entry per page.
+- IndexNow / GSC / Bing steps in §3.
 
-## 8. File map
+## 8. Built-in algorithms
+
+- **Search** (`search.js`) — Arabic-aware normalization (tashkeel, alef
+  variants, French accents), field-weighted scoring (sku > name > brand >
+  category > path > description), prefix + typo-fuzzy matching.
+- **Recommendations** (`recommend.js`) — local affinity profile (views,
+  WhatsApp clicks ×2.5, searches) with 7-day decay + curated cold start.
+- **Curated importance** — the sync flags `important`/`rank` from the source
+  homepage tabs (`top-ventes` = what sign shops buy most) so the *right*
+  products appear first on the home rail, the catalog default sort and the PDF.
+- All signals stay in `localStorage` — nothing is sent anywhere.
+
+## 9. Language & RTL
+
+Auto-detect only: Arabic browsers get the complete right-to-left site
+(UI strings translated, top-level category names in Arabic), everyone else
+gets French. **No language switcher anywhere.** Product names/refs keep their
+original brand form (standard B2B practice in Morocco).
+
+## 10. File map
 
 ```
-index.html            home (hero, categories, featured, why, offers, trends)
+index.html            home (hero+stats, bento categories, essentials, featured,
+                      why, brands, offers, trends)
 products.html         full catalog: search + facets + recommendations
-product.html?slug=    product detail (gallery, JSON-LD, WhatsApp CTAs)
-category.html?slug=   category landing (subcats, subtree grid)
+product.html?slug=    detail (gallery, share, JSON-LD Product+Breadcrumb)
+category.html?slug=   category landing (subcats, subtree grid, BreadcrumbList)
 finder.html           4-step product finder wizard
 quote.html            2-step RFQ → WhatsApp
-contact.html / faq.html / about.html / catalogues.html / tendances.html
-404.html
-assets/css/main.css   design system (tokens → components → responsive → RTL)
-assets/js/
-  config.js           ← YOUR settings (WhatsApp + brand)
-  i18n.js             FR/AR strings, auto locale, RTL
-  api.js              catalog loader + indexes + image variants
-  search.js           search engine
-  recommend.js        recommendation + finder algorithms
-  history.js          local visitor signals
-  whatsapp.js         message templates + wa.me deep links
-  ui.js               header / footer / cards / rails / helpers
-  app.js              boot + page router
-  pages/*.js          one module per page
+contact.html          WhatsApp-only contact (+ quick form)
+catalogues.html       download catalogue.pdf + essentials + category index
+faq.html / about.html / tendances.html / 404.html
+favicon.svg           custom NOVAPUB mark (also used in the header)
+catalogue.pdf         generated product catalogue (all links → the site)
+og-cover.png          generated 1200×630 social card
+assets/css/main.css   "Ink & Amber" design system (tokens → components → print)
+assets/js/  config.js ← your settings · i18n.js · api.js · search.js
+            recommend.js · history.js · whatsapp.js · ui.js · app.js · pages/*
 assets/data/*.json    generated by the sync (do not edit by hand)
-assets/img/cat/*.svg  official category icons (downloaded by the sync)
-tools/sync_catalog.py catalog synchronizer (stdlib only)
-tools/check_i18n.mjs  lint: every FR/AR string key used must exist
-tools/e2e/e2e.js      browser test suite (npm i puppeteer-core, then node e2e.js)
-.github/workflows/sync-deploy.yml   daily sync + free Pages deploy
+assets/img/cat/*.svg  category icons (downloaded by the sync)
+tools/sync_catalog.py catalog synchronizer + hygiene scrub + local image mirror + sitemap
+tools/make_catalogue.mjs  catalogue.pdf + og-cover.png (puppeteer-core + Chrome)
+tools/seo_head.py     idempotent SEO head rewrite for every page
+tools/set_site_url.sh rewrites the base URL in all files at once
+tools/check_site.py   lint: SEO tags + JSON-LD parse + broker-leak scan
+tools/check_i18n.mjs  lint: every FR/AR key used must exist
+tools/shots.mjs       visual QA screenshots (desktop / mobile / Arabic)
+tools/e2e/e2e.js      browser test suite (puppeteer-core)
+.github/workflows/sync-deploy.yml   daily sync + build + Pages deploy
 ```
 
-## 9. Notes
+## 11. Notes
 
-- Product images are served from the source CDN
-  (`media.forbest.ma`, immutable caching headers). A dead URL falls back
-  through the variant chain and finally to a placeholder — never a broken
-  icon.
-- Content, brands and product data belong to FORBEST and are used under
-  the reseller partnership; the reseller brand is presented as the site
-  operator ("revendeur officiel FORBEST").
-- To re-skin: edit the tokens at the top of `assets/css/main.css`
-  (`--primary`, `--wa`, radii, fonts).
+- Product images come from the supplier's media CDN (immutable caching); a dead
+  URL walks the `_original → _md → _thumb` variant chain and finally a
+  placeholder — never a broken icon. Product *data* is presented as your own
+  catalogue.
+- Re-skin: edit the tokens at the top of `assets/css/main.css`
+  (`--ink`, `--amber`, `--bg`, radii, fonts) — the whole site follows.
+- Swap the brand: change `BRAND.name` in `config.js` (header, footer, titles,
+  JSON-LD, PDF) and `tools/seo_head.py` + `tools/make_catalogue.mjs` `BRAND`
+  constants, then re-run `python3 tools/seo_head.py`.

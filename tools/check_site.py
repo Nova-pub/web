@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""check_site.py — structural + broker-leak lint for every page.
+
+  python3 tools/check_site.py
+
+Fails (exit 1) on: missing SEO tags, broken JSON-LD, supplier traces
+(name / phones / addresses / socials / source URLs) in anything a
+browser can load, or typed list numbering in the markup.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BRAND = "NOVAPUB"
+
+SUPPLIER_WORD = re.compile(r"\bforbest\b", re.I)
+PHONE = re.compile(r"\+212[\d\s().-]{7,}\d|(?<!\d)0[5-7](?:[\s.-]?\d{2}){4}(?!\d)")
+EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.\w{2,}(?!.*\.(?:webp|jpg|jpeg|png|svg))")
+# sharer endpoints and ?text= links are ours, not a third party
+SOCIAL = re.compile(r"https?://(?:www\.)?(?:facebook\.com/(?!sharer)|instagram\.com/|linkedin\.com/|youtube\.com/|tiktok\.com/)\S*", re.I)
+WA_THIRD = re.compile(r"wa\.me/(?!212777668797)\d{8,}|api\.whatsapp\.com/(?:phone=(?!212777668797)\d|\?text=)", re.I)
+MY_OWN_WA = re.compile(r"212777668797|212[\s.-]?777[\s.-]?668[\s.-]?797")
+CITY = re.compile(r"\bSalé\b|\bTanger\b|(?<![\u0621-\u064A])سلا(?![\u0621-\u064A])|(?<![\u0621-\u064A])طنجة(?![\u0621-\u064A])", re.I)
+
+problems: list[str] = []
+
+
+def fail(msg: str) -> None:
+    problems.append(msg)
+
+
+def check_page(path: Path) -> None:
+    html = path.read_text(encoding="utf-8", errors="replace")
+    name = path.name
+
+    if not html.lower().startswith("<!doctype html>"):
+        fail(f"{name}: missing doctype")
+    if html.count("<h1") > 1:
+        fail(f"{name}: {html.count('<h1')} <h1> tags")
+    if "<title>" not in html or re.search(r"<title>\s*</title>", html):
+        fail(f"{name}: missing <title>")
+    if 'name="description"' not in html:
+        fail(f"{name}: missing meta description")
+    if 'rel="canonical"' not in html:
+        fail(f"{name}: missing canonical")
+    if 'property="og:image"' not in html:
+        fail(f"{name}: missing og:image")
+    if 'name="twitter:card"' not in html:
+        fail(f"{name}: missing twitter:card")
+    if re.search(r'<meta name="theme-color" content="#064b7d"', html):
+        fail(f"{name}: stale theme colour")
+
+    # every JSON-LD block must parse
+    for i, m in enumerate(re.finditer(
+            r'<script type="application/ld\+json">(.*?)</script>', html, re.S)):
+        try:
+            json.loads(m.group(1))
+        except Exception as exc:  # noqa: BLE001
+            fail(f"{name}: JSON-LD #{i + 1} does not parse ({exc})")
+
+    # typed numbering / bullets in visible markup (numbering must be native)
+    if re.search(r'>\s*(?:\d{1,2}\.\s|•\s)', html):
+        fail(f"{name}: typed list numbering in markup")
+
+
+def check_leaks(path: Path, text: str) -> None:
+    # the client's own WhatsApp number is the whole point of the site
+    text = MY_OWN_WA.sub(" ", text)
+    # SVG path data is decimals, not phone numbers
+    text = re.sub(r'\bd="[^"]*"', " ", text)
+    # the image mirror may legitimately keep remote URLs only as a
+    # last-resort fallback — that is a warning, everything else is a leak
+    if SUPPLIER_WORD.search(text) and not path.name == "sync_catalog.py":
+        # config.js / tools are not shipped to browsers
+        if path.suffix in {".html", ".js", ".css", ".json"} and "tools/" not in str(path):
+            fail(f"{path}: supplier name")
+    for rx, label in ((PHONE, "phone number"), (SOCIAL, "social URL"),
+                      (WA_THIRD, "third-party WhatsApp number"),
+                      (CITY, "supplier city")):
+        if rx.search(text) and path.name not in {"sync_catalog.py", "seo_head.py"}:
+            fail(f"{path.relative_to(ROOT)}: {label} → {rx.search(text).group(0)[:60]!r}")
+    if path.suffix == ".html" and EMAIL.search(text):
+        fail(f"{path}: e-mail address")
+
+
+def main() -> int:
+    pages = sorted(ROOT.glob("*.html"))
+    for p in pages:
+        check_page(p)
+
+    # everything a browser can load
+    targets = (list(ROOT.glob("*.html"))
+               + list(ROOT.glob("*.txt")) + list(ROOT.glob("*.xml"))
+               + [ROOT / "assets" / "js" / "config.js"]
+               + list((ROOT / "assets" / "js").rglob("*.js"))
+               + list((ROOT / "assets" / "css").rglob("*.css"))
+               + [ROOT / "assets" / "data" / "content.json"])
+    for p in targets:
+        if not p.exists():
+            continue
+        check_leaks(p, p.read_text(encoding="utf-8", errors="replace"))
+
+    # catalog: image URLs must be local (mirror step of the sync)
+    cat = ROOT / "assets" / "data" / "catalog.json"
+    if cat.exists():
+        raw = cat.read_text(encoding="utf-8")
+        remote = re.findall(r'"images":\["https?://[^"]+', raw)
+        if remote:
+            print(f"  warn: {len(remote)} product image(s) still remote "
+                  f"(mirror fallback) — re-run tools/sync_catalog.py")
+        for m in re.finditer(r'"(url|source)":\s*"([^"]*)"', raw):
+            if "http" in m.group(2):
+                fail(f"catalog.json: absolute {m.group(1)} → {m.group(2)}")
+
+    print(f"checked {len(pages)} pages + {len(targets)} assets")
+    if problems:
+        print(f"PROBLEMS ({len(problems)}):")
+        for p in problems:
+            print("  ✗", p)
+        return 1
+    print("structural + broker-leak lint: PASS ✓")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

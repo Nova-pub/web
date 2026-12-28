@@ -3,17 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MATÉRIAUX PUBLICITAIRES & IMPRESSION AU MAROC | MYBRAND revendeur FORBEST</title>
-  <meta name="description" content="Spécialiste en matériaux publicitaires et fournitures d'impression au Maroc : supports souples, rigides, PLV, LED, consommables, colles et outillage. Devis sur WhatsApp sous 48h.">
-  <meta name="theme-color" content="#064b7d">
+  <title>NOVAPUB — Matériaux publicitaires & fournitures d'impression au Maroc</title>
+  <meta name="description" content="Vinyles, bâches, supports rigides, PLV, éclairage LED, encres, colles et outillage pour enseignes et imprimeurs au Maroc. Devis rapide sur WhatsApp, livraison partout au pays.">
+  <link rel="canonical" href="https://YOUR-USERNAME.github.io/YOUR-REPO/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="author" content="NOVAPUB">
+  <meta name="theme-color" content="#12141a">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/main.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NOVAPUB">
+  <meta property="og:title" content="NOVAPUB — Matériaux publicitaires au Maroc">
+  <meta property="og:description" content="Tout le matériel des enseignes et des imprimeurs : supports, encres, LED, colles et outillage. Devis sur WhatsApp sous 48 h.">
+  <meta property="og:url" content="https://YOUR-USERNAME.github.io/YOUR-REPO/">
+  <meta property="og:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/og-cover.png">
+  <meta property="og:locale" content="fr_MA">
+  <meta property="og:locale:alternate" content="ar_MA">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NOVAPUB — Matériaux publicitaires au Maroc">
+  <meta name="twitter:description" content="Vinyles, bâches, PLV, LED, encres et outillage. Devis rapide sur WhatsApp.">
+  <meta name="twitter:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/og-cover.png">
   <script>(function(){var d=document.documentElement,n=(navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase();if(n.indexOf("ar")===0){d.lang="ar";d.dir="rtl";}})();</script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"Store","name":"MYBRAND","description":"Revendeur officiel FORBEST — matériaux publicitaires et fournitures d'impression au Maroc","areaServed":"MA","address":{"@type":"PostalAddress","addressLocality":"Salé","addressCountry":"MA"}}
+  [
+    {"@context":"https://schema.org","@type":"WebSite","name":"NOVAPUB","url":"https://YOUR-USERNAME.github.io/YOUR-REPO/","inLanguage":["fr","ar"],"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://YOUR-USERNAME.github.io/YOUR-REPO/products.html?q={search_term_string}"},"query-input":"required name=search_term_string"}},
+    {"@context":"https://schema.org","@type":"Organization","@id":"https://YOUR-USERNAME.github.io/YOUR-REPO/#organization","name":"NOVAPUB","url":"https://YOUR-USERNAME.github.io/YOUR-REPO/","logo":"https://YOUR-USERNAME.github.io/YOUR-REPO/favicon.svg","description":"Fournisseur de matériaux publicitaires et de consommables d'impression au Maroc.","areaServed":{"@type":"Country","name":"Morocco"},"contactPoint":{"@type":"ContactPoint","contactType":"customer service","availableLanguage":["French","Arabic"],"areaServed":"MA"}},
+    {"@context":"https://schema.org","@type":"Store","@id":"https://YOUR-USERNAME.github.io/YOUR-REPO/#store","name":"NOVAPUB","url":"https://YOUR-USERNAME.github.io/YOUR-REPO/","image":"https://YOUR-USERNAME.github.io/YOUR-REPO/og-cover.png","priceRange":"MAD","currenciesAccepted":"MAD","areaServed":"MA","parentOrganization":{"@id":"https://YOUR-USERNAME.github.io/YOUR-REPO/#organization"}}
+  ]
   </script>
 </head>
 <body data-page="home">
@@ -40,6 +60,7 @@
         </div>
         <div class="hero-mosaic" id="heroMosaic" aria-hidden="true"></div>
       </div>
+      <div class="container hero-stats" id="heroStats"></div>
     </section>
 
     <!-- ================= categories ================= -->
@@ -52,12 +73,27 @@
           </div>
           <a class="head-link" href="products.html" data-i18n="sec.seeProducts"></a>
         </div>
-        <div class="grid grid-cards" id="catGrid"></div>
+        <div class="bento" id="catGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= essentials (most used by sign shops) ================= -->
+    <section class="section alt" id="essentials">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="kicker" data-i18n="sec.essKicker"></span>
+            <h2 data-i18n="sec.essTitle"></h2>
+            <p class="section-sub" data-i18n="sec.essSub"></p>
+          </div>
+          <a class="head-link" href="catalogues.html" data-i18n="catl.title"></a>
+        </div>
+        <div class="rail" id="essRail"></div>
       </div>
     </section>
 
     <!-- ================= featured ================= -->
-    <section class="section alt" id="featured">
+    <section class="section" id="featured">
       <div class="container">
         <div class="section-head">
           <div>
@@ -114,7 +150,7 @@
     </section>
 
     <!-- ================= quote band ================= -->
-    <section class="section alt">
+    <section class="section">
       <div class="container">
         <div class="cta-band">
           <div>
