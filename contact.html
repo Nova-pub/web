@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CONTACT — Devis sous 48h sur WhatsApp | MYBRAND</title>
+  <meta name="description" content="Contactez-nous sur WhatsApp : agences Salé & Tanger, réponse sous 48 heures, livraison partout au Maroc.">
+  <meta name="theme-color" content="#064b7d">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script>(function(){var d=document.documentElement,n=(navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase();if(n.indexOf("ar")===0){d.lang="ar";d.dir="rtl";}})();</script>
+</head>
+<body data-page="contact">
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <span class="kicker" data-i18n="c.kicker"></span>
+        <h1 data-i18n="c.title"></h1>
+        <p data-i18n="c.sub"></p>
+      </div>
+    </section>
+
+    <div class="container section">
+      <div class="grid" id="agencyGrid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))"></div>
+
+      <div class="form-card" style="margin-top:2rem;max-width:820px">
+        <h2 data-i18n="c.formTitle"></h2>
+        <form id="quickForm" novalidate>
+          <div class="form-grid cols-2">
+            <div class="field">
+              <label for="c_name"><span data-i18n="q.name"></span> *</label>
+              <input id="c_name" autocomplete="name" required>
+              <span class="err" data-i18n="q.errName"></span>
+            </div>
+            <div class="field">
+              <label for="c_phone"><span data-i18n="q.phone"></span> *</label>
+              <input id="c_phone" type="tel" inputmode="tel" placeholder="06XXXXXXXX" autocomplete="tel" required>
+              <span class="err" data-i18n="q.errPhone"></span>
+            </div>
+          </div>
+          <div class="field" style="margin-top:1rem">
+            <label for="c_msg"><span data-i18n="q.message"></span></label>
+            <textarea id="c_msg"></textarea>
+          </div>
+          <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.2rem">
+            <button class="btn btn-wa btn-lg" type="submit">💬 <span data-i18n="c.waCta"></span></button>
+            <a class="btn btn-ghost btn-lg" href="quote.html" data-i18n="q.title"></a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

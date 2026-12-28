@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TROUVER UN PRODUIT — Assistant personnalisé | MYBRAND</title>
+  <meta name="description" content="Répondez à 4 questions : l'assistant repère le produit dont vous avez besoin et prépare votre demande WhatsApp.">
+  <meta name="theme-color" content="#064b7d">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script>(function(){var d=document.documentElement,n=(navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase();if(n.indexOf("ar")===0){d.lang="ar";d.dir="rtl";}})();</script>
+</head>
+<body data-page="finder">
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <span class="kicker" data-i18n="f.kicker"></span>
+        <h1 data-i18n="f.title"></h1>
+        <p data-i18n="f.sub"></p>
+      </div>
+    </section>
+
+    <div class="container section">
+      <div class="form-card" style="max-width:900px;margin-inline:auto">
+        <div class="steps" id="steps"></div>
+        <div id="wizard"></div>
+      </div>
+
+      <section id="resultSection" hidden style="max-width:1100px;margin:2rem auto 0">
+        <div class="section-head">
+          <div>
+            <span class="kicker" data-i18n="f.kicker"></span>
+            <h2 data-i18n="f.resultTitle"></h2>
+            <p class="section-sub" data-i18n="f.resultWhy"></p>
+          </div>
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" id="restartBtn" data-i18n="f.restart"></button>
+          </div>
+        </div>
+        <div class="grid grid-cards" id="resultGrid"></div>
+        <div style="display:flex;justify-content:center;margin-top:1.6rem">
+          <button class="btn btn-wa btn-lg" id="waSelBtn">💬 <span data-i18n="f.waSummary"></span></button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

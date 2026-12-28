@@ -1,0 +1,596 @@
+#!/usr/bin/env python3
+"""
+sync_catalog.py — FORBEST catalog synchronizer (stdlib only, no dependencies).
+
+Pulls the live forbest.ma catalog (sitemap -> categories -> products ->
+static content) and writes two deterministic JSON files:
+
+    assets/data/catalog.json   categories + brands + products (search index)
+    assets/data/content.json   home copy, FAQ, about, contact, catalogues, trends
+
+Run:  python3 tools/sync_catalog.py [--quiet]
+Used by: .github/workflows/sync-deploy.yml (daily cron + every push)
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+BASE = "https://forbest.ma"
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+WORKERS = 8
+RETRIES = 3
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "assets" / "data"
+
+# ---------------------------------------------------------------- fetching
+
+_session_cache: dict[str, str] = {}
+
+
+def fetch(url: str, timeout: int = 25) -> str:
+    """Fetch a URL with retries. Returns '' on total failure."""
+    if url in _session_cache:
+        return _session_cache[url]
+    last = ""
+    for attempt in range(RETRIES):
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "User-Agent": UA,
+                    "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+                    "Accept-Language": "fr-MA,fr;q=0.9",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                body = resp.read().decode("utf-8", "replace")
+            _session_cache[url] = body
+            return body
+        except Exception as exc:  # noqa: BLE001 — network soup
+            last = str(exc)
+            time.sleep(0.8 * (attempt + 1))
+    print(f"  !! failed {url}: {last}", file=sys.stderr)
+    return ""
+
+
+def fetch_many(urls: list[str], what: str, quiet: bool = False) -> dict[str, str]:
+    out: dict[str, str] = {}
+    if not urls:
+        return out
+    if not quiet:
+        print(f"  fetching {len(urls)} {what}…", flush=True)
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futs = {pool.submit(fetch, u): u for u in urls}
+        done = 0
+        for fut in as_completed(futs):
+            u = futs[fut]
+            body = fut.result()
+            if body:
+                out[u] = body
+            done += 1
+            if not quiet and done % 50 == 0:
+                print(f"    {done}/{len(urls)}", flush=True)
+    return out
+
+
+# ---------------------------------------------------------------- parsing
+
+def strip_tags(fragment: str) -> str:
+    fragment = re.sub(r"<(script|style|svg)\b.*?</\1>", " ", fragment, flags=re.S | re.I)
+    fragment = re.sub(r"<[^>]+>", " ", fragment)
+    return re.sub(r"\s+", " ", html.unescape(fragment)).strip()
+
+
+def meta_desc(page: str) -> str:
+    m = re.search(r'<meta name="description" content="([^"]*)"', page)
+    return html.unescape(m.group(1)).strip() if m else ""
+
+
+def page_title(page: str) -> str:
+    m = re.search(r"<title>([^<]*)</title>", page)
+    return html.unescape(m.group(1)).strip() if m else ""
+
+
+def ld_blocks(page: str) -> list[dict]:
+    out = []
+    for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', page, re.S):
+        try:
+            data = json.loads(m.group(1))
+        except Exception:  # noqa: BLE001
+            continue
+        if isinstance(data, dict) and "@graph" in data:
+            out.extend(n for n in data["@graph"] if isinstance(n, dict))
+        elif isinstance(data, dict):
+            out.append(data)
+        elif isinstance(data, list):
+            out.extend(x for x in data if isinstance(x, dict))
+    return out
+
+
+def breadcrumb_of(page: str) -> list[dict]:
+    """Full breadcrumb path from JSON-LD (list of {name, slug, url})."""
+    for node in ld_blocks(page):
+        if node.get("@type") == "BreadcrumbList":
+            items = []
+            for it in node.get("itemListElement", []):
+                name = strip_tags(str(it.get("name", "")))
+                url = str(it.get("item", ""))
+                slug = url.split("?")[0].rstrip("/")
+                slug = slug.split("/")[-1] if slug else ""
+                items.append({"name": name, "slug": slug, "url": url})
+            return items
+    return []
+
+
+def media_images(page: str) -> list[str]:
+    """Ordered, de-duplicated product image URLs from media.forbest.ma.
+
+    Handles: quoted URLs (spaces ok), percent-encoded /_next/image
+    wrappers, and the site's _original / _md / _thumb variants
+    (variant preference: original > plain > md/thumb)."""
+    cands: list[str] = []
+    for m in re.finditer(r'"(https://media\.forbest\.ma[^"]+)"', page):
+        cands.append(m.group(1).rstrip("\\").rstrip("'"))
+    for m in re.finditer(r"url=(https%3A%2F%2Fmedia\.forbest\.ma[^&\"]+)", page):
+        cands.append(urllib.parse.unquote(m.group(1)).rstrip("\\"))
+    seen: dict[str, tuple[str, int]] = {}
+    for u in cands:
+        if not re.search(r"\.(?:webp|jpe?g|png)$", u, re.I):
+            continue
+        if "/category-icon/" in u:      # category decoration, never a product photo
+            continue
+        base = re.sub(r"_(?:original|md|thumb)(\.\w+)$", r"\1", u)   # file identity
+        rank = 2 if "_original." in u else (1 if not re.search(r"_(?:md|thumb)\.", u) else 0)
+        if base not in seen or rank > seen[base][1]:
+            seen[base] = (u, rank)
+    return [u for u, _ in seen.values()][:8]
+
+
+def visible_text(page: str) -> str:
+    page = re.sub(r"<script\b.*?</script>", " ", page, flags=re.S | re.I)
+    page = re.sub(r"<style\b.*?</style>", " ", page, flags=re.S | re.I)
+    page = re.sub(r"<[^>]+>", "\n", page)
+    lines = [html.unescape(x).strip() for x in page.split("\n")]
+    lines = [x for x in lines if x]
+    out: list[str] = []
+    for ln in lines:                      # collapse consecutive duplicates
+        if not out or out[-1] != ln:
+            out.append(ln)
+    return "\n".join(out)
+
+
+def text_between(text: str, start: str, end: str | None = None, limit: int = 4000) -> str:
+    i = text.find(start)
+    if i < 0:
+        return ""
+    seg = text[i + len(start):]
+    if end:
+        j = seg.find(end)
+        if j > 0:
+            seg = seg[:j]
+    return seg[:limit].strip()
+
+
+# ---------------------------------------------------------------- sitemap
+
+def parse_sitemap() -> dict[str, list[str]]:
+    xml = fetch(f"{BASE}/sitemap.xml")
+    urls = re.findall(r"<loc>([^<]+)</loc>", xml)
+    buckets: dict[str, list[str]] = {
+        "produits": [], "categories": [], "brands": [], "tendances": [], "pages": [],
+    }
+    for u in urls:
+        path = urllib.parse.unquote(u).replace(BASE, "").split("?")[0]
+        if path.startswith("/produits/"):
+            buckets["produits"].append(path)
+        elif path.startswith("/categories/"):
+            buckets["categories"].append(path)
+        elif path.startswith("/brands/"):
+            buckets["brands"].append(path)
+        elif path.startswith("/tendances/"):
+            buckets["tendances"].append(path)
+        elif path and path != "/":
+            buckets["pages"].append(path)
+    for k in buckets:
+        buckets[k] = sorted(set(buckets[k]))
+    return buckets
+
+
+# ---------------------------------------------------------------- products
+
+def parse_product(path: str, page: str) -> dict | None:
+    prod = next((n for n in ld_blocks(page) if n.get("@type") == "Product"), None)
+    if not prod:
+        return None
+    crumb = breadcrumb_of(page)
+    cat_names = [c["name"] for c in crumb[1:-1]]          # drop "Accueil" & product
+    cat_slugs = [c["slug"] for c in crumb[1:-1]]
+    images = media_images(page)
+    text = visible_text(page)
+    stock = "En stock" in page or "en stock" in page
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+    name = strip_tags(str(prod.get("name", ""))) or (strip_tags(h1.group(1)) if h1 else "")
+    desc = strip_tags(str(prod.get("description", ""))) or meta_desc(page)
+    brand = ""
+    b = prod.get("brand")
+    if isinstance(b, dict):
+        brand = str(b.get("name", "")).strip()
+    elif isinstance(b, str):
+        brand = b.strip()
+    sku = str(prod.get("sku", "")).strip()
+    # short attributes (chips like "Largeur", "Finition")
+    attrs = []
+    for m in re.finditer(r'aria-label="(Largeur|Finition|Coloris|Épaisseur|Matière|Format)"', page):
+        if m.group(1) not in attrs:
+            attrs.append(m.group(1))
+    # related products shown on the page
+    related = []
+    for m in re.finditer(r'href="/produits/([a-z0-9\-]+)"', page):
+        s = m.group(1)
+        if s != path.split("/")[-1] and s not in related:
+            related.append(s)
+    return {
+        "slug": path.split("/")[-1],
+        "name": name,
+        "brand": brand,
+        "sku": sku,
+        "category": cat_names[-1] if cat_names else str(prod.get("category", "")).strip(),
+        "categorySlug": cat_slugs[-1] if cat_slugs else "",
+        "path": cat_names,                     # breadcrumb labels (for filters)
+        "pathSlugs": cat_slugs,
+        "description": desc,
+        "images": images[:8],
+        "stock": stock,
+        "attributes": attrs,
+        "related": related[:8],
+        "url": BASE + path,
+    }
+
+
+# ---------------------------------------------------------------- categories
+
+def parse_category(path: str, page: str) -> dict:
+    crumb = breadcrumb_of(page)
+    names = [c["name"] for c in crumb]
+    self_slug = path.split("/")[-1]
+    # only /categories/ entries form the category ancestry
+    cat_items = [c for c in crumb if "/categories/" in c.get("url", "")]
+    parent = cat_items[-2]["slug"] if len(cat_items) >= 2 else ""
+    level = max(0, len(cat_items) - 1)
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+    name = strip_tags(h1.group(1)) if h1 else (cat_items[-1]["name"] if cat_items else self_slug)
+    # product links + pagination fallback
+    prods = sorted(set(re.findall(r'href="/produits/([a-z0-9\-]+)"', page)))
+    count = len(prods)
+    item_list = next((n for n in ld_blocks(page) if n.get("@type") == "ItemList"), None)
+    declared = int(item_list.get("numberOfItems", 0) or 0) if item_list else 0
+    page_no = 2
+    while declared > count and page_no <= 12:
+        more = fetch(f"{BASE}{path}?page={page_no}")
+        if not more:
+            break
+        extra = set(re.findall(r'href="/produits/([a-z0-9\-]+)"', more))
+        new = extra - set(prods)
+        if not new:
+            break
+        prods = sorted(set(prods) | extra)
+        count = len(prods)
+        page_no += 1
+    return {
+        "slug": self_slug,
+        "name": name,
+        "parent": parent,
+        "description": meta_desc(page),
+        "products": prods,
+        "count": count,
+        "level": level,
+    }
+
+
+def parse_brand(path: str, page: str) -> dict:
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+    return {
+        "slug": path.split("/")[-1],
+        "name": strip_tags(h1.group(1)) if h1 else path.split("/")[-1].upper(),
+        "description": meta_desc(page),
+        "products": sorted(set(re.findall(r'href="/produits/([a-z0-9\-]+)"', page))),
+    }
+
+
+# ---------------------------------------------------------------- content pages
+
+def parse_home(page: str) -> dict:
+    text = visible_text(page)
+    tagline = ""
+    m = re.search(r"Spécialiste de référence[^.\n]*\.", text)
+    if m:
+        tagline = m.group(0).strip()
+    # "Pourquoi FORBEST ?" block: numbered 01..05 items
+    why_raw = text_between(text, "Pourquoi FORBEST ?", "FORBEST, votre partenaire")
+    why: list[dict] = []
+    lines = [x.strip() for x in why_raw.split("\n") if x.strip()]
+    i = 0
+    while i < len(lines):
+        if re.fullmatch(r"\d{2}", lines[i]):
+            num = lines[i]
+            title = lines[i + 1] if i + 1 < len(lines) else ""
+            body = []
+            j = i + 2
+            while j < len(lines) and not re.fullmatch(r"\d{2}", lines[j]):
+                body.append(lines[j])
+                j += 1
+            if title and not title.isdigit():
+                why.append({"n": num, "title": title, "text": " ".join(body).strip()})
+            i = j
+        else:
+            i += 1
+    # sale products: "NAME\n-N%"
+    sales: list[dict] = []
+    for m in re.finditer(r"\n([^\n]{4,80})\n-(\d{1,2})%", text):
+        sales.append({"name": m.group(1).strip(), "off": int(m.group(2))})
+    # category cards: h3 name + following description
+    cards = []
+    for m in re.finditer(
+        r'<h3 class="[^"]*text-(?:xs|sm) font-bold[^"]*">([^<]+)</h3>\s*'
+        r'(?:<div[^>]*>|<p[^>]*>)\s*<p[^>]*>(.*?)</p>',
+        page, re.S):
+        cards.append({"name": html.unescape(m.group(1)).strip(), "text": strip_tags(m.group(2))})
+    # newsletter / offers copy
+    offers_copy = text_between(text, "OFFRES &", "NOS CATÉGORIES", 1200)
+    brands = sorted(set(re.findall(r'/brands/([a-z0-9\-]+)', page)))
+    phones = sorted(set(re.findall(r"\+212[\d ]{9,14}", text)))
+    emails = sorted(set(re.findall(r"[\w.+-]+@[\w.-]+\.\w+", text)))
+    addresses = [ln for ln in text.split("\n") if re.search(r"\b(Salé|Tanger)\b", ln) and re.search(r"\d", ln)]
+    wa = sorted(set(re.findall(r"wa\.me/(\d{9,15})", page)))
+    socials = sorted(set(re.findall(r'https://(?:www\.)?(?:facebook|instagram|linkedin)\.com/[^"\s<>]+', page)))
+    # category icons: <a aria-label="Voir la catégorie NAME"> … <img src="/images/category/…svg">
+    icons: dict[str, str] = {}
+    for m in re.finditer(r'aria-label="Voir la catégorie ([^"]+)"(.*?)</a>', page, re.S):
+        name = html.unescape(m.group(1)).strip()
+        svg = re.search(r'src="(/images/category/[^"]+\.svg)"', m.group(2))
+        if svg:
+            icons[name] = BASE + svg.group(1)
+    return {
+        "tagline": tagline,
+        "why": why[:6],
+        "sales": sales[:12],
+        "categoryCards": cards,
+        "offersCopy": offers_copy,
+        "categoryIcons": icons,
+        "brands": brands,
+        "phones": phones,
+        "emails": emails,
+        "addresses": addresses[:4],
+        "whatsappLinks": wa,
+        "socials": socials,
+        "title": page_title(page),
+    }
+
+
+def parse_faq(page: str) -> list[dict]:
+    for node in ld_blocks(page):
+        if node.get("@type") == "FAQPage":
+            out = []
+            for q in node.get("mainEntity", []):
+                out.append({
+                    "q": strip_tags(str(q.get("name", ""))),
+                    "a": strip_tags(str(q.get("acceptedAnswer", {}).get("text", ""))),
+                })
+            if out:
+                return out
+    # fallback: <details><summary>
+    out = []
+    for m in re.finditer(r"<summary[^>]*>(.*?)</summary>\s*(.*?)</details>", page, re.S | re.I):
+        q, a = strip_tags(m.group(1)), strip_tags(m.group(2))
+        if q and a:
+            out.append({"q": q, "a": a})
+    if out:
+        return out
+    # fallback: h3 + paragraph pairs
+    text = visible_text(page)
+    lines = text.split("\n")
+    for i, ln in enumerate(lines):
+        if ln.endswith("?") and i + 1 < len(lines):
+            out.append({"q": ln, "a": lines[i + 1]})
+    return out
+
+
+def parse_article(path: str, page: str) -> dict:
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+    body = visible_text(page)
+    title = strip_tags(h1.group(1)) if h1 else page_title(page)
+    # paragraphs after the title until the footer menu
+    start = body.find(title)
+    seg = body[start + len(title):] if start >= 0 else body
+    stop = seg.find("MENU DU SITE")
+    if stop > 0:
+        seg = seg[:stop]
+    paras = [p for p in seg.split("\n") if len(p) > 60][:40]
+    date = ""
+    m = re.search(r'"datePublished"\s*:\s*"([^"]+)"', page)
+    if m:
+        date = m.group(1)[:10]
+    return {"slug": path.split("/")[-1], "title": title, "date": date,
+            "excerpt": meta_desc(page), "paragraphs": paras}
+
+
+def parse_catalogues(page: str) -> list[dict]:
+    pdfs = re.findall(r'href="([^"]+\.pdf[^"]*)"[^>]*>(.*?)</a>', page, re.S | re.I)
+    out = []
+    seen = set()
+    for href, label in pdfs:
+        href = urllib.parse.urljoin(BASE, href).rstrip("\\").rstrip('"')
+        if href in seen:
+            continue
+        seen.add(href)
+        name = strip_tags(label).rstrip("\\").strip() or href.split("/")[-1]
+        out.append({"url": href, "name": name})
+    if not out:
+        # cards with title + link inside
+        for m in re.finditer(r'"(https?://[^"]+\.pdf[^"]*)"', page):
+            u = m.group(1).rstrip("\\")
+            if u not in seen:
+                seen.add(u)
+                out.append({"url": u, "name": u.split("/")[-1]})
+    return out
+
+
+def parse_contact(page: str) -> dict:
+    text = visible_text(page)
+    return {
+        "phones": sorted(set(re.findall(r"\+212[\d ]{9,14}", text))),
+        "emails": sorted(set(re.findall(r"[\w.+-]+@[\w.-]+\.\w+", text))),
+        "addresses": [ln for ln in text.split("\n") if re.search(r"\d", ln) and re.search(r"(Av\.|Avenue|Rue|Lot|Hay|Bd)", ln, re.I)][:6],
+        "whatsapp": sorted(set(re.findall(r"wa\.me/(\d{9,15})", page))),
+    }
+
+
+def parse_about(page: str) -> dict:
+    text = visible_text(page)
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
+    title = strip_tags(h1.group(1)) if h1 else "À propos"
+    start = text.find(title)
+    seg = text[start + len(title):] if start >= 0 else text
+    stop = seg.find("MENU DU SITE")
+    if stop > 0:
+        seg = seg[:stop]
+    paras = [p for p in seg.split("\n") if len(p) > 50][:30]
+    return {"title": title, "excerpt": meta_desc(page), "paragraphs": paras}
+
+
+# ---------------------------------------------------------------- main
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quiet", action="store_true")
+    a = ap.parse_args()
+    q = a.quiet
+    t0 = time.time()
+
+    def log(msg: str) -> None:
+        if not q:
+            print(msg, flush=True)
+
+    log("1/6 sitemap")
+    sm = parse_sitemap()
+    log(f"   {len(sm['produits'])} products, {len(sm['categories'])} categories, "
+         f"{len(sm['brands'])} brands, {len(sm['tendances'])} articles")
+
+    log("2/6 product pages")
+    prod_pages = fetch_many([BASE + p for p in sm["produits"]], "products", q)
+    products = []
+    for path in sm["produits"]:
+        page = prod_pages.get(BASE + path, "")
+        if not page:
+            continue
+        parsed = parse_product(path, page)
+        if parsed:
+            products.append(parsed)
+    log(f"   parsed {len(products)} products")
+
+    log("3/6 category pages")
+    cat_pages = fetch_many([BASE + p for p in sm["categories"]], "categories", q)
+    categories = [parse_category(p, cat_pages[BASE + p]) for p in sm["categories"] if BASE + p in cat_pages]
+    log(f"   parsed {len(categories)} categories")
+
+    log("4/6 brands + articles")
+    brand_pages = fetch_many([BASE + p for p in sm["brands"]], "brands", q)
+    brands = [parse_brand(p, brand_pages[BASE + p]) for p in sm["brands"] if BASE + p in brand_pages]
+    art_pages = fetch_many([BASE + p for p in sm["tendances"]], "articles", q)
+    articles = [parse_article(p, art_pages[BASE + p]) for p in sm["tendances"] if BASE + p in art_pages]
+
+    log("5/6 static content")
+    static_paths = sorted(set(sm["pages"]) | {"/", "/faq", "/a-propos", "/contact", "/catalogues", "/produits", "/brands"})
+    static_pages = fetch_many([BASE + p for p in static_paths], "static pages", q)
+
+    home = parse_home(static_pages.get(BASE + "/", ""))
+    faq = parse_faq(static_pages.get(BASE + "/faq", ""))
+    about = parse_about(static_pages.get(BASE + "/a-propos", ""))
+    contact = parse_contact(static_pages.get(BASE + "/contact", ""))
+    catalogues = parse_catalogues(static_pages.get(BASE + "/catalogues", ""))
+
+    # map homepage sale names -> product slugs (normalized match)
+    def norm(s: str) -> str:
+        s = s.lower()
+        s = re.sub(r"[®™'\"]", "", s)
+        s = re.sub(r"[^a-z0-9]+", " ", s)
+        return " ".join(s.split())
+
+    by_norm = {norm(p["name"]): p["slug"] for p in products}
+    for s in home.get("sales", []):
+        n = norm(s["name"])
+        s["slug"] = by_norm.get(n, "")
+        if not s["slug"]:
+            for k, v in by_norm.items():
+                if n in k or k in n:
+                    s["slug"] = v
+                    break
+    home["sales"] = [s for s in home.get("sales", []) if s.get("slug")]
+
+    # attach official category icons to top-level categories
+    icons = home.get("categoryIcons", {})
+    icon_dir = ROOT / "assets" / "img" / "cat"
+    icon_dir.mkdir(parents=True, exist_ok=True)
+    for c in categories:
+        if not c["parent"]:
+            url = icons.get(c["name"], "")
+            slug = c["slug"]
+            local = f"assets/img/cat/{slug}.svg"
+            if url:
+                # download locally: the source sets Cross-Origin-Resource-Policy,
+                # so hotlinking the SVG in <img> would be blocked by browsers
+                svg = fetch(url)
+                if svg and "<svg" in svg:
+                    (icon_dir / f"{slug}.svg").write_text(svg, encoding="utf-8")
+                    c["icon"] = local
+                    continue
+            c["icon"] = local if (icon_dir / f"{slug}.svg").exists() else ""
+
+    content = {
+        "home": home,
+        "faq": faq,
+        "about": about,
+        "contact": contact,
+        "catalogues": catalogues,
+        "articles": articles,
+        "syncedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "source": BASE,
+    }
+
+    catalog = {
+        "categories": sorted(categories, key=lambda c: (c["level"], c["name"].lower())),
+        "brands": sorted(brands, key=lambda b: b["name"].lower()),
+        "products": sorted(products, key=lambda p: p["name"].lower()),
+        "syncedAt": content["syncedAt"],
+        "source": BASE,
+    }
+
+    log("6/6 writing JSON")
+    DATA.mkdir(parents=True, exist_ok=True)
+    for name, obj in (("catalog.json", catalog), ("content.json", content)):
+        dest = DATA / name
+        new = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+        old = dest.read_text(encoding="utf-8") if dest.exists() else ""
+        dest.write_text(new, encoding="utf-8")
+        log(f"   {name}: {len(new):,} bytes" + (" (changed)" if new != old else " (unchanged)"))
+
+    log(f"done in {time.time() - t0:.0f}s")
+    if not products:
+        print("ERROR: no products parsed — refusing to publish an empty catalog", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

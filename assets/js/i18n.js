@@ -1,0 +1,290 @@
+/* ============================================================
+   i18n.js — Arabic / French, auto-detected, never shown as a
+   "language switcher". RTL is applied to <html> automatically.
+   ============================================================ */
+import { CONFIG } from "./config.js";
+
+const STR = {
+  /* ---------------- chrome ---------------- */
+  "nav.home": ["Accueil", "الرئيسية"],
+  "nav.products": ["Nos produits", "منتجاتنا"],
+  "nav.categories": ["Catégories", "الأقسام"],
+  "nav.about": ["À propos", "من نحن"],
+  "nav.contact": ["Contact", "اتصل بنا"],
+  "nav.faq": ["FAQ", "الأسئلة الشائعة"],
+  "nav.catalogues": ["Catalogues", "الكتالوجات"],
+  "nav.trends": ["Tendances", "روابط"],
+  "nav.quote": ["Demande de devis", "طلب ثمن"],
+  "nav.finder": ["Trouver un produit", "اعثر على المنتج"],
+  "nav.menu": ["Menu", "القائمة"],
+  "nav.close": ["Fermer", "إغلاق"],
+  "nav.allCategories": ["Toutes catégories", "كل الأقسام"],
+
+  "top.phone": ["Salé · Tanger", "سلا · طنجة"],
+  "top.delivery": ["Livraison partout au Maroc", "توصيل لكل المغرب"],
+  "top.quote48": ["Devis sous 48 h", "جواب خلال 48 ساعة"],
+  "top.hours": ["Sam–Ven · 8h30–18h30", "السبت–الجمعة · 8:30–18:30"],
+
+  /* ---------------- search ---------------- */
+  "search.placeholder": ["Rechercher un produit, une marque…", "ابحث عن منتج أو علامة…"],
+  "search.noResult": ["Aucun résultat pour", "لا نتائج لـ"],
+  "search.viewAll": ["Voir tous les résultats", "عرض كل النتائج"],
+  "search.results": ["résultats", "نتيجة"],
+  "search.in": ["dans", "في"],
+
+  /* ---------------- hero ---------------- */
+  "hero.kicker": ["Matériaux publicitaires & impression", "مواد إشهارية وطباعة"],
+  "hero.title1": ["Solutions en matériaux", "حلول المواد"],
+  "hero.title2": ["pour la communication visuelle", "للاتصال البصري"],
+  "hero.sub": ["Spécialiste de référence en distribution des matériaux publicitaires et fournitures d'impression au Maroc.", "مرجع متخصص في توزيع المواد الإشهارية ومستلزمات الطباعة في المغرب."],
+  "hero.ctaQuote": ["Demander un devis gratuit", "اطلب عرض ثمن مجاني"],
+  "hero.ctaCatalog": ["Voir le catalogue", "تصفح الكتالوج"],
+  "hero.b1": ["Devis sous 48 h", "جواب خلال 48 ساعة"],
+  "hero.b2": ["Livraison nationale", "توصيل وطني"],
+  "hero.b3": ["Marques professionnelles", "علامات احترافية"],
+  "hero.b4": ["Conseiller dédié sur WhatsApp", "مستشار عبر واتساب"],
+
+  /* ---------------- home sections ---------------- */
+  "sec.categoriesKicker": ["NOS CATÉGORIES", "أقسامنا"],
+  "sec.categoriesTitle": ["Découvrez notre gamme complète de produits professionnels", "اكتشف مجموعتنا الكاملة من المنتجات الاحترافية"],
+  "sec.seeProducts": ["Voir les produits", "عرض المنتجات"],
+  "sec.featuredKicker": ["EN VEDETTE", "مختارات"],
+  "sec.featuredTitle": ["Produits du moment", "منتجات اليوم"],
+  "sec.featuredSub": ["Sélection courante — prix et disponibilité sur devis", "مختارات حالية — الثمن والتوفر عبر الطلب"],
+  "sec.whyKicker": ["Pourquoi nous choisir", "لماذا تختارنا"],
+  "sec.whyTitle": ["Pourquoi " + "@BRAND@" + " ?", "لماذا @BRAND@ ؟"],
+  "sec.whySub": ["Ce qui fait de nous le partenaire de confiance des professionnels de la communication visuelle au Maroc.", "ما يجعلنا شريككم الموثوق لمهنيي الاتصال البصري في المغرب."],
+  "sec.brandsTitle": ["Marques", "العلامات"],
+  "sec.brandsSub": ["Les grandes marques distribuées", "العلامات الكبرى الموزَّعة"],
+  "sec.offersKicker": ["OFFRES & BONNES PLANS", "عروض وخصومات"],
+  "sec.offersTitle": ["Jusqu'à −30 % sur une sélection", "خصومات تصل إلى 30٪ على مختارات"],
+  "sec.offersSub": ["Des promotions renouvelées tout au long de l'année pour les professionnels.", "عروض متجددة طوال السنة للمهنيين."],
+  "sec.offersCta": ["Profiter des offres", "استفد من العروض"],
+  "sec.quoteKicker": ["DEVIS", "عرض ثمن"],
+  "sec.quoteTitle": ["Demandez un devis personnalisé", "اطلب عرض ثمن مخصص"],
+  "sec.quoteSub": ["Vous avez des besoins spécifiques ? Notre équipe étudie votre demande et vous transmet une offre adaptée sous 48 heures.", "لديك احتياجات خاصة؟ فريقنا يدرس طلبك ويصلك عرض مناسب خلال 48 ساعة."],
+  "sec.quoteCta": ["Faire une demande de devis", "أرسل طلب العرض"],
+  "sec.newsTitle": ["Ne ratez aucune offre ou nouveauté", "لا تفوّت أي عرض أو جديد"],
+  "sec.newsSub": ["Abonnez-vous et recevez nos offres exclusives directement sur WhatsApp.", "اشترك واستقبل عروضنا الحصرية مباشرة عبر واتساب."],
+  "sec.newsCta": ["S'abonner sur WhatsApp", "اشترك عبر واتساب"],
+  "sec.trendsTitle": ["Tendances & conseils", "روابط ونصائح"],
+  "sec.trendsSub": ["Nos derniers articles métier", "أحدث مقالاتنا المهنية"],
+  "sec.readMore": ["Lire l'article", "اقرأ المقال"],
+
+  /* ---------------- products page ---------------- */
+  "cat.kicker": ["Catalogue", "الكتالوج"],
+  "cat.title": ["Tous les produits", "كل المنتجات"],
+  "cat.results": ["produits", "منتج"],
+  "cat.filters": ["Filtres", "التصفية"],
+  "cat.allCategories": ["Toutes catégories", "كل الأقسام"],
+  "cat.allBrands": ["Toutes marques", "كل العلامات"],
+  "cat.allProducts": ["Tous les produits", "كل المنتجات"],
+  "cat.inStockOnly": ["En stock uniquement", "المتوفر فقط"],
+  "cat.sort": ["Trier", "الترتيب"],
+  "cat.sortFeatured": ["Recommandés", "المقترحة"],
+  "cat.sortName": ["Nom A→Z", "الاسم أ→ي"],
+  "cat.sortNameDesc": ["Nom Z→A", "الاسم ي→أ"],
+  "cat.clear": ["Effacer les filtres", "مسح التصفية"],
+  "cat.empty": ["Aucun produit ne correspond. Essayez d'autres mots-clés ou changez de filtres.", "لا يوجد منتج مطابق. جرّب كلمات أخرى أو غيّر التصفية."],
+  "cat.recommended": ["Recommandés pour vous", "مقترحات لك"],
+  "cat.recommendedWhy": ["Basé sur votre navigation récente", "بناءً على تصفحك الأخير"],
+  "cat.recent": ["Vus récemment", "شوهدت مؤخراً"],
+  "cat.clearRecent": ["Effacer l'historique", "مسح السجل"],
+  "cat.noRecent": ["Naviguez dans le catalogue et vos produits vus apparaîtront ici.", "تصفّح الكتالوج وستظهر منتجاتك المشاهدة هنا."],
+  "cat.perPage": ["Voir plus de produits", "عرض المزيد من المنتجات"],
+
+  /* ---------------- product page ---------------- */
+  "p.inStock": ["En stock", "متوفر"],
+  "p.outStock": ["Sur devis", "حسب الطلب"],
+  "p.sku": ["Référence", "المرجع"],
+  "p.brand": ["Marque", "العلامة"],
+  "p.category": ["Catégorie", "القسم"],
+  "p.attributes": ["Caractéristiques", "المواصفات"],
+  "p.description": ["Description", "الوصف"],
+  "p.askPrice": ["Prix sur devis", "الثمن عند الطلب"],
+  "p.orderWa": ["Commander sur WhatsApp", "اطلب عبر واتساب"],
+  "p.askInfo": ["Demander la fiche technique", "اطلب الورقة الفنية"],
+  "p.quote": ["Demander un devis pour ce produit", "اطلب عرض ثمن لهذا المنتج"],
+  "p.related": ["Produits similaires", "منتجات مشابهة"],
+  "p.alsoViewed": ["Souvent consultés ensemble", "يُشاهَد عادةً معاً"],
+  "p.notFound": ["Produit introuvable", "المنتج غير موجود"],
+  "p.notFoundSub": ["Ce produit n'est plus dans le catalogue. Parcourez nos catégories.", "هذا المنتج لم يعد في الكتالوج. تصفح أقسامنا."],
+  "p.backCatalog": ["Retour au catalogue", "العودة للكتالوج"],
+  "p.breadcrumbHome": ["Accueil", "الرئيسية"],
+  "p.imageAlt": ["Image du produit", "صورة المنتج"],
+  "p.gallery": ["Photos", "صور"],
+
+  /* ---------------- finder wizard ---------------- */
+  "f.kicker": ["Assistant produit", "المساعد الذكي"],
+  "f.title": ["Trouvez le produit qu'il vous faut", "اعثر على المنتج الذي تبحث عنه"],
+  "f.sub": ["Répondez à quelques questions, on oriente votre sélection.", "أجب عن بعض الأسئلة وسنوجّه اختيارك."],
+  "f.start": ["Commencer", "ابدأ"],
+  "f.step": ["Question", "سؤال"],
+  "f.of": ["sur", "من"],
+  "f.next": ["Suivant", "التالي"],
+  "f.back": ["Précédent", "السابق"],
+  "f.finish": ["Voir les résultats", "اعرض النتائج"],
+  "f.resultTitle": ["Votre sélection", "اختيارك"],
+  "f.resultWhy": ["Correspond à vos réponses", "مطابق لإجاباتك"],
+  "f.restart": ["Recommencer", "إعادة"],
+  "f.waSummary": ["Demander un devis pour cette sélection", "اطلب عرض ثمن لهذا الاختيار"],
+  "f.q1": ["Que souhaitez-vous réaliser ?", "ما الذي تريد تنفيذه؟"],
+  "f.q2": ["Sur quel support principal ?", "على أي مادة أساسية؟"],
+  "f.q3": ["Quelle pose / usage ?", "ما هي الاستخدام؟"],
+  "f.q4": ["Quel budget de finition ?", "ما مستوى التشطيب؟"],
+  "f.a1_1": ["Une enseigne ou un panneau lumineux", "لافتة أو لوحة مضيئة"],
+  "f.a1_2": ["Des bâches, banderoles ou impressions grand format", "بنرات وطباعة كبيرة الحجم"],
+  "f.a1_3": ["Du lettrage, stickers et marquage vitrine", "حروف وستيكرات وواجهات زجاجية"],
+  "f.a1_4": ["Un stand, roll-up ou présentoir événementiel", "ستاند أو رول أب لعرض المنتجات"],
+  "f.a1_5": ["Des LED, néon ou éclairage d'enseigne", "إضاءة LED ونيون للافتات"],
+  "f.a1_6": ["Des colles, consommables ou outils d'atelier", "لواصق ومستهلكات وعدّات الورشة"],
+  "f.a2_1": ["Vinyle / adhésif", "فينيل ولاصق"],
+  "f.a2_2": ["Panneau rigide (ACP, plexi, PVC)", "لوحة صلبة (ACP، بليكس، PVC)"],
+  "f.a2_3": ["Textile / tissu", "نسيج وقماش"],
+  "f.a2_4": ["Peu importe", "لا يهم"],
+  "f.a3_1": ["Usage intérieur", "استعمال داخلي"],
+  "f.a3_2": ["Usage extérieur (pluie, soleil)", "استعمال خارجي (شمس ومطر)"],
+  "f.a3_3": ["Les deux", "الاثنان معاً"],
+  "f.a4_1": ["Standard professionnel", "قياسي احترافي"],
+  "f.a4_2": ["Premium / haute durabilité", "فاخر ومتين جداً"],
+  "f.a4_3": ["Je ne sais pas encore", "لم أقرر بعد"],
+
+  /* ---------------- quote form ---------------- */
+  "q.kicker": ["RFQ", "طلب ثمن"],
+  "q.title": ["Demande de devis", "طلب عرض ثمن"],
+  "q.sub": ["Remplissez, on prépare votre message WhatsApp automatiquement.", "املأ النموذج وسنجهّز رسالة الواتساب تلقائياً."],
+  "q.name": ["Nom complet", "الاسم الكامل"],
+  "q.company": ["Société / Atelier", "الشركة / الورشة"],
+  "q.phone": ["Téléphone", "الهاتف"],
+  "q.city": ["Ville", "المدينة"],
+  "q.interest": ["Produit recherché", "المنتج المطلوب"],
+  "q.category": ["Catégorie", "القسم"],
+  "q.qty": ["Quantité / dimensions", "الكمية / الأبعاد"],
+  "q.deadline": ["Délai souhaité", "الأجل المطلوب"],
+  "q.message": ["Détails du projet", "تفاصيل المشروع"],
+  "q.send": ["Envoyer sur WhatsApp", "أرسل عبر واتساب"],
+  "q.required": ["Champ requis", "حقل مطلوب"],
+  "q.errName": ["Merci d'indiquer votre nom.", "يرجى إدخال اسمك."],
+  "q.errPhone": ["Merci d'indiquer un téléphone valide (ex: 06XXXXXXXX).", "يرجى إدخال هاتف صحيح (مثال: 06XXXXXXXX)."],
+  "q.step1": ["Vos coordonnées", "معلوماتك"],
+  "q.step2": ["Votre besoin", "احتياجك"],
+  "q.optional": ["facultatif", "اختياري"],
+  "q.waPreview": ["Votre message sera envoyé à", "ستُرسل رسالتك إلى"],
+  "q.agree": ["En envoyant, vous ouvrez WhatsApp avec le message pré-rempli.", "عند الإرسال يُفتح واتساب برسالة جاهزة."],
+
+  /* ---------------- contact ---------------- */
+  "c.kicker": ["Contact", "اتصل بنا"],
+  "c.title": ["Parlons de votre projet", "لنتحدث عن مشروعك"],
+  "c.sub": ["La réponse la plus rapide passe par WhatsApp.", "الأسرع هو عبر واتساب."],
+  "c.waCta": ["Écrire sur WhatsApp", "راسلنا عبر واتساب"],
+  "c.showAddress": ["Voir l'adresse", "اعرض العنوان"],
+  "c.agency": ["Agence", "وكالة"],
+  "c.formTitle": ["Ou écrivez-nous directement", "أو راسلنا مباشرة"],
+  "c.hq": ["Siège", "المقر الرئيسي"],
+
+  /* ---------------- faq ---------------- */
+  "faq.kicker": ["FAQ", "الأسئلة الشائعة"],
+  "faq.title": ["Questions fréquentes", "أسئلة متكررة"],
+  "faq.sub": ["Tout ce qu'il faut savoir avant de commander.", "كل ما تحتاج معرفته قبل الطلب."],
+  "faq.more": ["Une autre question ? Écrivez-nous.", "سؤال آخر؟ راسلنا."],
+
+  /* ---------------- about ---------------- */
+  "about.kicker": ["À propos", "من نحن"],
+  "about.title": ["Votre partenaire matériaux", "شريكك في المواد"],
+
+  /* ---------------- catalogues ---------------- */
+  "catl.kicker": ["Catalogues", "الكتالوجات"],
+  "catl.title": ["Nos catalogues PDF", "كتالوجاتنا PDF"],
+  "catl.sub": ["Feuilletez toute la gamme hors ligne.", "تصفح كل المنتجات دون اتصال."],
+  "catl.open": ["Ouvrir le catalogue", "افتح الكتالوج"],
+  "catl.empty": ["Les catalogues seront publiés très prochainement.", "ستنشر الكتالوجات قريباً."],
+
+  /* ---------------- trends ---------------- */
+  "tr.kicker": ["Tendances", "روابط"],
+  "tr.title": ["Tendances & conseils métier", "روابط ونصائح مهنية"],
+  "tr.empty": ["Bientôt de nouveaux articles.", "مقالات جديدة قريباً."],
+
+  /* ---------------- footer ---------------- */
+  "ftr.menu": ["Menu du site", "قائمة الموقع"],
+  "ftr.categories": ["Catégories", "الأقسام"],
+  "ftr.contact": ["Nous contacter", "تواصل معنا"],
+  "ftr.follow": ["Suivez-nous", "تابعنا"],
+  "ftr.newsletter": ["Offres & nouveautés", "عروض وأخبار"],
+  "ftr.rights": ["Tous droits réservés.", "جميع الحقوق محفوظة."],
+  "ftr.legal": ["Mentions légales", "إشعار قانوني"],
+  "ftr.privacy": ["Confidentialité", "الخصوصية"],
+  "ftr.terms": ["CGV", "شروط البيع"],
+  "ftr.cookies": ["Cookies", "ملفات الارتباط"],
+  "ftr.reseller": ["Revendeur officiel FORBEST", "موزّع رسمي FORBEST"],
+  "ftr.sourceNote": ["Catalogue synchronisé automatiquement", "كتالوج متزامن تلقائياً"],
+  "ftr.synced": ["Mise à jour", "آخر تحديث"],
+
+  /* ---------------- misc ---------------- */
+  "u.loading": ["Chargement…", "جارٍ التحميل…"],
+  "u.error": ["Impossible de charger le catalogue.", "تعذّر تحميل الكتالوج."],
+  "u.retry": ["Réessayer", "أعد المحاولة"],
+  "u.whatsapp": ["WhatsApp", "واتساب"],
+  "u.viewProduct": ["Voir le produit", "عرض المنتج"],
+  "u.new": ["Nouveau", "جديد"],
+  "u.sale": ["Promo", "تخفيض"],
+  "u.openMenu": ["Ouvrir le menu", "افتح القائمة"],
+  "u.results": ["résultats", "نتيجة"],
+  "u.clear": ["Effacer", "مسح"],
+  "u.yes": ["Oui", "نعم"],
+  "u.no": ["Non", "لا"],
+};
+
+/* Top-level category names — Arabic display (French kept as-is by default) */
+export const CATEGORY_AR = {
+  "supports-souples": "مواد طباعة مرنة",
+  "supports-rigides": "ألواح وصفائح صلبة",
+  "support-plv-presentoirs": "عرض ورول أب",
+  "eclairage-solutions-led": "إنارة وحلول LED",
+  "consommables": "مستهلكات الطباعة",
+  "outillages-equipements": "عدّات ومعدّات",
+  "colles-adhesifs": "لواصق وتثبيت",
+  "accessoires-divers": "إكسسوارات ومتنوعات",
+};
+
+/* Section heading suffixes handled per-locale */
+export const LOCALE = { current: "fr", dir: "ltr" };
+
+function pickLocale() {
+  const pref = CONFIG.DEFAULT_LOCALE;
+  if (pref !== "auto") return pref;
+  const nav = (navigator.languages && navigator.languages[0]) || navigator.language || "fr";
+  return String(nav).toLowerCase().startsWith("ar") ? "ar" : "fr";
+}
+
+export function initI18n() {
+  LOCALE.current = pickLocale();
+  LOCALE.dir = LOCALE.current === "ar" ? "rtl" : "ltr";
+  const html = document.documentElement;
+  html.lang = LOCALE.current;
+  html.dir = LOCALE.dir;
+  document.body?.classList.toggle("rtl", LOCALE.dir === "rtl");
+}
+
+export function isAr() { return LOCALE.current === "ar"; }
+
+/** Translate a key. @BRAND@ placeholder is replaced by the reseller brand. */
+export function t(key) {
+  const row = STR[key];
+  if (!row) return key;
+  const s = row[LOCALE.current === "ar" ? 1 : 0];
+  return s.replace("@BRAND@", CONFIG.BRAND.name);
+}
+
+/** Fill every [data-i18n] element in the document. */
+export function applyI18n(root = document) {
+  root.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.getAttribute("data-i18n"));
+  });
+  root.querySelectorAll("[data-i18n-attr]").forEach((el) => {
+    // format: "attr:key,attr:key"
+    el.getAttribute("data-i18n-attr").split(",").forEach((pair) => {
+      const [attr, key] = pair.split(":");
+      if (attr && key) el.setAttribute(attr.trim(), t(key.trim()));
+    });
+  });
+}

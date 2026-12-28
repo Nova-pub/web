@@ -1,0 +1,5 @@
+tools/sync.log
+__pycache__/
+.DS_Store
+tools/e2e/node_modules/
+tools/e2e/package-lock.json
