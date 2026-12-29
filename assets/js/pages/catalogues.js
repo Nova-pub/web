@@ -2,6 +2,7 @@
    plus the curated essentials and the full category index.               */
 import { getCatalog } from "../api.js";
 import { renderGrid, bindWa, catName, icon } from "../ui.js";
+import { getColorSwatches } from "../swatches.js";
 import { t } from "../i18n.js";
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +33,38 @@ export async function init() {
       $("pdfOpen").setAttribute("hidden", "");
     });
 
+  /* ---- interactive color charts (SUPPORTS SOUPLES, RIGIDES, LED…) ---- */
+  const nuBox = $("nuancierGrid");
+  if (nuBox) {
+    const FEATURED = [
+      "oracal-651-vinyle-de-decoupe",
+      "vector-tape641-vinyle-de-decoupe-copie-muycfsxi",
+      "alucobond-pliable",
+      "alucobond-non-pliable",
+      "plexiglass-colore-pmma",
+      "neon-led-flexible",
+    ];
+    const items = FEATURED
+      .map((s) => catalog.bySlug.get(s))
+      .filter((p) => p && getColorSwatches(p));
+    nuBox.innerHTML = items.map((p) => {
+      const cs = getColorSwatches(p);
+      const preview = cs.swatches.slice(0, 14);
+      const rootCat = (p.path || [])[0] || p.category || "";
+      return `
+      <a class="nu-card" href="product.html?slug=${encodeURIComponent(p.slug)}#pdSwatches">
+        <div class="nu-top">
+          <span class="nu-cat">${esc(rootCat)}</span>
+          <span class="nu-count">${cs.count} ${t("p.colorsCount")}</span>
+        </div>
+        <h3>${esc(p.name)}</h3>
+        <div class="nu-bar">${preview.map((sw) =>
+          `<i style="background:${esc(sw.bg)}" title="${esc(sw.label)}"></i>`).join("")}</div>
+        <span class="nu-cta">${t("catl.seeSwatches")} <span class="dir-arrow" aria-hidden="true">→</span></span>
+      </a>`;
+    }).join("");
+  }
+
   /* ---- essentials: curated "what sign shops buy most" ---- */
   const ess = catalog.products
     .filter((p) => p.important)
@@ -46,7 +79,7 @@ export async function init() {
     <a class="cat-card" href="category.html?slug=${encodeURIComponent(c.slug)}">
       <span class="cat-card-ico">${c.icon ? `<img src="${esc(c.icon)}" alt="" onerror='window.__icoFail(this, ${JSON.stringify(icon("folder"))})'>` : icon("folder")}</span>
       <h3>${esc(catName(c))}</h3>
-      <span class="cat-count">${c.count} ${t("cat.results")} →</span>
+      <span class="cat-count">${c.count} ${t("cat.results")} <span class="dir-arrow" aria-hidden="true">→</span></span>
     </a>`;
   }).join("");
 

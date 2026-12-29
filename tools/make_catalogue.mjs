@@ -25,6 +25,7 @@ import path from "node:path";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
+import { getColorSwatches, cleanSku } from "../assets/js/swatches.js";
 
 const require = createRequire(new URL("./e2e/package.json", import.meta.url));
 const puppeteer = require("puppeteer-core");
@@ -44,11 +45,21 @@ const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/data/catalog.
 const cfgSrc = fs.readFileSync(path.join(ROOT, "assets/js/config.js"), "utf8");
 const grab = (re, d) => (cfgSrc.match(re) || [])[1] || d;
 const SITE = grab(/SITE_URL: *"([^"]+)"/, "https://YOUR-USERNAME.github.io/YOUR-REPO").replace(/\/$/, "");
+const SITE_LABEL = /YOUR-USERNAME|YOUR-REPO/i.test(SITE) ? "Catalogue en ligne" : SITE;
 const BRAND = grab(/BRAND:[\s\S]*?name:[\s]*"([^"]+)"/, "NOVAPUB");
 const WA = grab(/WHATSAPP_DISPLAY: *"([^"]+)"/, "");
 const WA_TEL = grab(/WHATSAPP: *"([^"]+)"/, "212777668797").replace(/\D/g, "");
 const TAGLINE = grab(/tagline:[\s]*\{[\s]*fr:[\s]*"([^"]+)"/, "Matériaux publicitaires au Maroc");
 const dateStr = new Date().toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" });
+
+const CURATED_COVER_SLUGS = [
+  "oracal-651-vinyle-de-decoupe",
+  "alucobond-pliable",
+  "plexiglass-colore-pmma",
+  "flex-thermocollant-metallique",
+  "neon-led-flexible",
+  "plexiglas-effet-miroir-extrude",
+];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -153,6 +164,105 @@ const imgsOf = (list, n) => {
   return out;
 };
 
+/* ------------------------------------------------------------ nuancier definitions (original vector swatches) */
+const prodBySlug = new Map(catalog.products.map((p) => [p.slug, p]));
+const NUANCIER_PLANS = {
+  "supports-souples": [
+    {
+      title: "Nuancier ORACAL® 651",
+      subtitle: "Vinyle de découpe monomère calandré · 70 µm · Largeurs 0,63 m & 1,26 m",
+      slugs: ["oracal-651-vinyle-de-decoupe"],
+      perPage: 30,
+      cols: 3,
+      note: "Couleurs indicatives à l'écran et à l'impression — nuancier physique ou échantillon sur demande via WhatsApp.",
+    },
+    {
+      title: "Nuancier VECTOR® Tape-651",
+      subtitle: "Vinyle de découpe teinté masse · Codes couleur 323 à 394",
+      slugs: ["vector-tape641-vinyle-de-decoupe-copie-muycfsxi"],
+      perPage: 30,
+      cols: 3,
+      note: "Disponibilité des teintes confirmée par WhatsApp selon stock et laize souhaitée.",
+    },
+  ],
+  "supports-rigides": [
+    {
+      title: "Nuancier Alucobond® (ACP)",
+      subtitle: "Panneaux composites aluminium · Mat, brillant, métallisé, brossé, miroir & effet bois",
+      slugs: ["alucobond-pliable"],
+      perPage: 24,
+      cols: 3,
+      note: "Références 4 mm pliables & 3,7 mm non-pliables — demandez la disponibilité par code teinte.",
+    },
+    {
+      title: "Nuanciers Plexiglas® & Lexan™",
+      subtitle: "PMMA coulé coloré, PMMA effet miroir et polycarbonate Lexan™",
+      multi: [
+        { slug: "plexiglass-colore-pmma", heading: "Plexiglas Coulé coloré PMMA" },
+        { slug: "plexiglas-effet-miroir-extrude", heading: "Plexiglas effet miroir extrudé" },
+        { slug: "lexan", heading: "Lexan™ — teintes disponibles" },
+      ],
+      cols: 4,
+      note: "Épaisseurs et formats sur demande. Échantillons disponibles pour validation colorimétrique.",
+    },
+  ],
+  "eclairage-solutions-led": [
+    {
+      title: "Palette Éclairage LED",
+      subtitle: "Couleurs de lumière disponibles pour néons flexibles, rubans et pixels LED",
+      multi: [
+        { slug: "neon-led-flexible", heading: "Néon LED flexible" },
+        { slug: "ruban-led-zigzag-en-s-120-led", heading: "Ruban LED Zigzag en S 120 LED" },
+        { slug: "pixel-led-couleur-standard", heading: "Pixel LED couleur standard" },
+      ],
+      cols: 4,
+      note: "Rendu lumineux indicatif — consultez-nous pour choisir la température de couleur (K) adaptée à votre enseigne.",
+    },
+  ],
+};
+
+function buildNuancierSheets(sec) {
+  const plans = NUANCIER_PLANS[sec.id] || [];
+  const sheets = [];
+  for (const plan of plans) {
+    if (plan.multi) {
+      const blocks = plan.multi
+        .map((m) => {
+          const p = prodBySlug.get(m.slug);
+          const cs = p ? getColorSwatches(p) : null;
+          if (!cs) return "";
+          return { heading: m.heading, p, swatches: cs.swatches, count: cs.count };
+        })
+        .filter(Boolean);
+      if (blocks.length) {
+        sheets.push({ type: "multi", title: plan.title, subtitle: plan.subtitle, cols: plan.cols || 4, note: plan.note, blocks });
+      }
+      continue;
+    }
+    const p = prodBySlug.get(plan.slugs[0]);
+    const cs = p ? getColorSwatches(p) : null;
+    if (!cs) continue;
+    const per = plan.perPage || 30;
+    const totalParts = Math.ceil(cs.swatches.length / per);
+    for (let i = 0; i < cs.swatches.length; i += per) {
+      const part = Math.floor(i / per) + 1;
+      sheets.push({
+        type: "single",
+        title: totalParts > 1 ? `${plan.title} (${part}/${totalParts})` : plan.title,
+        tocTitle: plan.title,
+        firstPart: part === 1,
+        subtitle: plan.subtitle,
+        cols: plan.cols || 3,
+        note: plan.note,
+        p,
+        swatches: cs.swatches.slice(i, i + per),
+        totalCount: cs.count,
+      });
+    }
+  }
+  return sheets;
+}
+
 /* ------------------------------------------------------------ deterministic pagination (mm) */
 const CARD_H = 56;      // card height (35 img + 21 body)
 const PITCH = 60;       // row pitch = CARD_H + 4mm gap
@@ -187,10 +297,22 @@ for (const sec of sections) {
     sec.lastPage = pageNo;
   }
   // space left on the section's last grid page — a sparse end page gets a
-  // closer panel instead of an empty half (continuation pages hold 4 rows,
-  // an opening page 3, so leftovers can never be shifted forward)
+  // closer panel instead of an empty half
   sec.endGi = gi;
   sec.endVoid = (gi === 0 ? USABLE1 : USABLE) - cursor;
+
+  // append original vector Nuancier pages right at the end of the section
+  sec.nuanciers = buildNuancierSheets(sec);
+  sec.nuancierToc = [];
+  for (const nu of sec.nuanciers) {
+    nu.page = ++pageNo;
+    if (nu.type === "multi") {
+      sec.nuancierToc.push({ name: nu.title, page: nu.page });
+    } else if (nu.firstPart) {
+      sec.nuancierToc.push({ name: nu.tocTitle, page: nu.page });
+    }
+    sec.lastPage = pageNo;
+  }
 }
 const TOTAL = pageNo + 1;       // + back cover
 
@@ -209,6 +331,8 @@ const LEAKS = [
   ["social URL", /https?:\/\/(?:www\.)?(?:facebook\.com\/(?!sharer)|instagram\.com\/|linkedin\.com\/|youtube\.com\/|tiktok\.com\/)\S*/i],
   ["third-party WhatsApp", /wa\.me\/(?!212777668797)\d{8,}|api\.whatsapp\.com\/(?:phone=(?!212777668797)\d|\?text=)/i],
   ["supplier city", /\bSalé\b|\bTanger\b|سلا|طنجة/i],
+  ["supplier SKU prefix", /\bFB26-\d+/i],
+  ["raw COPY SKU suffix", /\bNP-26-\d+-COPY\b/i],
 ];
 const EMOJI_OK = new Set(["→", "←", "✕", "✓", "●", "…", "—", "·", "×", "°", "™", "©", "®"]);
 
@@ -216,25 +340,36 @@ const EMOJI_OK = new Set(["→", "←", "✕", "✓", "●", "…", "—", "·",
 const productUrl = (p) => `${SITE}/product.html?slug=${encodeURIComponent(p.slug)}`;
 /* direct WhatsApp line for a product — same glyph the site uses (no emoji) */
 const WA_GLYPH = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.13c-.25.7-1.44 1.33-1.99 1.41-.53.08-1.19.11-1.92-.12-.44-.14-1.01-.33-1.74-.64-3.08-1.33-5.09-4.44-5.24-4.64-.16-.2-1.27-1.69-1.27-3.22 0-1.53.8-2.28 1.09-2.59.29-.31.63-.38.84-.38h.6c.19 0 .46-.07.72.55.27.64.91 2.22.99 2.38.08.16.13.35.03.55-.11.21-.16.34-.31.52-.16.18-.33.4-.47.53-.16.16-.32.33-.14.63.18.31.81 1.34 1.74 2.17 1.19 1.07 2.2 1.4 2.51 1.56.31.16.49.13.67-.08.18-.21.77-.9.98-1.21.21-.31.42-.26.7-.15.29.11 1.81.86 2.12 1.01.31.16.52.23.6.36.07.13.07.76-.18 1.46z"/></svg>`;
-const waProductUrl = (p) => `https://wa.me/${WA_TEL}?text=${encodeURIComponent(
-  `Bonjour, je souhaite un devis pour : ${p.name}${p.sku ? ` (réf. ${p.sku})` : ""} — ${productUrl(p)}`)}`;
-const LOGO = (size) => `<svg viewBox="0 0 64 64" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="18" fill="#12141a" stroke="#ff9f1c" stroke-width="2.4"/><path d="M16 47V17h7l15.4 18V17h7.2v30h-7L23.2 29.2V47z" fill="#ff9f1c"/><circle cx="48" cy="18" r="4.4" fill="#f7f4ee"/></svg>`;
-const BRAND_N = `${esc(BRAND).slice(0, -1)}<i>${esc(BRAND).slice(-1)}</i>`;
+const waProductUrl = (p) => {
+  const sku = cleanSku(p.sku);
+  return `https://wa.me/${WA_TEL}?text=${encodeURIComponent(
+    `Bonjour, je souhaite un devis pour : ${p.name}${sku ? ` (réf. ${sku})` : ""} — ${productUrl(p)}`)}`;
+};
+const waSampleUrl = (p) => {
+  const sku = cleanSku(p.sku);
+  return `https://wa.me/${WA_TEL}?text=${encodeURIComponent(
+    `Bonjour, je souhaite recevoir des informations / un échantillon couleur pour : ${p.name}${sku ? ` (réf. ${sku})` : ""} — ${productUrl(p)}`)}`;
+};
+const LOGO = (size) => `<svg viewBox="0 0 64 64" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="15" fill="#12141a" stroke="#ff9f1c" stroke-width="2"/><path d="M16 49V15h9.5v34z" fill="#f7f4ee"/><path d="M38.5 15H48v34h-9.5z" fill="#f7f4ee"/><path d="M16 15h10.2L48 49H37.8z" fill="#ff9f1c"/><path d="M37.8 49 48 49v-9.6z" fill="#ef8c00"/><path d="M16 15h10.2L29 20.5 25.5 29z" fill="#ffb84d"/><rect x="49" y="8" width="7" height="2" rx="1" fill="#ff9f1c"/><rect x="54" y="8" width="2" height="7" rx="1" fill="#ff9f1c"/></svg>`;
+const BRAND_N = BRAND.toUpperCase() === "NOVAPUB" ? `NOVA<i>PUB</i>` : `${esc(BRAND).slice(0, -1)}<i>${esc(BRAND).slice(-1)}</i>`;
 const mk = (n) => `<span class="mk">[[PG:${n}]]</span>`;
 const foot = (n, cls = "") => `<div class="foot ${cls}">
-    <span><b>${esc(BRAND)}</b> · Catalogue produits · ${esc(SITE)}</span>
+    <span><b>${esc(BRAND)}</b> · Catalogue produits · ${esc(SITE_LABEL)}</span>
     <span>WhatsApp ${esc(WA)} · page ${n} / ${TOTAL}</span>
   </div>`;
 
 const card = (p) => {
   const img = (p.images || [])[0];
-  /* one truncated meta line: reference + technical characteristics (R4.6a) —
-     truncation is CSS-driven, so the 56mm card and with it the deterministic
-     pagination never change */
+  const sku = cleanSku(p.sku);
+  const cs = getColorSwatches(p);
   const tech = (p.specs || []).slice(0, 2).map(([k, v]) => `${k} : ${v}`);
-  const meta = [p.sku, ...tech].filter(Boolean).join(" · ")
+  const meta = [sku, ...tech].filter(Boolean).join(" · ")
     || (p.attributes || []).slice(0, 2).filter(Boolean).join(" · ");
   const site = productUrl(p);
+  const dotRow = cs
+    ? `<span class="pc-sw">${cs.swatches.slice(0, 5).map((sw) =>
+        `<i style="background:${esc(sw.bg)}"></i>`).join("")}<em>${cs.count} coul.</em></span>`
+    : "";
   return `
   <div class="pc">
     <a class="pc-link" href="${esc(site)}">
@@ -242,6 +377,7 @@ const card = (p) => {
       <div class="pc-b">
         <span class="pc-brand${p.brand ? "" : " ghost"}">${p.brand ? esc(p.brand) : ""}</span>
         <span class="pc-name">${esc(p.name)}</span>
+        ${dotRow}
         <span class="pc-sku">${esc(meta)}</span>
       </div>
     </a>
@@ -252,25 +388,30 @@ const card = (p) => {
 
 /* ---- 1. cover ---- */
 const coverSheet = () => {
-  const mos = imgsOf(catalog.products.filter((p) => p.important), 6);
-  return `<section class="sheet cover">
+  const curated = CURATED_COVER_SLUGS
+    .map((s) => prodBySlug.get(s))
+    .filter((p) => p && (p.images || []).length)
+    .map((p) => p.images[0]);
+  const mos = curated.length >= 6 ? curated.slice(0, 6) : imgsOf(catalog.products.filter((p) => p.important), 6);
+  const totalNuanciers = sections.reduce((n, s) => n + s.nuanciers.length, 0);
+  return `<section class="sheet cover" id="pg-1">
   <div class="cv-glow"></div>
   <div class="cv-head">${LOGO(44)}<span class="nm">${BRAND_N}</span><span class="cv-date">${esc(dateStr)}</span></div>
   <div class="cv-body">
     <div class="cv-txt">
       <h1>Catalogue produits<em>${esc(TAGLINE)}</em></h1>
-      <p class="lead">Toute la gamme professionnelle — supports, encres, éclairage, colles et outillage —
-         classée par famille. Chaque fiche renvoie à sa page sur notre site.</p>
+      <p class="lead">Toute la gamme professionnelle — supports souples et rigides, nuanciers couleurs,
+         éclairage LED, encres, colles et outillage — classée par famille. Chaque fiche renvoie à sa page sur notre site.</p>
       <div class="pills">
         <span class="pill amb">${REF} références</span>
         <span class="pill">${sections.length} familles</span>
-        <span class="pill">${NB_BRAND} marques</span>
+        <span class="pill">${totalNuanciers} planches nuanciers</span>
         <span class="pill">Devis sous 48 h</span>
       </div>
     </div>
     <div class="cv-mos">${mos.map((u) => `<span class="tile"><img src="${esc(cardSrc(u))}" alt=""></span>`).join("")}</div>
   </div>
-  <div class="cv-bar"><span>WhatsApp <b>${esc(WA)}</b></span><span>Devis sous 48 h · Livraison partout au Maroc</span><span>${esc(SITE)}</span></div>
+  <div class="cv-bar"><span>WhatsApp <b>${esc(WA)}</b></span><span>Devis sous 48 h · Livraison partout au Maroc</span><span>${esc(SITE_LABEL)}</span></div>
   ${mk(1)}
 </section>`;
 };
@@ -279,7 +420,7 @@ const coverSheet = () => {
 const introSheet = () => {
   const strip = imgsOf(catalog.products.filter((p) => p.important), 3);
   const stats = [[REF, "références"], [sections.length, "familles"], [NB_GRP, "groupes"], [NB_BRAND, "marques"]];
-  return `<section class="sheet plain">
+  return `<section class="sheet plain" id="pg-2">
   <div class="in-pad">
     <span class="kicker">${esc(BRAND)} — Catalogue ${new Date().getFullYear()}</span>
     <h2>Notre univers</h2>
@@ -321,13 +462,18 @@ const introSheet = () => {
 /* ---- 3. sommaire ---- */
 const sommaireSheet = () => {
   const col = [[], []], cnt = [0, 0];
-  for (const s of sections) { const i = cnt[0] <= cnt[1] ? 0 : 1; col[i].push(s); cnt[i] += s.groups.length + 1; }
+  for (const s of sections) {
+    const i = cnt[0] <= cnt[1] ? 0 : 1;
+    col[i].push(s);
+    cnt[i] += s.groups.length + s.nuancierToc.length + 1;
+  }
   const block = (s) => `
     <div class="tsec">
-      <div class="tbar" style="background:${s.hex};color:${s.on}"><span><b>${s.num}</b> ${esc(s.name)}</span><span>pp. ${s.divider}–${s.lastPage}</span></div>
-      ${s.groups.map((g) => `<div class="trow"><span class="tn">${esc(g.name)}</span><span class="ld"></span><span class="tp">${s.groupPage.get(g.slug)}</span></div>`).join("")}
+      <a class="tbar" href="#pg-${s.divider}" style="background:${s.hex};color:${s.on}"><span><b>${s.num}</b> ${esc(s.name)}</span><span>pp. ${s.divider}–${s.lastPage}</span></a>
+      ${s.groups.map((g) => `<a class="trow" href="#pg-${s.groupPage.get(g.slug)}"><span class="tn">${esc(g.name)}</span><span class="ld"></span><span class="tp">${s.groupPage.get(g.slug)}</span></a>`).join("")}
+      ${s.nuancierToc.map((nt) => `<a class="trow nu" href="#pg-${nt.page}"><span class="tn">${esc(nt.name)}</span><span class="ld"></span><span class="tp">${nt.page}</span></a>`).join("")}
     </div>`;
-  return `<section class="sheet plain">
+  return `<section class="sheet plain" id="pg-3">
   <div class="in-pad">
     <span class="kicker">${esc(BRAND)} — Catalogue produits</span>
     <h2>Sommaire</h2>
@@ -341,12 +487,15 @@ const sommaireSheet = () => {
 /* ---- 4. section divider ---- */
 const dividerSheet = (s) => {
   const mos = imgsOf(s.products, 8);
-  return `<section class="sheet div" style="--c:${s.hex};--ct:${s.on};--cd:${s.onLight};--tint:${s.tint}">
+  return `<section class="sheet div" id="pg-${s.divider}" style="--c:${s.hex};--ct:${s.on};--cd:${s.onLight};--tint:${s.tint}">
   <div class="dv-panel">
     <span class="dv-num">${s.num}</span>
     <h2>${esc(s.name)}</h2>
     <span class="dv-meta">${s.products.length} références · ${s.groups.length} groupes · pp. ${s.firstGrid}–${s.lastPage}</span>
-    <div class="dv-toc">${s.groups.map((g) => `<div class="trow light"><span class="tn">${esc(g.name)}</span><span class="ld"></span><span class="tp">${s.groupPage.get(g.slug)}</span></div>`).join("")}</div>
+    <div class="dv-toc">
+      ${s.groups.map((g) => `<a class="trow light" href="#pg-${s.groupPage.get(g.slug)}"><span class="tn">${esc(g.name)}</span><span class="ld"></span><span class="tp">${s.groupPage.get(g.slug)}</span></a>`).join("")}
+      ${s.nuancierToc.map((nt) => `<a class="trow light nu" href="#pg-${nt.page}"><span class="tn">${esc(nt.name)}</span><span class="ld"></span><span class="tp">${nt.page}</span></a>`).join("")}
+    </div>
     <div class="dv-brand">${LOGO(24)}<span class="nm sm">${esc(BRAND)}</span></div>
   </div>
   <div class="dv-mos">${mos.map((u) => `<span class="tile"><img src="${esc(cardSrc(u))}" alt=""></span>`).join("")}</div>
@@ -367,9 +516,45 @@ const closerBlock = (voidMm) => {
       <p class="cl-t">Envoyez le nom, la photo ou le SKU : nous confirmons le stock,
          le délai et le tarif sous 48 heures.</p>
       <span class="cl-btn">WhatsApp ${esc(WA)}</span>
-      <span class="cl-site">${esc(SITE)}</span>
+      <span class="cl-site">${esc(SITE_LABEL)}</span>
     </div>
   </div>`;
+};
+
+/* ---- 5b. original vector Nuancier sheet ---- */
+const nuSwatchTile = (sw) => `
+  <div class="nu-tile">
+    <div class="nu-chip" style="background:${esc(sw.bg)}">
+      ${sw.code ? `<span class="nu-code ${sw.darkText ? "dk" : "lt"}">${esc(sw.code)}</span>` : ""}
+    </div>
+    <div class="nu-meta">
+      <strong>${esc(sw.label)}</strong>
+      ${(sw.ral || sw.finish) ? `<span>${esc([sw.ral, sw.finish].filter(Boolean).join(" · "))}</span>` : ""}
+    </div>
+  </div>`;
+
+const nuancierSheet = (s, nu) => {
+  const sampleLink = nu.type === "single" ? waSampleUrl(nu.p) : waSampleUrl(nu.blocks[0].p);
+  const body = nu.type === "single"
+    ? `<div class="nu-grid cols-${nu.cols}">${nu.swatches.map(nuSwatchTile).join("")}</div>`
+    : nu.blocks.map((b) => `
+        <div class="nu-block">
+          <div class="sub"><span>${esc(b.heading)}</span><span class="sn">${b.count} coul.</span></div>
+          <div class="nu-grid cols-${nu.cols} compact">${b.swatches.map(nuSwatchTile).join("")}</div>
+        </div>`).join("");
+  return `<section class="sheet grid" id="pg-${nu.page}" style="--c:${s.hex};--ct:${s.on};--cd:${s.onLight};--tint:${s.tint}">
+  <div class="spine"><span>${esc(BRAND)} · ${esc(s.name)}</span></div>
+  <div class="gp nu-page">
+    <div class="band big">
+      <div class="bi"><h3>${esc(nu.title)}</h3><p>${esc(nu.subtitle)}</p></div>
+      <a class="nu-wa" href="${esc(sampleLink)}" target="_blank" rel="noopener">${WA_GLYPH} Échantillon</a>
+    </div>
+    <div class="nu-body">${body}</div>
+    <p class="nu-note">${esc(nu.note)}</p>
+  </div>
+  ${foot(nu.page)}
+  ${mk(nu.page)}
+</section>`;
 };
 
 const gridSheet = (s, gi) => {
@@ -381,7 +566,7 @@ const gridSheet = (s, gi) => {
     ${bar ? `<div class="sub"><span>${esc(grp.name)}</span><span class="sn">${grp.products.length} réf.</span></div>` : ""}
     <div class="grow">${row.map(card).join("")}</div>`).join("");
   const closer = gi === s.endGi && s.endVoid >= 55 ? closerBlock(s.endVoid) : "";
-  return `<section class="sheet grid" style="--c:${s.hex};--ct:${s.on};--cd:${s.onLight};--tint:${s.tint}">
+  return `<section class="sheet grid" id="pg-${n}" style="--c:${s.hex};--ct:${s.on};--cd:${s.onLight};--tint:${s.tint}">
   <div class="spine"><span>${esc(BRAND)} · ${esc(s.name)}</span></div>
   <div class="gp">
     ${band}
@@ -394,14 +579,14 @@ const gridSheet = (s, gi) => {
 };
 
 /* ---- 6. back cover ---- */
-const backSheet = () => `<section class="sheet back">
+const backSheet = () => `<section class="sheet back" id="pg-${TOTAL}">
   <div class="bk-in">
     ${LOGO(56)}<span class="nm big">${BRAND_N}</span>
     <h2>Un prix, une disponibilité, tout de suite</h2>
     <p>Envoyez la référence et la quantité : nous confirmons le stock, le délai et le tarif
        sous 48 heures. Livraison partout au Maroc.</p>
     <span class="bigbtn">WhatsApp ${esc(WA)}</span>
-    <span class="bsite">${esc(SITE)}</span>
+    <span class="bsite">${esc(SITE_LABEL)}</span>
   </div>
   ${mk(TOTAL)}
 </section>`;
@@ -574,6 +759,41 @@ h2 { font-family: "Space Grotesk", sans-serif; font-size: 30px; letter-spacing: 
            overflow: hidden; }
 .pc-sku { margin-top: auto; font-size: 6.8pt; color: #6b7280; white-space: nowrap;
           overflow: hidden; text-overflow: ellipsis; }
+.pc-sw { display: flex; align-items: center; gap: .9mm; margin-top: .4mm; }
+.pc-sw i { width: 2.6mm; height: 2.6mm; border-radius: 50%; display: block;
+           border: .4pt solid rgba(18, 20, 26, .22); flex: none; }
+.pc-sw em { font-style: normal; font-size: 5.9pt; font-weight: 700; color: #6b6659; margin-left: auto; }
+.trow.nu .tn { font-weight: 700; color: #b45309; }
+.trow.light.nu .tn { font-weight: 700; }
+
+/* ---- nuancier sheets (original vector color charts) ---- */
+.nu-page { display: flex; flex-direction: column; }
+.nu-wa { display: inline-flex; align-items: center; gap: 1.8mm;
+         background: #ff9f1c; color: #12141a; font-size: 7.5pt; font-weight: 800;
+         padding: 1.8mm 3.6mm; border-radius: 99mm; white-space: nowrap; flex: none; }
+.nu-wa svg { width: 3.4mm; height: 3.4mm; display: block; }
+.nu-body { flex: 1; display: flex; flex-direction: column; gap: 3.5mm; overflow: hidden; }
+.nu-block { display: flex; flex-direction: column; gap: 2mm; }
+.nu-block .sub { margin-bottom: 0; }
+.nu-grid { display: grid; gap: 2.6mm; align-content: start; }
+.nu-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.nu-grid.cols-4 { grid-template-columns: repeat(4, 1fr); gap: 2.2mm; }
+.nu-tile { display: flex; flex-direction: column; background: #fff;
+           border: .7pt solid #e6dfd3; border-radius: 2mm; overflow: hidden; }
+.nu-chip { height: 13mm; position: relative; display: flex; align-items: flex-end;
+           padding: 1mm 1.6mm; border-bottom: .6pt solid rgba(18, 20, 26, .08); }
+.nu-grid.compact .nu-chip { height: 10.5mm; }
+.nu-code { font-family: "Space Grotesk", sans-serif; font-size: 6.4pt; font-weight: 700;
+           line-height: 1; padding: .5mm 1.2mm; border-radius: .8mm; }
+.nu-code.dk { color: #12141a; background: rgba(255, 255, 255, .78); }
+.nu-code.lt { color: #fff; background: rgba(18, 20, 26, .52); }
+.nu-meta { padding: 1.1mm 1.8mm 1.3mm; display: flex; flex-direction: column; gap: .3mm; }
+.nu-meta strong { font-size: 7.1pt; font-weight: 700; color: #12141a; line-height: 1.15;
+                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nu-meta span { font-size: 5.9pt; color: #6b6659; line-height: 1.1;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nu-note { margin-top: 2mm; font-size: 6.8pt; color: #6b6659; font-style: italic;
+           border-top: .7pt solid #e6dfd3; padding-top: 1.5mm; }
 
 /* ---- back cover ---- */
 .back { background: #12141a; color: #fff; display: grid; place-items: center; text-align: center; }
@@ -594,7 +814,7 @@ const buildHtml = () => `<!doctype html><html lang="fr"><head><meta charset="utf
 ${coverSheet()}
 ${introSheet()}
 ${sommaireSheet()}
-${sections.map((s) => dividerSheet(s) + s.rows.map((_, gi) => gridSheet(s, gi)).join("")).join("\n")}
+${sections.map((s) => dividerSheet(s) + s.rows.map((_, gi) => gridSheet(s, gi)).join("") + s.nuanciers.map((nu) => nuancierSheet(s, nu)).join("")).join("\n")}
 ${backSheet()}
 </body></html>`;
 
@@ -794,7 +1014,7 @@ try {
     .pill.amb{background:#ff9f1c;border-color:#ff9f1c;color:#12141a;font-weight:700}
   </style></head><body><div class="in">
     <div class="top">
-      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="18" fill="#12141a" stroke="#ff9f1c" stroke-width="2.5"/><path d="M16 47V17h7l15.4 18V17h7.2v30h-7L23.2 29.2V47z" fill="#ff9f1c"/><circle cx="48" cy="18" r="4.4" fill="#f7f4ee"/></svg>
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="15" fill="#12141a" stroke="#ff9f1c" stroke-width="2"/><path d="M16 49V15h9.5v34z" fill="#f7f4ee"/><path d="M38.5 15H48v34h-9.5z" fill="#f7f4ee"/><path d="M16 15h10.2L48 49H37.8z" fill="#ff9f1c"/><path d="M37.8 49 48 49v-9.6z" fill="#ef8c00"/><path d="M16 15h10.2L29 20.5 25.5 29z" fill="#ffb84d"/><rect x="49" y="8" width="7" height="2" rx="1" fill="#ff9f1c"/><rect x="54" y="8" width="2" height="7" rx="1" fill="#ff9f1c"/></svg>
       <span class="nm">${BRAND_N}</span>
     </div>
     <div>
