@@ -69,15 +69,21 @@
             <svg class="ft-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="filters-body" id="filtersBody">
-            <h3 data-i18n="nav.categories"></h3>
-            <div class="filter-list" id="catFilters"></div>
-            <h3 data-i18n="p.brand"></h3>
-            <div class="filter-list" id="brandFilters"></div>
-            <h3 data-i18n="cat.inStockOnly"></h3>
-            <label class="filter-check">
-              <input type="checkbox" id="stockOnly">
-              <span data-i18n="cat.inStockOnly"></span>
-            </label>
+            <section class="filter-card">
+              <h3 class="filter-title" data-i18n="nav.categories"></h3>
+              <div class="filter-list" id="catFilters"></div>
+            </section>
+            <section class="filter-card">
+              <h3 class="filter-title" data-i18n="p.brand"></h3>
+              <div class="filter-list" id="brandFilters"></div>
+            </section>
+            <section class="filter-card">
+              <h3 class="filter-title" data-i18n="cat.inStockOnly"></h3>
+              <label class="filter-check">
+                <input type="checkbox" id="stockOnly">
+                <span data-i18n="cat.inStockOnly"></span>
+              </label>
+            </section>
           </div>
         </aside>
 

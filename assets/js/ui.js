@@ -229,12 +229,19 @@ export async function mountHeader() {
   /* --- behaviours --- */
   const megaEl = el.querySelector("#mega");
   const catBtn = el.querySelector("#catBtn");
+  const headerEl = el.querySelector(".site-header");
   const openMega = (v) => {
     megaEl.hidden = !v;
     catBtn.setAttribute("aria-expanded", String(v));
+    /* .mega-open grows an invisible 10px bridge under the header so the gap
+       outside the header box doesn't count as "left the header" (R4.3) */
+    headerEl.classList.toggle("mega-open", v);
   };
   catBtn.addEventListener("click", () => openMega(megaEl.hidden));
-  el.querySelector(".nav-bar").addEventListener("mouseleave", () => openMega(false));
+  /* close when the pointer really leaves the header — NOT on .nav-bar: the
+     panel sits ~10px below the nav bar, so leaving the bar fired mouseleave
+     while the cursor was still travelling towards an item (R4.3) */
+  headerEl.addEventListener("mouseleave", () => openMega(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") openMega(false); });
 
   const drawer = el.querySelector("#drawer");

@@ -87,22 +87,39 @@ component padding, `clamp(2rem,5vw,3.4rem)` section padding.
   via `whatsapp.js msgSelection(qtys)`) and **Formulaire de devis** (→ quote).
 - Toast confirms every add. Cart survives navigation; no backend.
 
-## 6. Product gallery
+## 6. Product page (gallery + specs)
 
 - Main image + thumbnail strip. **Prev/next arrow buttons** overlay the main
   image (both sides), keyboard ←/→ supported, wrap-around.
 - **Zoom lens** (desktop pointer only): 170 px circle follows the cursor over
   `.pd-main`, showing the `original` image at 2.4×; disabled on touch/mobile.
+  The lens **hides while the pointer is on `.pd-nav`** (the ‹ › arrows) and
+  returns over the image; the arrows keep switching images (R4.5).
 - Thumbs and arrows stay in sync (active thumb = current index).
+- **« Caractéristiques techniques »** (`.pd-specs`, directly after the
+  description): a label/value table fed by `catalog.specs`, merged by
+  `tools/sync_catalog.py --specs-only`. Variant option lists captured from the
+  source (Couleur, Largeur, puissance, …) append as rows of the same table —
+  first 8 values, then a neutral `… (+N)`; group names are catalog data, not
+  translated. Every cell is wrapped in `<bdi>` so French/numeric values keep
+  LTR order inside the RTL table (without it, `-40 °C à +90 °C` scrambled to
+  `C à +90 °C° 40-` on Arabic pages — caught by OCR of the AR capture). The
+  block (heading key `p.specs`, FR/AR) is omitted entirely when a product has
+  neither specs nor variants.
 
 ## 7. Filters (catalog page)
 
-- Desktop: sidebar lists (roots + indented children) — unchanged.
+- Desktop: `#filters` is a **borderless sticky stack** — each group lives in
+  its own `.filter-card` (surface, 1.5px line, radius) topped by a
+  `.filter-title`: **Catégories card, brands always in their own card**, then
+  the stock card. The sidebar itself carries no chrome of its own, so the three
+  cards read as separate objects (R4.7).
 - **Mobile (≤720px)**: `#filters` collapses into a toggle bar
   ("Filtres · 2 actifs"). Category list = accordion: each root row has a
   chevron that expands only its children; tapping the row still filters.
   The open list shows **~4 items then scrolls** (`max-height` ≈ 4 rows,
-  `overflow-y:auto`). Same treatment for brands.
+  `overflow-y:auto`). Same treatment for brands; the cards supply the visible
+  borders in the collapsed panel too.
 
 ## 8. Badges, chips, buttons
 
@@ -130,11 +147,15 @@ Layout mirrors this site's system on A4:
 4. **Section divider per root category**: category photo mosaic + color panel
    with mini-TOC + vertical color spine.
 5. **Grid pages**: color spine (rotated section name), section header band,
-   **sub-category header bars**, product cards (image, brand, name, sku,
-   attributes when present). Section color = palette below. Section-end pages
-   with real leftover space get a **closer panel** (ink + amber circle,
-   "Une référence précise ?" + WhatsApp CTA) sized to the exact void, so a
-   greedy packer never leaves a half-empty page.
+   **sub-category header bars**, product cards (image, brand, name, one meta
+   line `SKU · label: value · …` drawn from `specs`, falling back to
+   `attributes`). **Every card carries two links**: the image + body → the
+   product page on our site, and an amber WhatsApp badge top-right (own glyph,
+   no emoji) → `wa.me/212777668797` with name + reference pre-filled —
+   siblings, never nested anchors (R4.6). Section color = palette below.
+   Section-end pages with real leftover space get a **closer panel** (ink +
+   amber circle, "Une référence précise ?" + WhatsApp CTA) sized to the exact
+   void, so a greedy packer never leaves a half-empty page.
 6. **Footer**: brand · site · WhatsApp · **page X / Y**, rendered **per
    sheet** in the markup. `displayHeaderFooter` cannot paint backgrounds with
    `@page{margin:0}` full-bleed sheets, so the footer is part of each sheet.
@@ -148,7 +169,15 @@ are all known up front. Each sheet carries an invisible `[[PG:n]]` marker
 build runs `pdftotext` and **fails loudly** unless: page count matches,
 markers are in order, every one of the 252 product names is on its assigned
 page, no supplier leak (own number stripped first — pdftotext interleaves
-flex siblings), and no emoji.
+flex siblings), and no emoji. Link annotations are audited the same way
+(`qpdf --qdf`): exactly 252 site links + 252 `wa.me` links, own number only.
+
+**Reference parity.** `tools/ref_audit.py` (build time only, like the sync)
+maps every sommaire family and section of the local reference catalogue onto
+what we publish, tiering each match (exact name → tokens → keyword →
+description) so a weak link is visible as such. The supplier's nuancier
+swatch pages are deliberately **not** reproduced: no supplier artwork, no
+product we do not sell (broker rule, AGENTS §1).
 
 **Contrast (AA).** Amber `#ef8c00` fails white text → `--ct` (text on the
 section color) is ink for amber, white otherwise. Sub-category bars use a

@@ -268,6 +268,157 @@ const ok = (name, cond, extra = "") => {
   ok("filter panel closes", closed === true);
   await page6.close();
 
+  /* ---------- 14. Round-4 regressions: the seven reported defects ---------- */
+  console.log("14. round-4 regressions");
+
+  // (a) menu drawer: the scrim must never paint over the panel (R4.1)
+  const page7 = await browser.newPage();
+  await page7.setViewport({ width: 390, height: 844, isMobile: true });
+  page7.on("pageerror", (e) => errors.push(String(e)));
+  page7.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page7.goto(`${BASE}/index.html`, { waitUntil: "networkidle0" });
+  await page7.click("#burger");
+  await page7.waitForSelector("#drawer .drawer-panel", { visible: true, timeout: 4000 });
+  // wait out the slide-in: "visible" passes while the panel is still off-screen
+  await page7.waitForFunction(() => {
+    const r = document.querySelector("#drawer .drawer-panel").getBoundingClientRect();
+    return r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight;
+  }, { timeout: 3000 });
+  const drawerHit = await page7.evaluate(() => {
+    const r = document.querySelector("#drawer .drawer-panel").getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!el) return "null";
+    if (el.closest("#drawerScrim")) return "scrim";
+    return el.closest(".drawer-panel") ? "panel" : `other:${el.id || el.className}`;
+  });
+  ok("drawer panel hit-test resolves the panel, not its scrim", drawerHit === "panel", `(${drawerHit})`);
+  const navPick = await page7.evaluate(() => {
+    const links = [...document.querySelectorAll("#drawer .drawer-nav .nav-link")];
+    const a = links.find((l) => l.getAttribute("href") && !location.href.endsWith(l.getAttribute("href")));
+    return a ? a.getAttribute("href") : (links[0] ? links[0].getAttribute("href") : "");
+  });
+  if (navPick) {
+    await page7.click(`#drawer .drawer-nav .nav-link[href="${navPick}"]`);
+    const navigated = await page7.waitForFunction(
+      (h) => location.href.includes(h), { timeout: 4000 }, navPick).then(() => true).catch(() => false);
+    ok("drawer nav link clicks through (scrim not in the way)", navigated, `(${navPick})`);
+  } else ok("drawer nav link clicks through (scrim not in the way)", false, "(no link)");
+  await page7.close();
+
+  // desktop page for the remaining checks — fine-pointer emulation for the lens
+  const page8 = await browser.newPage();
+  await page8.setViewport({ width: 1360, height: 900 });
+  await page8.evaluateOnNewDocument(() => {
+    const orig = window.matchMedia.bind(window);
+    window.matchMedia = (q) => {
+      if (/pointer:\s*fine|hover:\s*hover/.test(q)) {
+        return { matches: true, media: q, onchange: null,
+          addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+          dispatchEvent() { return false; } };
+      }
+      return orig(q);
+    };
+  });
+  page8.on("pageerror", (e) => errors.push(String(e)));
+  page8.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+
+  // (b) devis cart: #cartWa must be the top element at its own centre (R4.2)
+  await page8.goto(`${BASE}/products.html`, { waitUntil: "networkidle0" });
+  await page8.waitForSelector("#grid .p-card [data-add-devis]");
+  await page8.click("#grid .p-card [data-add-devis]");
+  await page8.click("#cartBtn");
+  await page8.waitForSelector("#cartWa", { visible: true, timeout: 4000 });
+  // wait out the slide-in before hit-testing (same as the drawer above)
+  await page8.waitForFunction(() => {
+    const r = document.querySelector("#cartWa").getBoundingClientRect();
+    return r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight;
+  }, { timeout: 3000 });
+  const cartHit = await page8.evaluate(() => {
+    const r = document.querySelector("#cartWa").getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!el) return "null";
+    if (el.closest("#cartScrim")) return "scrim";
+    return el.closest("#cartWa") ? "wa" : `other:${el.id || el.className}`;
+  });
+  ok("cart WhatsApp button hit-test resolves the button, not its scrim", cartHit === "wa", `(${cartHit})`);
+
+  // (c) mega menu: stays open while the cursor travels across the gap (R4.3)
+  await page8.goto(`${BASE}/index.html`, { waitUntil: "networkidle0" });
+  const btnBox = await page8.$eval("#catBtn", (e) => { const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page8.mouse.click(btnBox.x, btnBox.y);
+  await new Promise((r) => setTimeout(r, 250));
+  const megaOpen0 = await page8.$eval("#mega", (e) => !e.hidden);
+  ok("clicking Catégories opens the mega menu", megaOpen0 === true);
+  const megaTopY = await page8.$eval("#mega", (e) => e.getBoundingClientRect().top);
+  let travelOk = true, travelAt = "";
+  for (let y = btnBox.y; y <= megaTopY + 30; y += 6) {
+    await page8.mouse.move(btnBox.x, y);
+    await new Promise((r) => setTimeout(r, 40));
+    const open = await page8.$eval("#mega", (e) => !e.hidden);
+    if (!open) { travelOk = false; travelAt = String(Math.round(y)); break; }
+  }
+  ok("mega menu survives the cursor travelling from Catégories to an item",
+    travelOk, travelOk ? "" : `(closed at y=${travelAt})`);
+  const bridgeOn = await page8.$eval(".site-header", (e) => e.classList.contains("mega-open"));
+  ok("header keeps the .mega-open bridge while travelling", bridgeOn === true);
+  await page8.mouse.move(btnBox.x, 860);            // truly leave the header
+  await new Promise((r) => setTimeout(r, 250));
+  const megaClosed = await page8.$eval("#mega", (e) => e.hidden);
+  ok("mega menu closes after the pointer really leaves", megaClosed === true);
+
+  // (d) zoom lens hides over ‹ › and the arrows still work (R4.5)
+  await page8.goto(`${BASE}/product.html?slug=soudal-mastics-colles`, { waitUntil: "networkidle0" });
+  await page8.waitForSelector("#pdNext", { timeout: 5000 });
+  const fine = await page8.evaluate(() => window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+  ok("fine-pointer emulation active for the lens test", fine === true);
+  const imgBox = await page8.$eval("#pdMainImg", (e) => { const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const nextBox = await page8.$eval("#pdNext", (e) => { const r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const lensState = () => page8.evaluate(() => ({
+    lens: !document.querySelector("#pdLens").hidden,
+    zoom: document.querySelector("#pdMain").classList.contains("is-zooming"),
+  }));
+  await page8.mouse.move(imgBox.x - 40, imgBox.y - 40);
+  await page8.mouse.move(imgBox.x, imgBox.y, { steps: 5 });
+  await new Promise((r) => setTimeout(r, 250));
+  const overImg = await lensState();
+  ok("lens appears over the image", overImg.lens === true && overImg.zoom === true, JSON.stringify(overImg));
+  await page8.mouse.move(nextBox.x, nextBox.y, { steps: 4 });
+  await new Promise((r) => setTimeout(r, 250));
+  const overBtn = await lensState();
+  ok("lens stops over the prev/next buttons", overBtn.lens === false && overBtn.zoom === false, JSON.stringify(overBtn));
+  const srcBefore = await page8.$eval("#pdMainImg", (e) => e.getAttribute("src"));
+  await page8.click("#pdNext");
+  await new Promise((r) => setTimeout(r, 350));
+  const srcAfter = await page8.$eval("#pdMainImg", (e) => e.getAttribute("src"));
+  ok("arrow still changes the image with the lens suppressed", srcBefore !== srcAfter);
+  await page8.mouse.move(imgBox.x, imgBox.y, { steps: 5 });
+  await new Promise((r) => setTimeout(r, 250));
+  const backImg = await lensState();
+  ok("lens returns when the pointer is back over the image", backImg.lens === true, JSON.stringify(backImg));
+
+  // (e) filters: categories and brands never share a card (R4.7)
+  await page8.goto(`${BASE}/products.html`, { waitUntil: "networkidle0" });
+  const cards = await page8.evaluate(() => {
+    const c = document.querySelector("#catFilters");
+    const b = document.querySelector("#brandFilters");
+    const cc = c && c.closest(".filter-card"), bc = b && b.closest(".filter-card");
+    return { cat: !!cc, brand: !!bc, separate: !!cc && !!bc && cc !== bc };
+  });
+  ok("categories and brands sit in separate filter cards",
+    cards.cat === true && cards.brand === true && cards.separate === true, JSON.stringify(cards));
+
+  // (f) « Caractéristiques techniques » block (R4.4)
+  await page8.goto(`${BASE}/product.html?slug=soudal-mastics-colles`, { waitUntil: "networkidle0" });
+  const specRows = await page8.$$eval(".pd-specs tr", (e) => e.length);
+  ok("product with specs shows the characteristics table", specRows >= 7, `(${specRows} rows)`);
+  await page8.goto(`${BASE}/product.html?slug=gaine-thermoretractable`, { waitUntil: "networkidle0" });
+  const noSpecs = await page8.$$eval(".pd-specs", (e) => e.length);
+  ok("product with neither specs nor variants hides the table", noSpecs === 0, `(${noSpecs})`);
+  await page8.close();
+
   ok("zero console/page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 
   await browser.close();

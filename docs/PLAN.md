@@ -6,6 +6,172 @@ Gates to run before commit: `AGENTS.md §6`.
 
 ---
 
+## Round 4 — user review batch (2026-12-28, 7 defects reported)
+
+Investigation first (read-only probes), then code. Root cause recorded per item.
+
+### R4.1 Menu drawer: scrim must never cover the panel
+- [x] **Cause**: `.drawer-scrim` is a positioned sibling placed *after* `.drawer-panel`
+      with `z-index:auto`, so it paints above the panel — hit-test at the panel centre
+      returns `drawerScrim` and every `.drawer-nav .nav-link` click fails
+      (`Node is covered by <div#drawerScrim>`).
+- [x] Fix: `.drawer-panel { position: relative; z-index: 1 }`,
+      `.drawer-scrim { z-index: 0 }` (scrim still receives clicks *outside* the panel).
+- **Accept**: `document.elementFromPoint` at panel centre → a panel descendant, never
+  `drawerScrim`; clicking a drawer nav link navigates; clicking the scrim outside the
+  panel still closes the drawer; e2e §8 passes.
+
+- **Verified 2026-12-29**: probe — panel centre resolves `nav-link` with the scrim
+      beneath it, a drawer nav link navigates, outside scrim click still closes; e2e §14a
+      green; mutation (scrim `z-index: 2`) → the assertion FAILs.
+
+### R4.2 Devis cart drawer: same defect
+- [x] **Cause**: identical pattern — `#cartScrim` covers `.cart-panel`
+      (`#cartWa`, `.cart-line`, qty buttons all report "covered by `#cartScrim`").
+- [x] Fix: `.cart-panel { position: relative; z-index: 1 }`, `.cart-scrim { z-index: 0 }`.
+- **Accept**: `elementFromPoint` on `#cartWa`, `.cart-line` and a qty button returns those
+  elements; e2e §11 (add 2 → badge → drawer → WhatsApp href) passes; scrim click closes.
+
+- **Verified 2026-12-29**: hit stack at `#cartWa` = `cartWa → cartFoot → cart-panel →
+      cartScrim`; qty buttons and lines reachable; e2e §11 + §14b green; mutation (scrim
+      `z-index: 2`) → the assertion FAILs.
+
+### R4.3 PC mega menu closes while the cursor travels to an item
+- [x] **Cause**: `mouseleave` is bound to `.nav-bar`, but `.mega` is positioned at
+      `top: calc(100% + 10px)` inside `.site-header` → a 6–19 px strip of bare header
+      between the nav bar and the panel; crossing it fires `mouseleave` → menu hides
+      mid-travel.
+- [x] Fix: bind the close to `.site-header` (button + gap + panel are all inside it);
+      keep Esc and outside-click closing.
+- **Accept**: scripted pointer walk `#catBtn` → +2/6/12/20/34/50/80 px keeps the mega
+  open at every step; leaving below the panel closes it; Esc closes; 0 console errors.
+
+- **Verified 2026-12-29**: pointer walk `#catBtn` → +120 px keeps the mega open at
+      every 6 px step (bridge `.mega-open` on), leaving below closes, Esc closes, 0 console
+      errors; e2e §14c green; mutation (bridge removed) → travel assertion FAILs.
+
+### R4.4 Product page: « Caractéristiques techniques »
+- [x] **Cause**: the source renders a `CARACTÉRISTIQUE / VALEUR` table per product in its
+      payload; `tools/sync_catalog.py` only captured the `attributes` chips (58/252), so
+      the site shows the description alone.
+- [x] Data: `parse_specs()` in `sync_catalog.py` + `--specs-only` merge mode →
+      `specs: [[label, value], …]` (validated against Chrome's render on 3 products:
+      7/7, 4/4, 8/8 rows). The same pass also captures the source's variant option
+      lists (`parse_variants()` → `variants: {group: [value, …]}` — Couleur, Largeur,
+      …), found while auditing the reference nuancier content: the colour data exists
+      as text options on the source, so it is published as text too (79/252 products).
+- [x] UI: `#pdSpecs` block right after the description — heading `p.specs`
+      (FR « Caractéristiques techniques » / AR « الخصائص التقنية ») + label/value table;
+      variant groups append as extra rows of the same table (first 8 values, then a
+      neutral `… (+N)` — no new i18n keys, group names are catalog data like brands);
+      block hidden when the product has neither specs nor variants; new i18n key
+      `p.specs`.
+- **Accept**: `--specs-only` adds `specs`/`variants` and changes no other catalog
+  field (key diff); product page shows the table for a product that has one, hides it
+  for a product that has neither, and shows variant rows for a product with only
+  variants; `check_i18n` + e2e pass.
+
+- **Verified 2026-12-29**: two `--specs-only` passes — key diff clean (252/252 products
+      changed only by `specs`/`variants`; 237 with characteristics, 79 with variant options,
+      15 with neither — re-fetching those 15 source pages confirms no table exists, not a
+      parser miss); UI soudal 7 rows / adaptateur 2 variant rows / oracal 8 rows + `… (+49)` /
+      gaine-thermoretractable none; AR RTL renders `الخصائص التقنية` with the table right-aligned
+      — OCR of the AR capture caught bidi scrambling the values (`-40 °C…` → `C à +90 °C° 40-`),
+      fixed with `<bdi>` isolation (char-x positions monotonic + OCR re-read clean);
+      `check_i18n` 194 keys; e2e §14f green.
+
+### R4.5 Zoom lens must stop over the ‹ › buttons
+- [x] **Cause**: `pdMain` `pointermove` shows the loupe for any target, including
+      `.pd-nav` — the lens covers the prev/next arrows and blocks image movement.
+- [x] Fix: when `e.target.closest(".pd-nav")` → hide lens, drop `is-zooming`, return;
+      lens returns when the pointer is back over the image.
+- **Accept**: scripted pointer over `#pdPrev`/`#pdNext` → `#pdLens` hidden and
+  `.pd-main` without `is-zooming`; clicking an arrow still changes the image; lens still
+  works over the image.
+
+- **Verified 2026-12-29**: fine-pointer probe — lens on over the image, off over
+      `#pdPrev`/`#pdNext`, arrow click still switches the image, lens returns over the image;
+      e2e §14d green; mutation (guard removed) → the assertion FAILs.
+
+### R4.6 PDF: parity with the reference catalogue + real links
+- [x] (a) **Technical content**: card meta line prints the product's characteristics
+      (`SKU · label: value · …`, from `specs`, falling back to `attributes`).
+- [x] (b) **Links**: every product card keeps its link to the website product page and
+      gains a direct WhatsApp link (`wa.me/212777668797`, prefilled name + reference).
+- [x] (c) **Reference audit**: diff the reference sommaire (44 pp, 48 families) against
+      what we print; record the result below. Reference-only content that can be
+      reproduced **without supplier identity or invented products** is added; supplier
+      artwork (nuancier swatch pages) is deliberately excluded — broker rule
+      (`AGENTS.md §1`), no supplier material published, no product we do not sell.
+- **Accept**: `pdftotext` probe green (markers ordered, 252/252 names on their page,
+  sommaire bars, leak scan, 0 emoji); link annotations verified on the built PDF
+  (≥252 site links + 252 `wa.me` links); `check_site.py` PASS; ≤12 MB.
+
+- **Verified 2026-12-29**: build 54 pages / 10.2 MB; probe green (markers ordered,
+      252/252 names on their page, sommaire bars, leak scan, 0 emoji); `qpdf --qdf` audit:
+      exactly 252 site + 252 `wa.me/212777668797` URI annotations, 0 others; `pdftotext`
+      shows the new `SKU · label: value` meta lines; `tools/ref_audit.py` **PASS** — all 50
+      sommaire families + 8 sections map to what we publish, each match tiered
+      (exact/tokens/keyword/description); nuancier swatch artwork excluded (broker rule);
+      `check_site` PDF scan PASS; mutation (wa link dropped) → annotation count 0,
+      restored build back to 252/252.
+
+### R4.7 Filters sidebar: categories and brands in separate cards
+- [x] **Cause**: `#filters` is one card holding `#catFilters`, `#brandFilters` and the
+      stock checkbox with identical `.filter-list` styling — brands read as one more
+      row of the category list.
+- [x] Fix: `.filters` becomes a sticky stack without chrome; each group gets its own
+      `.filter-card` (surface + border + radius) with a `.filter-title` — categories
+      card, **brands always in its own card**, stock card. Mobile accordion keeps
+      `#filtersToggle`, `#filtersBody`, `#catFilters` ids and the 14.5 rem scroll cap.
+- **Accept**: at 1440 px the sidebar shows distinct cards; `#brandFilters` and
+  `#catFilters` never share a `.filter-card`; e2e §7 + §13 pass; RTL screenshot checked.
+
+- **Verified 2026-12-29**: at 1440 px three distinct `.filter-card`s (Catégories 43,
+      Marque 9, En stock), sidebar itself chromeless; brand facet filters (`?brand=3m` →
+      1 produit) and category facet still work; e2e §7 + §13 + §14e green; mutation
+      (brands card removed) → the assertion FAILs; RTL screenshot checked.
+
+### R4.8 Documentation
+- [x] `docs/DESIGN.md`: filters card pattern, product specs block, PDF card links —
+      updated in the same commit as the code.
+
+- **Verified 2026-12-29**: `docs/DESIGN.md` §6 (specs block + `<bdi>`), §7 (filter
+      cards), §9 (card meta line, dual links, annotation audit, reference parity) updated —
+      same commit as the code.
+
+### R4.9 Regression tests for the seven reported defects
+- [x] **Cause**: all seven defects shipped while `tools/e2e/e2e.js` was green — the
+      suite never exercised scrim hit-testing, the cursor's travel path across the
+      mega-menu gap, the lens over `.pd-nav`, or the filters card structure.
+- [x] New e2e section 14 (locked selectors untouched, new ones only added):
+      (a) open drawer → hit-test at panel centre resolves inside `#drawer`, a nav
+      link inside the panel navigates; (b) open cart → hit-test at `#cartWa` resolves
+      the button itself; (c) hover Catégories → walk the pointer down in steps to a
+      mega item → `.mega` stays open at every step, closes on leave; (d) fine-pointer
+      emulation → lens on over the image, off over `#pdPrev`/`#pdNext`, arrow click
+      still switches the image; (e) `#catFilters` and `#brandFilters` in different
+      `.filter-card`; (f) product with specs shows `.pd-specs` rows, product with
+      neither specs nor variants shows none.
+- **Accept**: `node tools/e2e/e2e.js` passes with the new section (all assertions,
+  0 console errors); a deliberate revert of any Round-4 fix fails the corresponding
+  assertion.
+
+- **Verified 2026-12-29**: e2e §14 adds 15 assertions — suite now **62 passed,
+      0 failed**, 0 console errors; `tools/.build/mutation_test.sh` reverted each of the
+      seven fixes one at a time: **7/7 corresponding assertions FAIL under mutation, 0
+      missed** (PDF wa.me 252 → 0 under mutation, restored build 252/252), and every file
+      restored byte-for-byte before the final green run.
+
+**Gates (all run before commit, 2026-12-29)**: `check_site` **PASS** (12 pages +
+38 assets + catalogue.pdf) → `check_i18n` **PASS** (194 keys) → `e2e` **62/62**,
+0 console errors → `shots` 20/20 regenerated and inspected → catalogue build +
+probe **green** (54 pp, 10.2 MB, 252 site + 252 `wa.me` annotations) →
+AI detect on assembled prose (32.7 k chars, 11 pages): **human**, ai_confidence
+**0.045**, human_rate **0.814**.
+
+---
+
 ## Round 3 — review batch (2026-12-28, user review)
 
 ### R3.1 Header & menu responsiveness

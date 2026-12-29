@@ -347,6 +347,105 @@ def parse_sitemap() -> dict[str, list[str]]:
 
 # ---------------------------------------------------------------- products
 
+def parse_specs(page: str) -> list[list[str]]:
+    """Technical characteristics of a product page.
+
+    The page renders a CARACTÉRISTIQUE / VALEUR table from its RSC flight
+    payload, i.e. the table itself is not in the HTML — only its rows are, as
+    escaped JSON: [\\"$\\",\\"tr\\",\\"<id>\\",{…,\\"children\\":[[\\"$\\",\\"td\\",…
+    {\\"children\\":\\"<label>\\"}],[…,\\"children\\":\\"<value>\\"]]]}].
+    Strings in that payload are escaped one level deeper than the document, so
+    a closing quote is literally backslash+quote and \\uXXXX must be decoded.
+    Returns [[label, value], …] (empty when the page has no such table).
+    """
+    pfx = '\\"children\\":\\"'
+
+    def read_str(s: str, i: int) -> tuple[str, int]:
+        out: list[str] = []
+        i, n = i + 1, len(s)
+        while i < n:
+            c = s[i]
+            if c == "\\":
+                nxt = s[i + 1] if i + 1 < n else ""
+                if nxt == '"':                       # closes the payload string
+                    break
+                if nxt == "\\":
+                    if s[i + 2:i + 3] == '"':        # \" inside the value
+                        out.append('"'); i += 3; continue
+                    out.append("\\"); i += 2; continue
+                if nxt == "u" and i + 6 <= n:
+                    try:
+                        out.append(chr(int(s[i + 2:i + 6], 16)))
+                    except ValueError:
+                        out.append(s[i + 2:i + 6])
+                    i += 6; continue
+                out.append({"n": "\n", "t": "\t", "r": "\r", "/": "/"}.get(nxt, nxt))
+                i += 2; continue
+            if c == '"':
+                break
+            out.append(c); i += 1
+        return html.unescape("".join(out)).strip(), i
+
+    def child(page: str, start: int) -> tuple[str | None, int]:
+        p = page.find(pfx, start)
+        if p == -1:
+            return None, start
+        return read_str(page, p + len(pfx) - 1)
+
+    anchor = page.find(pfx + "Caractéristique" + '\\"')
+    if anchor == -1:
+        return []
+    tbody = page.find('\\"tbody\\"', anchor)
+    if tbody == -1:
+        return []
+    out: list[list[str]] = []
+    pos = tbody
+    while len(out) < 40:
+        tr = page.find('\\"tr\\"', pos)
+        if tr == -1:
+            break
+        label, e1 = child(page, tr)
+        if label is None:
+            break
+        value, e2 = child(page, e1)
+        if value is None:
+            break
+        nxt = page.find('\\"tr\\"', tr + 4)
+        if nxt != -1 and nxt < e2:          # ran past this row → table ended
+            break
+        if '\\"thead\\"' in page[tr:tr + 400]:
+            break
+        if label not in ("Caractéristique", "Caractéristiques"):
+            out.append([label, value])
+        pos = e2
+    return out
+
+
+def parse_variants(page: str) -> dict[str, list[str]]:
+    """Variant option lists of a product page (Couleur, Largeur, …).
+
+    Rendered as one <select aria-label="<group>"> per variant group; the first
+    option is the disabled placeholder. Returns {group: [value, …]}.
+    """
+    out: dict[str, list[str]] = {}
+    for m in re.finditer(r'<select aria-label="([^"]+)"[^>]*>(.*?)</select>',
+                         page, re.S):
+        group = strip_tags(m.group(1)).strip()
+        if not group:
+            continue
+        vals = []
+        for o in re.finditer(r'<option[^>]*value="([^"]*)"[^>]*>(.*?)</option>',
+                             m.group(2), re.S):
+            if not o.group(1):            # placeholder: "Sélectionner couleur…"
+                continue
+            v = strip_tags(o.group(2)).strip()
+            if v and v not in vals:
+                vals.append(v)
+        if vals:
+            out[group] = vals
+    return out
+
+
 def parse_product(path: str, page: str) -> dict | None:
     prod = next((n for n in ld_blocks(page) if n.get("@type") == "Product"), None)
     if not prod:
@@ -391,6 +490,8 @@ def parse_product(path: str, page: str) -> dict | None:
         "images": images[:8],
         "stock": stock,
         "attributes": attrs,
+        "specs": parse_specs(page),
+        "variants": parse_variants(page),
         "related": related[:8],
         "url": BASE + path,
     }
@@ -690,6 +791,10 @@ def main() -> int:
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--images-only", action="store_true",
                     help="retry/complete the local image mirror, then exit")
+    ap.add_argument("--specs-only", action="store_true",
+                    help="fetch product pages and merge their technical "
+                         "characteristics and variant options (colours, "
+                         "widths, …) into the existing catalog, then exit")
     a = ap.parse_args()
     q = a.quiet
     t0 = time.time()
@@ -697,6 +802,40 @@ def main() -> int:
     def log(msg: str) -> None:
         if not q:
             print(msg, flush=True)
+
+    if a.specs_only:
+        src = DATA / "catalog.json"
+        if not src.exists():
+            print("ERROR: run a full sync first", file=sys.stderr)
+            return 1
+        cat = json.loads(src.read_text(encoding="utf-8"))
+        log("specs only")
+
+        def src_url(slug: str) -> str:
+            return f"{BASE}/produits/{slug}"
+
+        pages = fetch_many([src_url(p["slug"]) for p in cat["products"]],
+                           "product specs", q)
+        filled = empty = missed = with_var = 0
+        for p in cat["products"]:
+            page = pages.get(src_url(p["slug"]), "")
+            if not page:
+                missed += 1
+                continue
+            p["specs"] = parse_specs(page)
+            p["variants"] = parse_variants(page)
+            if p["specs"]:
+                filled += 1
+            else:
+                empty += 1
+            if p["variants"]:
+                with_var += 1
+        src.write_text(json.dumps(cat, ensure_ascii=False, separators=(",", ":")),
+                       encoding="utf-8")
+        log(f"   {filled} products with characteristics, {empty} without, "
+            f"{with_var} with variant options, {missed} page(s) not fetched")
+        log(f"done in {time.time() - t0:.0f}s")
+        return 0
 
     if a.images_only:
         src = DATA / "catalog.json"

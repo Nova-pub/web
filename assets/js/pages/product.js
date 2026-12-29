@@ -76,6 +76,13 @@ export async function init() {
     const Z = 2.4, L = 156;
     pdMain.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
+      /* the loupe must never sit on the prev/next arrows: it covered them and
+         blocked image navigation — hide it while the pointer is on a control */
+      if (e.target && e.target.closest && e.target.closest(".pd-nav")) {
+        lens.hidden = true;
+        pdMain.classList.remove("is-zooming");
+        return;
+      }
       const r = pdMain.getBoundingClientRect();
       const x = Math.min(Math.max(e.clientX - r.left, 0), r.width);
       const y = Math.min(Math.max(e.clientY - r.top, 0), r.height);
@@ -121,11 +128,18 @@ export async function init() {
         <a class="btn btn-ghost" href="${waShare(p)}" target="_blank" rel="noopener">${icon("chat")} ${t("share.wa")}</a>
       </div>
     </div>
-    <h3 style="margin-top:1.6rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)">${t("p.description")}</h3>
+    <h3 class="pd-h">${t("p.description")}</h3>
     <p class="pd-desc">${esc(p.description)}</p>
-    ${(p.related || []).length ? `<h3 style="font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)">${t("p.attributes")}</h3>
-      <ul class="pd-attrs">${(p.attributes || []).map((a) => `<li>${esc(a)}</li>`).join("") ||
-        `<li>${esc(p.brand || p.category)}</li>`}</ul>` : ""}`;
+    ${(p.specs || []).length || Object.keys(p.variants || {}).length ? `<h3 class="pd-h">${t("p.specs")}</h3>
+      <table class="pd-specs"><tbody>${[
+        ...(p.specs || []).map(([k, v]) =>
+          `<tr><th scope="row"><bdi>${esc(k)}</bdi></th><td><bdi>${esc(v)}</bdi></td></tr>`),
+        ...Object.entries(p.variants || {}).map(([g, vals]) => {
+          const shown = vals.slice(0, 8), rest = vals.length - shown.length;
+          return `<tr><th scope="row"><bdi>${esc(g)}</bdi></th><td><bdi>${esc(shown.join(" · "))}` +
+            (rest > 0 ? ` … (+${rest})` : "") + `</bdi></td></tr>`;
+        }),
+      ].join("")}</tbody></table>` : ""}`;
 
   /* ---- related: same category first, then co-viewed ---- */
   const relSlugs = (p.related || []).filter((s) => catalog.bySlug.has(s) && s !== p.slug);

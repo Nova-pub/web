@@ -120,6 +120,7 @@ const STR = {
   "p.category": ["Catégorie", "القسم"],
   "p.attributes": ["Caractéristiques", "المواصفات"],
   "p.description": ["Description", "الوصف"],
+  "p.specs": ["Caractéristiques techniques", "الخصائص التقنية"],
   "p.askPrice": ["Prix sur devis", "الثمن عند الطلب"],
   "p.orderWa": ["Commander sur WhatsApp", "اطلب عبر واتساب"],
   "p.askInfo": ["Demander la fiche technique", "اطلب الورقة الفنية"],

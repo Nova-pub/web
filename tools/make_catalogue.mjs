@@ -46,6 +46,7 @@ const grab = (re, d) => (cfgSrc.match(re) || [])[1] || d;
 const SITE = grab(/SITE_URL: *"([^"]+)"/, "https://YOUR-USERNAME.github.io/YOUR-REPO").replace(/\/$/, "");
 const BRAND = grab(/BRAND:[\s\S]*?name:[\s]*"([^"]+)"/, "NOVAPUB");
 const WA = grab(/WHATSAPP_DISPLAY: *"([^"]+)"/, "");
+const WA_TEL = grab(/WHATSAPP: *"([^"]+)"/, "212777668797").replace(/\D/g, "");
 const TAGLINE = grab(/tagline:[\s]*\{[\s]*fr:[\s]*"([^"]+)"/, "Matériaux publicitaires au Maroc");
 const dateStr = new Date().toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" });
 
@@ -213,6 +214,10 @@ const EMOJI_OK = new Set(["→", "←", "✕", "✓", "●", "…", "—", "·",
 
 /* ------------------------------------------------------------ markup */
 const productUrl = (p) => `${SITE}/product.html?slug=${encodeURIComponent(p.slug)}`;
+/* direct WhatsApp line for a product — same glyph the site uses (no emoji) */
+const WA_GLYPH = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.13c-.25.7-1.44 1.33-1.99 1.41-.53.08-1.19.11-1.92-.12-.44-.14-1.01-.33-1.74-.64-3.08-1.33-5.09-4.44-5.24-4.64-.16-.2-1.27-1.69-1.27-3.22 0-1.53.8-2.28 1.09-2.59.29-.31.63-.38.84-.38h.6c.19 0 .46-.07.72.55.27.64.91 2.22.99 2.38.08.16.13.35.03.55-.11.21-.16.34-.31.52-.16.18-.33.4-.47.53-.16.16-.32.33-.14.63.18.31.81 1.34 1.74 2.17 1.19 1.07 2.2 1.4 2.51 1.56.31.16.49.13.67-.08.18-.21.77-.9.98-1.21.21-.31.42-.26.7-.15.29.11 1.81.86 2.12 1.01.31.16.52.23.6.36.07.13.07.76-.18 1.46z"/></svg>`;
+const waProductUrl = (p) => `https://wa.me/${WA_TEL}?text=${encodeURIComponent(
+  `Bonjour, je souhaite un devis pour : ${p.name}${p.sku ? ` (réf. ${p.sku})` : ""} — ${productUrl(p)}`)}`;
 const LOGO = (size) => `<svg viewBox="0 0 64 64" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="18" fill="#12141a" stroke="#ff9f1c" stroke-width="2.4"/><path d="M16 47V17h7l15.4 18V17h7.2v30h-7L23.2 29.2V47z" fill="#ff9f1c"/><circle cx="48" cy="18" r="4.4" fill="#f7f4ee"/></svg>`;
 const BRAND_N = `${esc(BRAND).slice(0, -1)}<i>${esc(BRAND).slice(-1)}</i>`;
 const mk = (n) => `<span class="mk">[[PG:${n}]]</span>`;
@@ -223,16 +228,26 @@ const foot = (n, cls = "") => `<div class="foot ${cls}">
 
 const card = (p) => {
   const img = (p.images || [])[0];
-  const meta = [p.sku, ...(p.attributes || []).slice(0, 2)].filter(Boolean).join(" · ");
+  /* one truncated meta line: reference + technical characteristics (R4.6a) —
+     truncation is CSS-driven, so the 56mm card and with it the deterministic
+     pagination never change */
+  const tech = (p.specs || []).slice(0, 2).map(([k, v]) => `${k} : ${v}`);
+  const meta = [p.sku, ...tech].filter(Boolean).join(" · ")
+    || (p.attributes || []).slice(0, 2).filter(Boolean).join(" · ");
+  const site = productUrl(p);
   return `
-  <a class="pc" href="${esc(productUrl(p))}">
-    <div class="pc-img">${img ? `<img src="${esc(cardSrc(img))}" alt="${esc(p.name)}">` : `<span class="ph">${esc((p.name || "?").slice(0, 2))}</span>`}</div>
-    <div class="pc-b">
-      <span class="pc-brand${p.brand ? "" : " ghost"}">${p.brand ? esc(p.brand) : ""}</span>
-      <span class="pc-name">${esc(p.name)}</span>
-      <span class="pc-sku">${esc(meta)}</span>
-    </div>
-  </a>`;
+  <div class="pc">
+    <a class="pc-link" href="${esc(site)}">
+      <div class="pc-img">${img ? `<img src="${esc(cardSrc(img))}" alt="${esc(p.name)}">` : `<span class="ph">${esc((p.name || "?").slice(0, 2))}</span>`}</div>
+      <div class="pc-b">
+        <span class="pc-brand${p.brand ? "" : " ghost"}">${p.brand ? esc(p.brand) : ""}</span>
+        <span class="pc-name">${esc(p.name)}</span>
+        <span class="pc-sku">${esc(meta)}</span>
+      </div>
+    </a>
+    <a class="pc-wa" href="${esc(waProductUrl(p))}" target="_blank" rel="noopener"
+       aria-label="WhatsApp — ${esc(p.name)}">${WA_GLYPH}</a>
+  </div>`;
 };
 
 /* ---- 1. cover ---- */
@@ -533,8 +548,18 @@ h2 { font-family: "Space Grotesk", sans-serif; font-size: 30px; letter-spacing: 
 .cl-btn { justify-self: start; background: #ff9f1c; color: #12141a; font-weight: 800;
           font-size: 11.5px; padding: 2.4mm 5.5mm; border-radius: 99mm; }
 .cl-site { font-size: 8.5px; color: #9d978a; }
-.pc { height: 56mm; display: flex; flex-direction: column; background: #fff;
-      border: .8pt solid #e6dfd3; border-radius: 2.5mm; overflow: hidden; }
+.pc { position: relative; height: 56mm; display: flex; flex-direction: column;
+      background: #fff; border: .8pt solid #e6dfd3; border-radius: 2.5mm; overflow: hidden; }
+/* the card holds two links: image+body → the product page on our site,
+   badge → WhatsApp with the reference pre-filled (R4.6b) */
+.pc-link { display: flex; flex-direction: column; flex: 1; min-height: 0;
+           color: inherit; text-decoration: none; }
+.pc-wa { position: absolute; top: 2mm; right: 2mm; z-index: 2;
+         width: 7mm; height: 7mm; border-radius: 50%;
+         display: grid; place-items: center;
+         background: #ff9f1c; color: #12141a;
+         border: .8pt solid rgba(18, 20, 26, .18); }
+.pc-wa svg { width: 3.7mm; height: 3.7mm; display: block; }
 .pc-img { height: 35mm; flex: none; background: #f7f4ee; position: relative; overflow: hidden; }
 .pc-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 2.5mm; }
 .ph { position: absolute; inset: 0; display: grid; place-items: center;
