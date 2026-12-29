@@ -103,10 +103,26 @@ def _variant_url(url: str, name: str) -> str:
 
 
 def _fetch_binary(url: str) -> bytes:
+    import shutil as _shutil
+    import subprocess as _sp
     # spaces are legal in the catalog but not in a request target
     url = urllib.parse.quote(url, safe=":/?&=%#@+;,~")
     last = ""
     for attempt in range(RETRIES):
+        if _shutil.which("curl"):
+            try:
+                res = _sp.run(
+                    ["curl", "-4", "-fsSL", "--max-time", "25", "-A", UA,
+                     "-e", BASE + "/", url],
+                    capture_output=True, timeout=30,
+                )
+                if res.returncode == 0 and res.stdout:
+                    return res.stdout
+                last = res.stderr.decode("utf-8", "replace").strip() or "curl error"
+            except Exception as exc:  # noqa: BLE001
+                last = str(exc)
+            time.sleep(0.5 * (attempt + 1))
+            continue
         try:
             req = urllib.request.Request(
                 url,
@@ -272,27 +288,101 @@ def breadcrumb_of(page: str) -> list[dict]:
 
 
 def media_images(page: str) -> list[str]:
-    """Ordered, de-duplicated product image URLs from media.forbest.ma.
+    """Ordered, de-duplicated gallery image URLs for the MAIN product ONLY.
 
-    Handles: quoted URLs (spaces ok), percent-encoded /_next/image
-    wrappers, and the site's _original / _md / _thumb variants
-    (variant preference: original > plain > md/thumb)."""
-    cands: list[str] = []
-    for m in re.finditer(r'"(https://media\.forbest\.ma[^"]+)"', page):
-        cands.append(m.group(1).rstrip("\\").rstrip("'"))
-    for m in re.finditer(r"url=(https%3A%2F%2Fmedia\.forbest\.ma[^&\"]+)", page):
-        cands.append(urllib.parse.unquote(m.group(1)).rstrip("\\"))
-    seen: dict[str, tuple[str, int]] = {}
-    for u in cands:
-        if not re.search(r"\.(?:webp|jpe?g|png)$", u, re.I):
-            continue
-        if "/category-icon/" in u:      # category decoration, never a product photo
-            continue
-        base = re.sub(r"_(?:original|md|thumb)(\.\w+)$", r"\1", u)   # file identity
-        rank = 2 if "_original." in u else (1 if not re.search(r"_(?:md|thumb)\.", u) else 0)
-        if base not in seen or rank > seen[base][1]:
-            seen[base] = (u, rank)
-    return [u for u, _ in seen.values()][:8]
+    Extracts the main product's RSC flight payload `\"images\":[...]` array
+    (whose entries carry both \"id\" and \"url\"), ignoring the related-product
+    `{\"url\":...}` arrays emitted later on the page for \"Produits similaires\".
+    Falls back to JSON-LD Product.image, then og:image — never a global regex
+    over the whole HTML document.
+    """
+    def _clean_url(u: str) -> str:
+        return str(u or "").strip().rstrip("\\").rstrip("'")
+
+    def _dedupe(cands: list[str]) -> list[str]:
+        seen: dict[str, tuple[str, int]] = {}
+        for u in cands:
+            u = _clean_url(u)
+            if not u or not re.search(r"\.(?:webp|jpe?g|png)(?:\?|$)", u, re.I):
+                continue
+            if "/category-icon/" in u:
+                continue
+            # strip query string only for identity check
+            u_no_q = u.split("?")[0]
+            base = re.sub(r"_(?:original|md|thumb)(\.\w+)$", r"\1", u_no_q)
+            rank = 2 if "_original." in u_no_q else (1 if not re.search(r"_(?:md|thumb)\.", u_no_q) else 0)
+            if base not in seen or rank > seen[base][1]:
+                seen[base] = (u_no_q, rank)
+        return [u for u, _ in seen.values()]
+
+    # 1. Exact main-product RSC gallery array: {\"images\":[{\"id\":...,\"url\":...}, ...]}
+    for m in re.finditer(r'\\"images\\":\[', page):
+        i = m.end() - 1
+        depth = 0
+        j = i
+        n = len(page)
+        in_str = False
+        esc_ch = False
+        while j < n:
+            c = page[j]
+            if esc_ch:
+                esc_ch = False
+                j += 1
+                continue
+            # Note: quotes inside RSC payload are escaped as \"
+            if c == "\\" and j + 1 < n and page[j + 1] == '"':
+                in_str = not in_str
+                j += 2
+                continue
+            if c == "\\" and in_str:
+                esc_ch = True
+                j += 1
+                continue
+            if not in_str:
+                if c == "[":
+                    depth += 1
+                elif c == "]":
+                    depth -= 1
+                    if depth == 0:
+                        raw = page[i:j + 1].replace('\\"', '"').replace("\\\\", "\\")
+                        try:
+                            arr = json.loads(raw)
+                        except Exception:
+                            arr = None
+                        if isinstance(arr, list) and arr and isinstance(arr[0], dict) and "id" in arr[0] and arr[0].get("url"):
+                            urls = _dedupe([it.get("url", "") for it in arr if isinstance(it, dict) and it.get("url")])
+                            if urls:
+                                return urls[:20]
+                        break
+            j += 1
+
+    # 2. Fallback: JSON-LD Product.image (main product only)
+    for node in ld_blocks(page):
+        if node.get("@type") == "Product" and node.get("image"):
+            im = node["image"]
+            urls = _dedupe(im if isinstance(im, list) else [im])
+            if urls:
+                return urls[:20]
+
+    # 3. Fallback: og:image (single primary photo)
+    ogs = [html.unescape(m.group(1)) for m in re.finditer(
+        r'<meta[^>]*property="og:image"[^>]*content="([^"]+)"', page, re.I)]
+    if ogs:
+        return _dedupe(ogs)[:20]
+    return []
+
+
+def parse_stock(page: str) -> bool:
+    """Accurate stock status from the main product's RSC/JSON-LD payload."""
+    m = re.search(r'\\"(?:stockStatus|availability)\\":\\"([A-Z_]+)\\"', page)
+    if m:
+        return m.group(1) == "IN_STOCK"
+    for node in ld_blocks(page):
+        if node.get("@type") == "Product":
+            offers = node.get("offers")
+            if isinstance(offers, dict) and offers.get("availability"):
+                return "InStock" in str(offers["availability"])
+    return "En stock" in page or "en stock" in page
 
 
 def visible_text(page: str) -> str:
@@ -455,7 +545,7 @@ def parse_product(path: str, page: str) -> dict | None:
     cat_slugs = [c["slug"] for c in crumb[1:-1]]
     images = media_images(page)
     text = visible_text(page)
-    stock = "En stock" in page or "en stock" in page
+    stock = parse_stock(page)
     h1 = re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)
     name = strip_tags(str(prod.get("name", ""))) or (strip_tags(h1.group(1)) if h1 else "")
     desc = strip_tags(str(prod.get("description", ""))) or meta_desc(page)
@@ -487,7 +577,7 @@ def parse_product(path: str, page: str) -> dict | None:
         "path": cat_names,                     # breadcrumb labels (for filters)
         "pathSlugs": cat_slugs,
         "description": desc,
-        "images": images[:8],
+        "images": images[:20],
         "stock": stock,
         "attributes": attrs,
         "specs": parse_specs(page),
@@ -795,6 +885,11 @@ def main() -> int:
                     help="fetch product pages and merge their technical "
                          "characteristics and variant options (colours, "
                          "widths, …) into the existing catalog, then exit")
+    ap.add_argument("--clean-media", action="store_true",
+                    help="re-fetch product pages and replace images with ONLY "
+                         "each product's own gallery (no related-product leaks), "
+                         "update stock status, scrub raw SKUs, and prune broken "
+                         "related slugs")
     a = ap.parse_args()
     q = a.quiet
     t0 = time.time()
@@ -802,6 +897,80 @@ def main() -> int:
     def log(msg: str) -> None:
         if not q:
             print(msg, flush=True)
+
+    if a.clean_media:
+        import shutil as _shutil
+        import subprocess as _sp
+        src = DATA / "catalog.json"
+        if not src.exists():
+            print("ERROR: run a full sync first", file=sys.stderr)
+            return 1
+        cat = json.loads(src.read_text(encoding="utf-8"))
+        log("clean-media: fetching exact main-product galleries + stock")
+
+        def _fast_fetch(url: str) -> str:
+            if _shutil.which("curl"):
+                try:
+                    res = _sp.run(
+                        ["curl", "-4", "-sSL", "--max-time", "20", "-A", UA, url],
+                        capture_output=True, timeout=25,
+                    )
+                    if res.returncode == 0 and res.stdout:
+                        return res.stdout.decode("utf-8", "replace")
+                except Exception:
+                    pass
+            return fetch(url)
+
+        urls = [f"{BASE}/produits/{p['slug']}" for p in cat["products"]]
+        pages: dict[str, str] = {}
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            futs = {pool.submit(_fast_fetch, u): u for u in urls}
+            done = 0
+            for fut in as_completed(futs):
+                u = futs[fut]
+                body = fut.result()
+                if body:
+                    pages[u] = body
+                done += 1
+                if not q and done % 50 == 0:
+                    log(f"   fetched {done}/{len(urls)}")
+
+        changed_imgs = missed = fixed_sku = fixed_stock = pruned_rel = 0
+        valid_slugs = {p["slug"] for p in cat["products"]}
+        for p in cat["products"]:
+            old_sku = p.get("sku", "")
+            if old_sku:
+                new_sku = re.sub(r"(?:-COPY(?:-\d+)?)+$", "",
+                                 re.sub(r"^FB(\d{2}-)", r"NP-\1", old_sku, flags=re.I),
+                                 flags=re.I).strip()
+                if new_sku != old_sku:
+                    p["sku"] = new_sku
+                    fixed_sku += 1
+            if p.get("related"):
+                clean_rel = [r for r in p["related"] if r in valid_slugs and r != p["slug"]]
+                pruned_rel += len(p["related"]) - len(clean_rel)
+                p["related"] = clean_rel
+            page = pages.get(f"{BASE}/produits/{p['slug']}", "")
+            if not page:
+                missed += 1
+                continue
+            exact_imgs = media_images(page)
+            if exact_imgs:
+                if len(exact_imgs) != len(p.get("images", [])):
+                    changed_imgs += 1
+                p["images"] = exact_imgs
+            new_stock = parse_stock(page)
+            if new_stock != p.get("stock"):
+                p["stock"] = new_stock
+                fixed_stock += 1
+
+        mirror_images(cat["products"], log)
+        src.write_text(json.dumps(cat, ensure_ascii=False, separators=(",", ":")),
+                       encoding="utf-8")
+        log(f"   updated galleries={changed_imgs}, stock={fixed_stock}, "
+            f"skus={fixed_sku}, pruned_related={pruned_rel}, missed={missed}")
+        log(f"done in {time.time() - t0:.0f}s")
+        return 0
 
     if a.specs_only:
         src = DATA / "catalog.json"
@@ -993,9 +1162,14 @@ def main() -> int:
             return node if key in URL_KEYS else scrub(node)
         return node
 
-    # product/category/brand links point at OUR pages, never the source
+    # product/category/brand links point at OUR pages, never the source;
+    # rewrite supplier SKU prefix (FB26-) and strip raw -COPY suffixes
     for p in products:
         p["url"] = f"product.html?slug={p['slug']}"
+        if p.get("sku"):
+            p["sku"] = re.sub(r"(?:-COPY(?:-\d+)?)+$", "",
+                              re.sub(r"^FB(\d{2}-)", r"NP-\1", p["sku"], flags=re.I),
+                              flags=re.I).strip()
     for c in categories:
         if "url" in c:
             c["url"] = f"category.html?slug={c['slug']}"

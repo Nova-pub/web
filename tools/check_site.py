@@ -25,6 +25,7 @@ SOCIAL = re.compile(r"https?://(?:www\.)?(?:facebook\.com/(?!sharer)|instagram\.
 WA_THIRD = re.compile(r"wa\.me/(?!212777668797)\d{8,}|api\.whatsapp\.com/(?:phone=(?!212777668797)\d|\?text=)", re.I)
 MY_OWN_WA = re.compile(r"212777668797|212[\s.-]?777[\s.-]?668[\s.-]?797")
 CITY = re.compile(r"\bSalé\b|\bTanger\b|(?<![\u0621-\u064A])سلا(?![\u0621-\u064A])|(?<![\u0621-\u064A])طنجة(?![\u0621-\u064A])", re.I)
+SUPPLIER_SKU = re.compile(r"\bFB26-\d+|\bNP-26-\d+-COPY\b", re.I)
 # pictographic emoji are banned everywhere client-visible (typographic
 # glyphs like → ← ✕ ✓ ● are fine and fall outside these ranges)
 EMOJI = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u26FF\u2700-\u27BF]")
@@ -84,7 +85,8 @@ def check_leaks(path: Path, text: str) -> None:
             fail(f"{path}: supplier name")
     for rx, label in ((PHONE, "phone number"), (SOCIAL, "social URL"),
                       (WA_THIRD, "third-party WhatsApp number"),
-                      (CITY, "supplier city")):
+                      (CITY, "supplier city"),
+                      (SUPPLIER_SKU, "supplier SKU / COPY suffix")):
         if rx.search(text) and path.name not in {"sync_catalog.py", "seo_head.py"}:
             fail(f"{path.relative_to(ROOT)}: {label} → {rx.search(text).group(0)[:60]!r}")
     if path.suffix in {".html", ".pdf"} and EMAIL.search(text):
@@ -108,10 +110,11 @@ def main() -> int:
             continue
         check_leaks(p, p.read_text(encoding="utf-8", errors="replace"))
 
-    # catalogue: image URLs must be local (mirror step of the sync)
+    # catalogue: image URLs must be local AND catalog.json must pass broker-leak checks
     cat = ROOT / "assets" / "data" / "catalog.json"
     if cat.exists():
         raw = cat.read_text(encoding="utf-8")
+        check_leaks(cat, raw)
         remote = re.findall(r'"images":\["https?://[^"]+', raw)
         if remote:
             print(f"  warn: {len(remote)} product image(s) still remote "
