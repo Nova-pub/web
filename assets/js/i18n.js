@@ -13,7 +13,7 @@ const STR = {
   "nav.contact": ["Contact", "اتصل بنا"],
   "nav.faq": ["FAQ", "الأسئلة الشائعة"],
   "nav.catalogues": ["Catalogues", "الكتالوجات"],
-  "nav.trends": ["Tendances", "روابط"],
+  "nav.trends": ["Tendances", "مقالات ونصائح"],
   "nav.quote": ["Demande de devis", "طلب ثمن"],
   "nav.sales": ["Soldes", "التخفيضات"],
   "nav.finder": ["Trouver un produit", "اعثر على المنتج"],
@@ -72,7 +72,7 @@ const STR = {
   "sec.newsTitle": ["Ne ratez aucune offre ou nouveauté", "لا تفوّت أي عرض أو جديد"],
   "sec.newsSub": ["Abonnez-vous et recevez nos offres exclusives directement sur WhatsApp.", "اشترك واستقبل عروضنا الحصرية مباشرة عبر واتساب."],
   "sec.newsCta": ["S'abonner sur WhatsApp", "اشترك عبر واتساب"],
-  "sec.trendsTitle": ["Tendances & conseils", "روابط ونصائح"],
+  "sec.trendsTitle": ["Tendances & conseils", "مقالات ونصائح"],
   "sec.trendsSub": ["Nos derniers articles métier", "أحدث مقالاتنا المهنية"],
   "sec.readMore": ["Lire l'article", "اقرأ المقال"],
 
@@ -87,8 +87,8 @@ const STR = {
   "cat.inStockOnly": ["En stock uniquement", "المتوفر فقط"],
   "cat.sort": ["Trier", "الترتيب"],
   "cat.sortFeatured": ["Recommandés", "المقترحة"],
-  "cat.sortName": ["Nom A→Z", "الاسم أ→ي"],
-  "cat.sortNameDesc": ["Nom Z→A", "الاسم ي→أ"],
+  "cat.sortName": ["Nom A→Z", "الاسم أ←ي"],
+  "cat.sortNameDesc": ["Nom Z→A", "الاسم ي←أ"],
   "cat.clear": ["Effacer les filtres", "مسح التصفية"],
   "cat.empty": ["Aucun produit ne correspond. Essayez d'autres mots-clés ou changez de filtres.", "لا يوجد منتج مطابق. جرّب كلمات أخرى أو غيّر التصفية."],
   "cat.recommended": ["Recommandés pour vous", "مقترحات لك"],
@@ -97,7 +97,6 @@ const STR = {
   "cat.clearRecent": ["Effacer l'historique", "مسح السجل"],
   "cat.noRecent": ["Naviguez dans le catalogue et vos produits vus apparaîtront ici.", "تصفّح الكتالوج وستظهر منتجاتك المشاهدة هنا."],
   "cat.perPage": ["Voir plus de produits", "عرض المزيد من المنتجات"],
-  "cat.filters": ["Filtres", "التصفية"],
   "cat.showFilters": ["Afficher les filtres", "اعرض التصفية"],
   "cat.hideFilters": ["Masquer les filtres", "أخفِ التصفية"],
   "cat.filtersActive": ["actifs", "مفعّل"],
@@ -122,6 +121,30 @@ const STR = {
   "p.description": ["Description", "الوصف"],
   "p.specs": ["Caractéristiques techniques", "الخصائص التقنية"],
   "p.askPrice": ["Prix sur devis", "الثمن عند الطلب"],
+  "p.priceSub": ["Tarif pro confirmé selon quantité et finition sous 48 h.", "تأكيد الثمن المهني حسب الكمية والتشطيب خلال 48 ساعة."],
+  "p.colors": ["Nuancier & couleurs", "لوحة الألوان"],
+  "p.colorsHint": ["Teintes indicatives à l'écran — échantillon sur demande.", "الألوان تقريبية على الشاشة — عيّنة متوفرة عند الطلب."],
+  "p.colorsCount": ["couleurs", "لون"],
+  "p.colorSearch": ["Filtrer par nom ou code…", "ابحث بالاسم أو الرمز…"],
+  "p.selectedColor": ["Couleur sélectionnée", "اللون المختار"],
+  "p.chooseColor": ["Choisir la couleur", "اختر اللون"],
+  "p.chooseOptions": ["Choisir les options", "اختر المواصفات"],
+  "p.colorRequired": ["Veuillez choisir une couleur avant d'ajouter au devis ou de commander.", "يرجى اختيار لون قبل الإضافة إلى عرض الثمن أو الطلب."],
+  "p.colorRequiredShort": ["Couleur obligatoire", "اختيار اللون إجباري"],
+  "p.optionsRequired": ["Veuillez sélectionner toutes les options requises avant de commander.", "يرجى اختيار جميع المواصفات المطلوبة قبل الطلب."],
+  "p.configureTitle": ["Configurez votre produit", "اختر مواصفات المنتج"],
+  "p.configReady": ["Prêt à commander", "جاهز للطلب"],
+  "p.configOneRemaining": ["option requise", "خيار مطلوب"],
+  "p.configRemaining": ["options requises", "خيارات مطلوبة"],
+  "p.configMissing": ["À sélectionner", "يرجى اختيار"],
+  "p.configSummary": ["Votre sélection", "اختيارك"],
+  "p.fixedOption": ["Standard", "قياسي"],
+  "p.required": ["Obligatoire", "إجباري"],
+  "p.qty": ["Quantité", "الكمية"],
+  "p.qtyDec": ["Diminuer la quantité", "إنقاص الكمية"],
+  "p.qtyInc": ["Augmenter la quantité", "زيادة الكمية"],
+  "p.noColorMatch": ["Aucune teinte ne correspond.", "لا يوجد لون مطابق."],
+  "p.colorsBadge": ["coul.", "لون"],
   "p.orderWa": ["Commander sur WhatsApp", "اطلب عبر واتساب"],
   "p.askInfo": ["Demander la fiche technique", "اطلب الورقة الفنية"],
   "p.quote": ["Demander un devis pour ce produit", "اطلب عرض ثمن لهذا المنتج"],
@@ -236,6 +259,9 @@ const STR = {
   "catl.count": ["références", "مرجع"],
   "catl.print": ["Version imprimable", "نسخة للطباعة"],
   "catl.empty": ["Le catalogue est en cours de génération.", "جارٍ إنشاء الكتالوج."],
+  "catl.nuanciers": ["Nuanciers couleurs & finitions", "لوحات الألوان والتشطيبات"],
+  "catl.nuanciersSub": ["Consultez nos nuanciers interactifs en ligne et retrouvez les planches couleurs complètes dans le PDF.", "تصفّح لوحات الألوان التفاعلية مباشرة أو داخل ملف PDF."],
+  "catl.seeSwatches": ["Voir le nuancier", "عرض الألوان"],
 
   /* ---------------- share ---------------- */
   "share.btn": ["Partager", "مشاركة"],
@@ -246,8 +272,8 @@ const STR = {
   "share.native": ["Autres applications", "تطبيقات أخرى"],
 
   /* ---------------- trends ---------------- */
-  "tr.kicker": ["Tendances", "روابط"],
-  "tr.title": ["Tendances & conseils métier", "روابط ونصائح مهنية"],
+  "tr.kicker": ["Tendances", "مقالات"],
+  "tr.title": ["Tendances & conseils métier", "مقالات ونصائح مهنية"],
   "tr.empty": ["Bientôt de nouveaux articles.", "مقالات جديدة قريباً."],
 
   /* ---------------- footer ---------------- */
@@ -276,6 +302,8 @@ const STR = {
   "u.new": ["Nouveau", "جديد"],
   "u.sale": ["Promo", "تخفيض"],
   "u.openMenu": ["Ouvrir le menu", "افتح القائمة"],
+  "u.langSwitch": ["Passer en arabe", "التبديل إلى الفرنسية"],
+  "u.langCode": ["AR", "FR"],
   "u.results": ["résultats", "نتيجة"],
   "u.clear": ["Effacer", "مسح"],
   "u.yes": ["Oui", "نعم"],
@@ -294,14 +322,31 @@ export const CATEGORY_AR = {
   "accessoires-divers": "إكسسوارات ومتنوعات",
 };
 
+const LANG_KEY = "np_lang";
+
 /* Section heading suffixes handled per-locale */
 export const LOCALE = { current: "fr", dir: "ltr" };
 
+function readSavedLocale() {
+  try {
+    const v = localStorage.getItem(LANG_KEY);
+    return v === "ar" || v === "fr" ? v : "";
+  } catch { return ""; }
+}
+
 function pickLocale() {
+  const saved = readSavedLocale();
+  if (saved) return saved;
   const pref = CONFIG.DEFAULT_LOCALE;
   if (pref !== "auto") return pref;
   const nav = (navigator.languages && navigator.languages[0]) || navigator.language || "fr";
   return String(nav).toLowerCase().startsWith("ar") ? "ar" : "fr";
+}
+
+export function setLocale(lang) {
+  const next = lang === "ar" ? "ar" : "fr";
+  try { localStorage.setItem(LANG_KEY, next); } catch { /* private mode */ }
+  location.reload();
 }
 
 export function initI18n() {
