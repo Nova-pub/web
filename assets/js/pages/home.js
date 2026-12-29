@@ -23,13 +23,31 @@ export async function init() {
   const [catalog, content] = await Promise.all([getCatalog(), getContent()]);
   const home = content.home || {};
 
-  /* ---- hero mosaic: 6 real product images ---- */
+  /* ---- hero mosaic: 6 curated studio-grade product visuals ---- */
   const mosaic = document.getElementById("heroMosaic");
   if (mosaic) {
-    const picks = catalog.products.filter((p) => p.images.length).slice(0, 6);
+    const HERO_SLUGS = [
+      "oracal-651-vinyle-de-decoupe",
+      "alucobond-pliable",
+      "plexiglass-colore-pmma",
+      "flex-thermocollant-metallique",
+      "neon-led-flexible",
+      "plexiglas-effet-miroir-extrude",
+    ];
+    const picks = HERO_SLUGS
+      .map((s) => catalog.bySlug.get(s))
+      .filter((p) => p && p.images.length);
+    if (picks.length < 6) {
+      for (const p of catalog.products) {
+        if (picks.length >= 6) break;
+        if (p.images.length && !picks.includes(p)) picks.push(p);
+      }
+    }
     mosaic.innerHTML = picks.map((p) =>
-      `<img src="${imgUrl(p.images[0], "md")}" alt="" loading="eager" decoding="async"
-            onerror="this.style.display='none'">`).join("");
+      `<a class="hm-tile" href="product.html?slug=${encodeURIComponent(p.slug)}" title="${esc(p.name)}">
+        <img src="${imgUrl(p.images[0], "md")}" alt="${esc(p.name)}" loading="eager" decoding="async"
+             onerror="this.parentElement.style.display='none'">
+      </a>`).join("");
   }
 
   /* ---- stats strip (hero) ---- */
@@ -65,7 +83,7 @@ export async function init() {
         <span class="cat-card-ico">${catIco}</span>
         <h3>${esc(catName(c))}</h3>
         <p>${esc(cardText(c.name))}</p>
-        <span class="cat-count">${c.count} ${t("cat.results")} →</span>
+        <span class="cat-count">${c.count} ${t("cat.results")} <span class="dir-arrow" aria-hidden="true">→</span></span>
       </a>`;
     }).join("");
   }
@@ -132,7 +150,7 @@ export async function init() {
         <span class="date">${esc(a.date || "")}</span>
         <h3>${esc(a.title)}</h3>
         <p>${esc((a.excerpt || "").slice(0, 150))}…</p>
-        <span class="head-link">${t("sec.readMore")} →</span>
+        <span class="head-link">${t("sec.readMore")} <span class="dir-arrow" aria-hidden="true">→</span></span>
       </a>`).join("");
   }
 
