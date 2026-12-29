@@ -25,10 +25,18 @@ supplier or route clients around us:
   Synced JSON stores `{{BRAND}}` tokens resolved at load by `api.js`.
 - Palette "Ink & Amber": cream `#f7f4ee`, ink `#12141a`, amber `#ff9f1c`
   (+ accents in `main.css` tokens). Full spec: `docs/DESIGN.md`.
-- Logo: inline SVG monogram (`.logo-mark`, `LOGO_SVG` in `ui.js`,
-  `favicon.svg`). If the brand changes: update `config.js`, `favicon.svg`,
-  `tools/seo_head.py`, `tools/make_catalogue.mjs` constants, then re-run
-  `python3 tools/seo_head.py`.
+- Logo: custom folded-ribbon geometric `N` + print crop mark (`.logo-mark`,
+  `LOGO_SVG` in `ui.js`, `favicon.svg`, `tools/make_catalogue.mjs`).
+  Wordmark renders `NOVA` + amber `PUB`. If the brand changes: update
+  `config.js`, `favicon.svg`, `tools/seo_head.py`, `tools/make_catalogue.mjs`
+  constants, then re-run `python3 tools/seo_head.py`.
+- SKU & bidi hygiene: supplier SKU prefixes (`FB26-`) and raw `-COPY` suffixes
+  are never client-visible (`cleanSku()` in `assets/js/swatches.js` +
+  `tools/sync_catalog.py`). Wrap phone numbers, SKUs, and technical values in
+  `<bdi dir="ltr">` so Arabic RTL never reverses them.
+- Color charts (nuanciers): `assets/js/swatches.js` is the single source of
+  truth for both interactive web swatches and original vector PDF nuancier
+  pages — never copy supplier swatch artwork.
 
 ## 3. Emoji policy (professional tone)
 
@@ -62,7 +70,8 @@ New features may **add** selectors; never repurpose these names.
   `assets/img/p/` (catalog points at local files only).
 - i18n: every user-visible string is a key in `assets/js/i18n.js` with
   `[fr, ar]` values. No hardcoded copy in page modules. RTL is automatic
-  (`html[dir=rtl]`), **no language switcher**.
+  (`html[dir=rtl]`), with a compact FR/AR toggle (`#langToggle`) persisted in
+  `localStorage["np_lang"]` for visitors who want to override auto-detection.
 - Conversion: every CTA funnels to WhatsApp (`whatsapp.js` builds messages).
   The devis cart (`cart.js`) is localStorage-only; no backend, no payments.
 - SEO: per-page head (canonical/OG/Twitter), JSON-LD, `sitemap.xml`
@@ -91,5 +100,7 @@ After prose edits: run the AI-detect check on assembled copy
 - Design changes must follow `docs/DESIGN.md`; if the system needs a new
   pattern, update the doc in the same commit.
 - One concern per commit; never mix a feature with an unrelated refactor.
+- Curated visuals: never use random alphabetical or raw catalog picks for the
+  hero mosaic or PDF cover mosaic — curate photogenic material shots only.
 - Test at three viewports before declaring done: 1440px, 390px, and Arabic RTL.
 - Verify on disk (curl, screenshots, file sizes) — never claim without output.

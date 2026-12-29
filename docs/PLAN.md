@@ -6,6 +6,200 @@ Gates to run before commit: `AGENTS.md §6`.
 
 ---
 
+## Round 9 — exact product gallery images, stock accuracy, SKU scrubbing (2026-12-29)
+
+### R9.1 Fix cross-product image contamination in `tools/sync_catalog.py`
+- [x] **Cause**: `media_images(page)` regex-scraped every `media.forbest.ma` URL
+      from the entire product HTML document — including the *Produits similaires*
+      section! **153/252 products** (61%) carried leaked images from other
+      products (e.g. `cable-electrique-rouge-noir-50-cuivre` showed 8 images
+      instead of its real 3; `soudal-mastics-colles` showed 6+ instead of 1).
+- [x] Fix:
+      - Rewrite `media_images(page)` to parse **only** the main product's RSC
+        `\"images\":[...]` array (items with `"id"` and `"url"`), falling back
+        to JSON-LD `Product.image` → `og:image`, never global HTML scraping.
+      - Parse exact `stock` from the main product's RSC `stockStatus`
+        (`IN_STOCK` vs other), avoiding false positives from related products.
+      - Add `--clean-media` mode (using fast `curl -4` fallback) to re-fetch all
+        252 product pages and replace contaminated `images`, `stock`, raw
+        `FB26-` / `-COPY` SKUs, and broken `related` slugs.
+- **Accept**: `cable-electrique-rouge-noir-50-cuivre` has exactly 3 authentic
+  images (`01-primary`, `02-detail`, `03-application`); `soudal-mastics-colles`
+  has 1; `oracal-651-vinyle-de-decoupe` has 7; cross-product image leaks drop
+  from 153 to genuine upstream-only overlaps; 0 missing files on disk.
+
+### R9.2 Scrub raw supplier SKUs from `catalog.json` + enforce in `check_site.py`
+- [x] **Cause**: `catalog.json` still contained **242** `FB26-` SKUs and **67**
+      `-COPY` suffixes because `check_site.py` didn't scan `catalog.json` for
+      leaks (only JS masked them with `cleanSku()`).
+- [x] Fix: include `assets/data/catalog.json` in `check_site.py` leak scan and
+      verify 0 `FB26-` / `-COPY` / supplier leaks remain in the JSON itself.
+- **Accept**: `check_site.py` fails if `catalog.json` ever contains `FB26-` or
+  `-COPY`, and passes cleanly after scrubbing.
+
+### R9.3 Rebuild & deeply audit `catalogue.pdf`
+- [x] Clear stale `tools/.build/pdfimg/` cache so every card renders the
+      cleaned primary image; run `node tools/make_catalogue.mjs`; verify page
+      count, probe, `qpdf` internal Sommaire links + external URIs, and render
+      spot-check pages.
+- **Accept**: PDF builds ≤12 MB, passes probe + `check_site.py`, internal
+  Sommaire links intact, zero leaked/wrong images on audited pages.
+
+- **Verified 2026-12-29**: `sync_catalog.py --clean-media` fetched 252/252 (0
+  missed), mirrored 840/840 images locally (36 new), updated **176** galleries,
+  fixed 1 stock (`vinyle-decoupe-holographique` → `Sur devis`), scrubbed **247**
+  SKUs (**0** remaining `FB26-`/`-COPY`), pruned **13** broken `related` slugs;
+  shared images dropped **149 → 17** (all 17 genuine sibling overlaps), **0**
+  shared first images; `catalogue.pdf` rebuilt **11.0 Mo / 62 pp** (probe OK,
+  `qpdf`: **186** internal `/Dest` → **55/55** targets, **252** site + **260**
+  own `wa.me`, **0** third-party); `check_site.py` **PASS** (now scans
+  `catalog.json`) · `check_i18n.mjs` **PASS** (217 keys) · `e2e.js` **80/80, 0
+  console errors** (updated §14d to 7-image `oracal-651`). Visually inspected
+  `cable50-desktop.png`, `soudal-desktop.png`, `pdf_p1-01.png`, `pdf_p7-07.png`.
+
+---
+
+## Round 8 — full product option configurator before command buttons (2026-12-29)
+
+### R8.1 Unified interactive configurator for ALL product variant groups
+- [x] **Cause**: 79/252 products carry real variant groups (Couleur, Largeur,
+      Longueur, Diamètre, Dimensions, Épaisseur, Finition, Dos, Puissance,
+      Tension, Modèle, Section, Taille, Marque, Circuit de contrôle…), including
+      16 products with multiple groups (`ORACAL 651`, `ORAJET`, `Alucobond`,
+      `Plexiglas PMMA`, `Cache-vis`, `Adaptateur 12V`, `Plaque ABS`…). Only
+      `Couleur` was interactive, and it sat **after** `.pd-ctas`. Command
+      buttons stayed clickable even with missing options.
+- [x] Fix:
+      - `swatches.js`: add `normalizeVariantLabel`, `getVariantGroups`,
+        `getRequiredGroups`, `hasRequiredOptions` (logical group ordering,
+        Color first, deduplication, auto-selected `fixed` single-value groups).
+      - `cart.js`: store `{ slug, qty, color, colorBg, options }` keyed by
+        `slug + color + sorted options` (migrates legacy & Round-6 entries).
+      - `product.js`: place **`#pdConfig` BEFORE `.pd-ctas`**; render Color
+        swatch picker first + pill selectors for every other option group +
+        fixed badges for single-value groups + quantity stepper + live progress
+        & missing-options indicator. **Disable** `#pdOrderWa`, `#pdQuoteLink`,
+        and `#pdAddDevis` until ALL required option groups are selected.
+        Remove duplicated variant rows from `.pd-specs`. Wrap `~RAL` swatch
+        hints in `<bdi dir="ltr">` for Arabic RTL order.
+      - `ui.js`: cards for any product with `hasRequiredOptions(p)` display
+        « Choisir la couleur » / « Choisir les options » and redirect to
+        `#pdConfig`; add subtle option summary on non-color configurable cards;
+        render color + option chips in cart drawer.
+      - `whatsapp.js` + `quote.js`: include every selected option and quantity
+        in WhatsApp messages and quote form prefill/display.
+      - `main.css`: fix `.footer-col` links to stack vertically.
+      - `e2e.js`: spy on `wa.me` anchor in §6 (eliminates external redirect
+        flakiness); full §15 tests for ORACAL, ORAJET, adaptateur-12v, VECTOR.
+- **Accept**: `#pdConfig` sits visually and in DOM order before `.pd-ctas`;
+  command buttons are truly disabled until every required option group is
+  picked (including partial selection like ORACAL color-only without Largeur);
+  single-value groups auto-select and travel with orders; all options persist
+  into cart drawer, WhatsApp message, and `quote.html`; `check_site`,
+  `check_i18n`, `e2e`, and visual QA at 1440px, 390px, and Arabic RTL pass.
+
+- **Verified 2026-12-29**: `check_site.py` **PASS** (12 pages + 39 assets +
+  `catalogue.pdf`) · `check_i18n.mjs` **PASS** (217 keys FR + AR) ·
+  `tools/e2e/e2e.js` **80/80 passed, 0 failed, 0 console/page errors** ·
+  screenshots inspected at 1440px FR (`ORACAL` locked/ready/cart, `ORAJET`,
+  `Adaptateur 12v`, cards), 390px mobile, and Arabic RTL (`ORACAL`, `ORAJET`).
+
+---
+
+## Round 7 — PDF Sommaire links + always-visible desktop filters (2026-12-29)
+
+### R7.1 Clickable internal links from Sommaire (and divider mini-TOCs) in PDF
+- [x] Give every sheet in `tools/make_catalogue.mjs` an anchor `id="pg-${n}"`.
+- [x] Turn every Sommaire colored section bar (`.tbar`), group row (`.trow`),
+      nuancier row (`.trow.nu`), and divider mini-TOC row into `<a href="#pg-…">`
+      so clicking any entry jumps directly to that section/group/nuancier page
+      in the PDF viewer.
+- **Accept**: rebuilt `catalogue.pdf` passes probe + `check_site.py`; `qpdf`
+  audit confirms internal `/Dest` / `/GoTo` link annotations for every Sommaire
+  bar and sub-entry (count matches expected links).
+
+### R7.2 Products page: keep Catégories and Marque visible together on desktop
+- [x] **Cause**: `#catFilters` had `max-height: 14.5rem; overflow-y: auto` only
+      inside `@media (max-width: 720px)`. On desktop, all 43+ categories stacked
+      to full height, pushing the **Marque** and **En stock** cards off-screen.
+- [x] Fix: apply `max-height: 13.5rem; overflow-y: auto` to `#catFilters` (and
+      `max-height: 12.5rem; overflow-y: auto` to `#brandFilters`) at all
+      viewports so Catégories scrolls internally and Marque + En stock remain
+      immediately visible underneath.
+- **Accept**: at 1440×950 (and 1360×900), `#catFilters` scrolls internally and
+  the Marque card sits directly beneath it (`br.top - f.top < 420px`); e2e
+  passes; FR + AR screenshots inspected.
+
+- **Verified 2026-12-29**: `catalogue.pdf` 11.2 Mo / 62 pages · probe OK
+  (markers, 252 product names, leak scan clean) · `qpdf` audit: **186**
+  internal `/Dest` links resolving cleanly to **55/55** named destinations (0
+  missing), **252** site URIs, **260** `wa.me` URIs · `check_site.py` **PASS** ·
+  `check_i18n.mjs` **PASS** (212 keys) · `e2e.js` **77/77, 0 console errors** ·
+  `sommaire_p3-03.png`, `products-desktop.png`, `products-ar.png` inspected.
+
+---
+
+## Round 6 — mandatory color selection + product-page quantity (2026-12-29)
+
+Also verifies and finishes the uncommitted nuancier / curated mosaic / SKU-hygiene batch.
+
+### R6.1 Require color selection across all brands/products with color variants
+- [x] **Cause**: `data-add-devis` on product cards and on `product.js` added
+      multi-color products (including ORACAL 651 and VECTOR Tape-651 cutting
+      vinyls, plus Alucobond, Plexiglas, Lexan, Flex, LED, etc.) straight to
+      the devis cart with no color recorded.
+- [x] Fix:
+      - `cart.js`: store line items as `{ slug, qty, color, colorBg }` keyed by
+        `slug::color` (backwards-compatible migration for legacy `{ slug: qty }`),
+        allowing the same product in multiple colors.
+      - `ui.js`: cards for products with `getColorSwatches(p)` render the devis
+        action as « Choisir la couleur » and redirect to
+        `product.html?slug=…&pickColor=1#pdSwatches` instead of adding without
+        a color. Cart drawer displays each line's color swatch + label. Fixed
+        malformed `palette` SVG path (`c.5.8 0 2-2 2z`).
+      - `product.js`: when a product has color variants, **Ajouter au devis**,
+        **Commander sur WhatsApp**, and **Demander un devis** all require a
+        selected color — otherwise highlight `#pdSwatches` (`.is-required`),
+        scroll to it, and toast `p.colorRequired`. Coming with `?pickColor=1`
+        auto-scrolls and highlights the swatch picker. Toast wraps color+qty in
+        Unicode LTR isolates (`\u2066…\u2069`) for Arabic RTL order.
+      - `whatsapp.js`: `msgProduct` and `msgCart` include the selected color.
+- **Accept**: clicking devis on ORACAL/VECTOR/other multi-color cards redirects
+  to `#pdSwatches` with cart unchanged; on the product page, devis/WA/quote are
+  blocked until a color is chosen; two different colors of the same vinyl become
+  two distinct lines in cart, WhatsApp message, and `quote.html`.
+
+### R6.2 Quantity selector on the product page
+- [x] **Cause**: the product page had no quantity input; adding to devis always
+      added qty 1 and WhatsApp/quote links carried no quantity.
+- [x] Fix: add `.pd-qty-row` (`−` / numeric input `1–999` / `+`) in
+      `product.js` inside `.pd-ctas`, wired to:
+      - **Ajouter au devis** (`addToCart(slug, qty, { color, colorBg })`)
+      - **Commander sur WhatsApp** (`msgProduct` prints `Quantité : N` / `الكمية: N`)
+      - **Demander un devis** (`quote.html?product=…&color=…&qty=…` prefill).
+- **Accept**: setting qty 3 on a product page adds qty 3 to cart, prints `× 3`
+  in drawer/quote/`msgCart`, includes `Quantité : 3` in `msgProduct`, and
+  prefills `#f_qty` on `quote.html`.
+
+### R6.3 Verify uncommitted nuancier / SKU-hygiene / hero-mosaic work + gates
+- [x] Run all mandatory gates (`check_site.py`, `check_i18n.mjs`, `e2e.js` incl.
+      new §15 tests, `shots.mjs` inspected at 1440px, 390px, and Arabic RTL).
+- [x] Update `docs/DESIGN.md` with mandatory-color and quantity patterns.
+- [x] Visual QA extra fixes in `assets/css/main.css`:
+      - Raised specificity on `.form-card.pdf-card` and `.form-card.wa-card`
+        so `.form-card` no longer overrides dark ink cards to white; styled
+        `.pdf-card .btn-primary` in amber and `.wa-card .btn-ghost` in white.
+      - Added global `[hidden] { display: none !important; }` so `#prevBtn` and
+        `#sendBtn` stay hidden on step 1 of `quote.html`.
+
+- **Verified 2026-12-29**: `check_site.py` **PASS** (12 pages + 39 assets +
+  `catalogue.pdf`) · `check_i18n.mjs` **PASS** (212 keys FR + AR) ·
+  `tools/e2e/e2e.js` **76/76 passed, 0 failed, 0 console/page errors** ·
+  `tools/shots.mjs` 20/20 + Round-6 state captures visually inspected at
+  1440px, 390px, and Arabic RTL.
+
+---
+
 ## Round 5 — user review batch (2026-12-29)
 
 ### R5.1 Product page: two share buttons for one action

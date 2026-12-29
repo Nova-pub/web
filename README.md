@@ -86,25 +86,22 @@ node tools/check_i18n.mjs          # FR/AR key lint (must PASS)
 
 ## 5. How clients reach you (conversion design)
 
-- **Every product card**: one-tap `💬 WhatsApp` (name, brand, ref, deep link) **and a share button** (WhatsApp / Facebook / copy link / native share sheet).
+- **Every product card**: one-tap `WhatsApp` (name, brand, ref, deep link), `＋ Ajouter au devis` (local devis cart), **mini color swatches** for multi-color materials, and a share button (WhatsApp / Facebook / copy link / native share sheet).
+- **Interactive color charts (nuanciers)** on product pages (ORACAL® 651, VECTOR® Tape-651, Alucobond®, Plexiglas®, Néon LED…) — searchable swatch grids that attach the chosen color directly to WhatsApp order & sample requests.
 - **Floating WhatsApp button** on all pages, contextual greeting per page.
 - **Contact page = WhatsApp only** — one number, one channel, no addresses.
-- **Quote form** (2 steps, validated) → structured message → WhatsApp.
+- **Quote form** (2 steps, validated) → structured message → WhatsApp (preloaded from devis cart when items are added).
 - **Finder** (4-question wizard) → ranked selection → one WhatsApp message.
-- No cart, no payment, no server: pure lead generation.
+- LocalStorage-only devis cart; no backend, no payment, no server: pure lead generation.
 
 ## 6. PDF catalogue (`catalogue.pdf`)
 
 Built by `tools/make_catalogue.mjs` on every sync:
 
-- cover (brand, counts, WhatsApp, website) → **"Les essentiels des enseignes"**
-  (the curated top-sellers) → **one section per category**, ordered by
-  professional importance → back page with the WhatsApp CTA;
-- **every product image and name is a clickable link** to
-  `…/product.html?slug=…` on your site;
-- a running footer repeats brand + site + WhatsApp on every page;
-- `catalogues.html` offers *Download* and *Open* buttons, the essentials grid
-  and the full category index.
+- cover (brand, curated mosaic, counts, WhatsApp) → intro page → **Sommaire** (colored bars, dot leaders, real page numbers) → **8 category sections** with dividers, product grids (dual links: website + WhatsApp), and **dedicated original vector Nuancier pages** (ORACAL® 651, VECTOR® Tape-651, Alucobond®, Plexiglas®/Lexan™, LED) → back page with WhatsApp CTA;
+- **every product image and name is a clickable link** to `…/product.html?slug=…` on your site, plus a WhatsApp badge prefilled with clean reference;
+- a running footer repeats brand + site + WhatsApp + `page X / Y` on every page;
+- `catalogues.html` offers *Download* and *Open* buttons, interactive **nuancier preview cards**, the essentials grid, and the full category index.
 
 ## 7. SEO (what is built in)
 
@@ -172,10 +169,8 @@ tools/e2e/e2e.js      browser test suite (puppeteer-core)
 
 ## 11. Notes
 
-- Product images come from the supplier's media CDN (immutable caching); a dead
-  URL walks the `_original → _md → _thumb` variant chain and finally a
-  placeholder — never a broken icon. Product *data* is presented as your own
-  catalogue.
+- Product images are **mirrored locally** into `assets/img/p/` by `tools/sync_catalog.py` so the published site never hotlinks or exposes the upstream supplier. A missing variant walks the `_original → _md → _thumb` chain and finally a placeholder.
+- Interactive color charts and clean SKU normalization live in `assets/js/swatches.js`, shared by both the website and `tools/make_catalogue.mjs`.
 - Re-skin: edit the tokens at the top of `assets/css/main.css`
   (`--ink`, `--amber`, `--bg`, radii, fonts) — the whole site follows.
 - Swap the brand: change `BRAND.name` in `config.js` (header, footer, titles,
