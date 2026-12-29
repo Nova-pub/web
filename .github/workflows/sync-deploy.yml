@@ -57,6 +57,10 @@ jobs:
         working-directory: tools/e2e
         run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
 
+      # make_catalogue verifies the PDF with pdfinfo/pdftotext (poppler)
+      - name: Install PDF verification tools (poppler)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+
       - name: Build brand assets (catalogue.pdf + og-cover.png)
         run: node tools/make_catalogue.mjs
 
@@ -66,6 +70,8 @@ jobs:
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
