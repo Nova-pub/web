@@ -6,6 +6,37 @@ Gates to run before commit: `AGENTS.md §6`.
 
 ---
 
+## Round 5 — user review batch (2026-12-29)
+
+### R5.1 Product page: two share buttons for one action
+- [x] **Cause**: the product share row renders `shareChip` (« Partager », whose
+      popover already lists « Partager sur WhatsApp » as its **first** option,
+      then Facebook / copy / native) **and** a separate standalone
+      « Partager sur WhatsApp » anchor built by `waShare()` — two visible
+      controls, one action.
+- [x] Fix: remove the standalone anchor (line 128) and the now-unused
+      `waShare()` helper from `assets/js/pages/product.js`. Keep the single
+      `shareChip`; WhatsApp remains the first entry of its menu. The `share.wa`
+      i18n key stays (still used by `ui.js` menu). The order CTA
+      « Commander sur WhatsApp » (`data-wa='product'`, locked selector) is a
+      different action and stays.
+- **Accept**: the product page shows exactly one share control (« Partager »)
+  and no visible « Partager sur WhatsApp » button; opening its menu still
+  offers WhatsApp first; grid-card share overlays unchanged;
+  `check_site` + `check_i18n` + e2e green; no orphaned i18n keys or dead code.
+
+- **Verified 2026-12-29**: DOM probe — `.pd-share-row` holds exactly
+  « Ajouter au devis » + « Partager » (`share-chip` ×1), 0 standalone
+  « Partager sur WhatsApp » elements; menu opens with WhatsApp **first**
+  (`wa.me/212777668797`, then Facebook, copy); order CTA
+  « Commander sur WhatsApp » intact; 24 grid-card share overlays unchanged;
+  `waShare()` gone, `share.wa` still used by the menu (no orphan key);
+  OCR of the rendered `.pd-ctas` shows the four expected controls and no
+  duplicate; `check_site` PASS · `check_i18n` 194 keys · e2e **62/62**,
+  0 console errors · shots 20/20.
+
+---
+
 ## Round 4 — user review batch (2026-12-28, 7 defects reported)
 
 Investigation first (read-only probes), then code. Root cause recorded per item.

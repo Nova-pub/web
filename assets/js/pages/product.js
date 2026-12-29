@@ -125,7 +125,6 @@ export async function init() {
       <div class="row pd-share-row">
         <button class="btn btn-ghost btn-lg" data-add-devis="${esc(p.slug)}">${icon("plus")}<span class="devis-label">${t("p.addDevis")}</span></button>
         ${shareChip(p, "is-lg")}
-        <a class="btn btn-ghost" href="${waShare(p)}" target="_blank" rel="noopener">${icon("chat")} ${t("share.wa")}</a>
       </div>
     </div>
     <h3 class="pd-h">${t("p.description")}</h3>
@@ -207,12 +206,6 @@ export async function init() {
 
   bindWa($("pdInfo"));
   bindShare($("pdInfo"));
-}
-
-/** Pre-filled WhatsApp share link for this product. */
-function waShare(p) {
-  const msg = `${p.name} — ${CONFIG.BRAND.name}\n${productUrl(p.slug)}`;
-  return `https://wa.me/?text=${encodeURIComponent(msg)}`;
 }
 
 function esc(s) {
