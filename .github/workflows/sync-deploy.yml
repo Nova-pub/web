@@ -43,6 +43,9 @@ jobs:
       - name: Broker-leak + SEO lint (deploy fails on any leak)
         run: python tools/check_site.py
 
+      - name: Verify FR/AR i18n keys
+        run: node tools/check_i18n.mjs
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

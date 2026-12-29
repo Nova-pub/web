@@ -111,21 +111,27 @@ const ok = (name, cond, extra = "") => {
   await page.click("#nextBtn");
   const nowStep2 = await page.$eval("#step2", (e) => e.hidden);
   ok("advances to step 2", nowStep2 === false);
-  // intercept outgoing WhatsApp link (wa.me redirects to api.whatsapp.com)
+  // intercept outgoing WhatsApp link directly (avoids flakiness from external wa.me redirects)
+  await page.evaluate(() => {
+    window.__waQuoteHref = "";
+    const orig = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.href && /wa\.me/.test(this.href)) {
+        window.__waQuoteHref = this.href;
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+  });
   await page.click("#sendBtn");
-  let popup = null;
-  for (let i = 0; i < 40 && !popup; i++) {
-    await new Promise((r) => setTimeout(r, 150));
-    popup = browser.targets().find((t) => /wa\.me|api\.whatsapp\.com/.test(t.url())) || null;
-  }
-  ok("opens wa.me with message", !!popup, popup ? popup.url().slice(0, 60) : "");
-  if (popup) {
-    const url = decodeURIComponent(popup.url().replace(/\+/g, " "));
+  await new Promise((r) => setTimeout(r, 200));
+  const rawWa = await page.evaluate(() => window.__waQuoteHref);
+  ok("opens wa.me with message", !!rawWa, rawWa ? rawWa.slice(0, 60) : "");
+  if (rawWa) {
+    const url = decodeURIComponent(rawWa.replace(/\+/g, " "));
     ok("message contains name", url.includes("Test Client"));
     ok("message contains phone", url.includes("0612345678"));
     ok("message is addressed to configured number", url.includes("212777668797"));
-    const pg = await popup.page();
-    if (pg) await pg.close().catch(() => {});
   }
 
   /* ---------- 7. Arabic RTL (force locale) ---------- */
@@ -195,8 +201,10 @@ const ok = (name, cond, extra = "") => {
   await page4.goto(`${BASE}/products.html`, { waitUntil: "networkidle0" });
   await page4.evaluate(() => localStorage.removeItem("np_cart"));
   await page4.reload({ waitUntil: "networkidle0" });
-  await page4.waitForSelector("#grid .p-card [data-add-devis]");
-  const cartSlugs = await page4.$$eval("#grid .p-card", (els) => els.slice(0, 2).map((e) => e.dataset.slug));
+  await page4.waitForSelector("#grid .p-card [data-add-devis]:not([data-needs-options])");
+  const cartSlugs = await page4.$$eval("#grid .p-card", (els) =>
+    els.filter((e) => e.querySelector("[data-add-devis]:not([data-needs-options])"))
+      .slice(0, 2).map((e) => e.dataset.slug));
   await page4.click(`.p-card[data-slug="${cartSlugs[0]}"] [data-add-devis]`);
   await page4.click(`.p-card[data-slug="${cartSlugs[1]}"] [data-add-devis]`);
   const badge = await page4.$eval("#cartBadge", (e) => e.textContent);
@@ -324,8 +332,8 @@ const ok = (name, cond, extra = "") => {
 
   // (b) devis cart: #cartWa must be the top element at its own centre (R4.2)
   await page8.goto(`${BASE}/products.html`, { waitUntil: "networkidle0" });
-  await page8.waitForSelector("#grid .p-card [data-add-devis]");
-  await page8.click("#grid .p-card [data-add-devis]");
+  await page8.waitForSelector("#grid .p-card [data-add-devis]:not([data-needs-options])");
+  await page8.click("#grid .p-card [data-add-devis]:not([data-needs-options])");
   await page8.click("#cartBtn");
   await page8.waitForSelector("#cartWa", { visible: true, timeout: 4000 });
   // wait out the slide-in before hit-testing (same as the drawer above)
@@ -368,7 +376,8 @@ const ok = (name, cond, extra = "") => {
   ok("mega menu closes after the pointer really leaves", megaClosed === true);
 
   // (d) zoom lens hides over ‹ › and the arrows still work (R4.5)
-  await page8.goto(`${BASE}/product.html?slug=soudal-mastics-colles`, { waitUntil: "networkidle0" });
+  // use oracal-651 (7 genuine images) — soudal only has 1 real photo after clean-media
+  await page8.goto(`${BASE}/product.html?slug=oracal-651-vinyle-de-decoupe`, { waitUntil: "networkidle0" });
   await page8.waitForSelector("#pdNext", { timeout: 5000 });
   const fine = await page8.evaluate(() => window.matchMedia("(hover: hover) and (pointer: fine)").matches);
   ok("fine-pointer emulation active for the lens test", fine === true);
@@ -399,16 +408,28 @@ const ok = (name, cond, extra = "") => {
   const backImg = await lensState();
   ok("lens returns when the pointer is back over the image", backImg.lens === true, JSON.stringify(backImg));
 
-  // (e) filters: categories and brands never share a card (R4.7)
+  // (e) filters: categories and brands never share a card (R4.7), and on desktop
+  // #catFilters scrolls internally so #brandFilters sits immediately below it (R7.2)
   await page8.goto(`${BASE}/products.html`, { waitUntil: "networkidle0" });
   const cards = await page8.evaluate(() => {
+    const f = document.querySelector("#filters");
     const c = document.querySelector("#catFilters");
     const b = document.querySelector("#brandFilters");
     const cc = c && c.closest(".filter-card"), bc = b && b.closest(".filter-card");
-    return { cat: !!cc, brand: !!bc, separate: !!cc && !!bc && cc !== bc };
+    const fr = f ? f.getBoundingClientRect() : null;
+    const br = bc ? bc.getBoundingClientRect() : null;
+    return {
+      cat: !!cc,
+      brand: !!bc,
+      separate: !!cc && !!bc && cc !== bc,
+      catScrolls: !!c && c.scrollHeight > c.clientHeight,
+      brandOffsetPx: fr && br ? Math.round(br.top - fr.top) : -1,
+    };
   });
   ok("categories and brands sit in separate filter cards",
     cards.cat === true && cards.brand === true && cards.separate === true, JSON.stringify(cards));
+  ok("desktop category list scrolls so brands sit right below it",
+    cards.catScrolls === true && cards.brandOffsetPx > 0 && cards.brandOffsetPx < 420, JSON.stringify(cards));
 
   // (f) « Caractéristiques techniques » block (R4.4)
   await page8.goto(`${BASE}/product.html?slug=soudal-mastics-colles`, { waitUntil: "networkidle0" });
@@ -418,6 +439,225 @@ const ok = (name, cond, extra = "") => {
   const noSpecs = await page8.$$eval(".pd-specs", (e) => e.length);
   ok("product with neither specs nor variants hides the table", noSpecs === 0, `(${noSpecs})`);
   await page8.close();
+
+  /* ---------- 15. Round-8: full product option configurator + disabled CTAs ---------- */
+  console.log("15. option configurator + disabled CTAs");
+  const page9 = await browser.newPage();
+  await page9.setViewport({ width: 1360, height: 900 });
+  page9.on("pageerror", (e) => errors.push(String(e)));
+  page9.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+
+  // (a) card for ORACAL 651 redirects to #pdConfig instead of adding incomplete
+  await page9.goto(`${BASE}/products.html?q=oracal+651`, { waitUntil: "networkidle0" });
+  await page9.evaluate(() => localStorage.removeItem("np_cart"));
+  await page9.reload({ waitUntil: "networkidle0" });
+  await page9.waitForSelector('.p-card[data-slug="oracal-651-vinyle-de-decoupe"] [data-needs-options="1"]', { timeout: 5000 });
+  await page9.click('.p-card[data-slug="oracal-651-vinyle-de-decoupe"] [data-add-devis]');
+  await page9.waitForFunction(() => location.href.includes("product.html?slug=oracal-651-vinyle-de-decoupe"), { timeout: 5000 });
+  ok("ORACAL card redirects to product configurator",
+    page9.url().includes("pickOptions=1") && page9.url().includes("#pdConfig"), page9.url());
+  const emptyAfterCard = await page9.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("np_cart") || "{}")).length);
+  ok("ORACAL card does not add without options", emptyAfterCard === 0, `(${emptyAfterCard})`);
+
+  // (b) configurator appears BEFORE command buttons, and ALL command buttons start DISABLED
+  await page9.waitForSelector("#pdConfig");
+  const orderCheck = await page9.evaluate(() => {
+    const cfg = document.querySelector("#pdConfig");
+    const ctas = document.querySelector("#pdCtas");
+    const cr = cfg.getBoundingClientRect(), tr = ctas.getBoundingClientRect();
+    return {
+      beforeDom: !!(cfg.compareDocumentPosition(ctas) & Node.DOCUMENT_POSITION_FOLLOWING),
+      beforeVisual: cr.top < tr.top,
+      waDisabled: document.querySelector("#pdOrderWa").disabled,
+      devisDisabled: document.querySelector("#pdAddDevis").disabled,
+      quoteDisabled: document.querySelector("#pdQuoteLink").classList.contains("is-disabled"),
+    };
+  });
+  ok("configurator renders BEFORE command buttons", orderCheck.beforeDom && orderCheck.beforeVisual, JSON.stringify(orderCheck));
+  ok("all command buttons start disabled until options are selected",
+    orderCheck.waDisabled && orderCheck.devisDisabled && orderCheck.quoteDisabled, JSON.stringify(orderCheck));
+
+  // (c) picking ONLY color leaves buttons disabled (Largeur still missing!)
+  await page9.click('.swatch-card[data-sw-idx="1"]');
+  const afterColorOnly = await page9.evaluate(() => ({
+    waDisabled: document.querySelector("#pdOrderWa").disabled,
+    devisDisabled: document.querySelector("#pdAddDevis").disabled,
+    quoteDisabled: document.querySelector("#pdQuoteLink").classList.contains("is-disabled"),
+    status: document.querySelector("#pdConfigStatus").textContent,
+  }));
+  ok("picking color alone keeps buttons disabled until Largeur is chosen",
+    afterColorOnly.waDisabled && afterColorOnly.devisDisabled && afterColorOnly.quoteDisabled && /Largeur/i.test(afterColorOnly.status),
+    JSON.stringify(afterColorOnly));
+
+  // (d) picking Largeur enables ALL command buttons!
+  await page9.click('.opt-pill[data-opt-idx="0"]');
+  const afterAllOpts = await page9.evaluate(() => ({
+    waDisabled: document.querySelector("#pdOrderWa").disabled,
+    devisDisabled: document.querySelector("#pdAddDevis").disabled,
+    quoteDisabled: document.querySelector("#pdQuoteLink").classList.contains("is-disabled"),
+  }));
+  ok("selecting all required options enables all command buttons",
+    !afterAllOpts.waDisabled && !afterAllOpts.devisDisabled && !afterAllOpts.quoteDisabled,
+    JSON.stringify(afterAllOpts));
+
+  // (e) qty 3 + add; change color + Largeur + qty 2 + add → 2 distinct cart lines
+  await page9.click("#pdQtyInc");
+  await page9.click("#pdQtyInc");
+  const orderCtx = await page9.$eval("#pdOrderWa", (e) => JSON.parse(e.dataset.ctx || "{}"));
+  ok("order button ctx includes color, Largeur and qty=3",
+    !!orderCtx._selectedColor && !!orderCtx._selectedOptions?.Largeur && orderCtx._qty === 3,
+    JSON.stringify({ c: orderCtx._selectedColor, o: orderCtx._selectedOptions, q: orderCtx._qty }));
+  await page9.click("#pdAddDevis");
+
+  await page9.click("#pdQtyDec");
+  await page9.click('.swatch-card[data-sw-idx="2"]');
+  await page9.click('.opt-pill[data-opt-idx="1"]');
+  await page9.click("#pdAddDevis");
+  const badge2 = await page9.$eval("#cartBadge", (e) => e.textContent);
+  ok("two configured variants create 2 distinct cart lines", badge2 === "2", `(${badge2})`);
+
+  await page9.click("#cartBtn");
+  await page9.waitForSelector("#cartDrawer .cart-line-color", { visible: true, timeout: 4000 });
+  const drawerInfo = await page9.evaluate(() => ({
+    colors: document.querySelectorAll("#cartDrawer .cart-line-color").length,
+    opts: document.querySelectorAll("#cartDrawer .cart-opt-chip").length,
+    wa: decodeURIComponent(document.querySelector("#cartWa").getAttribute("href") || ""),
+  }));
+  ok("cart drawer renders both color badges and Largeur chips",
+    drawerInfo.colors === 2 && drawerInfo.opts === 2, JSON.stringify({ c: drawerInfo.colors, o: drawerInfo.opts }));
+  ok("cart WhatsApp message includes Largeur and quantities × 3 and × 2",
+    drawerInfo.wa.includes("Largeur") && drawerInfo.wa.includes("× 3") && drawerInfo.wa.includes("× 2"),
+    drawerInfo.wa.slice(0, 140));
+
+  // (f) quote page shows both color badges and option chips
+  await page9.goto(`${BASE}/quote.html`, { waitUntil: "networkidle0" });
+  const quoteInfo = await page9.evaluate(() => ({
+    colors: document.querySelectorAll("#cartSel .sel-line-color").length,
+    opts: document.querySelectorAll("#cartSel .sel-opt-chip").length,
+  }));
+  ok("quote page lists selected colors and option chips",
+    quoteInfo.colors === 2 && quoteInfo.opts === 2, JSON.stringify(quoteInfo));
+
+  // (g) non-color multi-option product (ORAJET: Largeur + Finition + Dos)
+  await page9.goto(`${BASE}/products.html?q=orajet`, { waitUntil: "networkidle0" });
+  await page9.evaluate(() => localStorage.removeItem("np_cart"));
+  await page9.reload({ waitUntil: "networkidle0" });
+  await page9.waitForSelector('.p-card[data-slug="orajet"] [data-needs-options="1"]', { timeout: 5000 });
+  await page9.click('.p-card[data-slug="orajet"] [data-add-devis]');
+  await page9.waitForFunction(() => location.href.includes("product.html?slug=orajet"), { timeout: 5000 });
+  await page9.waitForSelector("#pdConfig");
+  const orajetStart = await page9.$eval("#pdAddDevis", (b) => b.disabled);
+  ok("ORAJET starts disabled until Largeur, Finition and Dos are picked", orajetStart === true);
+  // click first option pill in each of the 3 required groups
+  for (let i = 0; i < 3; i++) {
+    await page9.click(`[data-cfg-group="${i}"] .opt-pill[data-opt-idx="0"]`);
+  }
+  await page9.click("#pdQtyInc");
+  await page9.click("#pdQtyInc");
+  await page9.click("#pdQtyInc");
+  const orajetReady = await page9.$eval("#pdAddDevis", (b) => !b.disabled);
+  ok("ORAJET enables once all 3 option groups are chosen", orajetReady === true);
+  await page9.click("#pdAddDevis");
+  const orajetEntry = await page9.evaluate(() => Object.values(JSON.parse(localStorage.getItem("np_cart") || "{}"))[0]);
+  const orajetQuote = await page9.$eval("#pdQuoteLink", (a) => a.getAttribute("href"));
+  ok("ORAJET cart entry stores all 3 options and qty=4",
+    orajetEntry?.qty === 4 && Object.keys(orajetEntry?.options || {}).length === 3,
+    JSON.stringify(orajetEntry));
+  ok("quote link carries qty=4 and opts",
+    orajetQuote.includes("qty=4") && orajetQuote.includes("opts="), orajetQuote);
+
+  // (h) fixed single-value group auto-selects (adaptateur-12v: Tension=12 V + Puissance)
+  await page9.goto(`${BASE}/product.html?slug=adaptateur-12v`, { waitUntil: "networkidle0" });
+  await page9.waitForSelector("#pdConfig");
+  const adapDisabled = await page9.$eval("#pdOrderWa", (b) => b.disabled);
+  await page9.click('.opt-pill[data-opt-idx="0"]');
+  const adapCtx = await page9.$eval("#pdOrderWa", (b) => ({ disabled: b.disabled, ctx: JSON.parse(b.dataset.ctx || "{}") }));
+  ok("adaptateur-12v auto-selects fixed 12 V and unlocks on Puissance pick",
+    adapDisabled === true && adapCtx.disabled === false && adapCtx.ctx._selectedOptions?.Tension === "12 V" && !!adapCtx.ctx._selectedOptions?.Puissance,
+    JSON.stringify(adapCtx.ctx._selectedOptions));
+
+  // (i) VECTOR cutting vinyl card also enforces configurator (all brands)
+  await page9.goto(`${BASE}/products.html?q=vector+tape641`, { waitUntil: "networkidle0" });
+  await page9.waitForSelector('.p-card[data-slug="vector-tape641-vinyle-de-decoupe-copie-muycfsxi"] [data-needs-options="1"]', { timeout: 5000 });
+  const vecNeeds = await page9.$eval('.p-card[data-slug="vector-tape641-vinyle-de-decoupe-copie-muycfsxi"] [data-add-devis]', (e) => e.dataset.needsOptions);
+  ok("VECTOR cutting vinyl card requires option selection", vecNeeds === "1", `(${vecNeeds})`);
+  await page9.close();
+
+  /* ---------- 16. compact FR/AR language toggle ---------- */
+  console.log("16. language toggle");
+  const page10 = await browser.newPage();
+  await page10.setViewport({ width: 390, height: 844, isMobile: true });
+  page10.on("pageerror", (e) => errors.push(String(e)));
+  page10.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page10.goto(`${BASE}/index.html`, { waitUntil: "networkidle0" });
+  await page10.evaluate(() => localStorage.removeItem("np_lang"));
+  await page10.reload({ waitUntil: "networkidle0" });
+  await page10.waitForSelector("#langToggle");
+  const mobOverflow = await page10.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  ok("mobile header with language toggle has no horizontal overflow", mobOverflow <= 2, `(${mobOverflow}px)`);
+  const langLabelFr = await page10.$eval("#langToggle", (e) => e.textContent.trim());
+  ok("FR mode shows AR toggle label", langLabelFr === "AR", `(${langLabelFr})`);
+  await Promise.all([
+    page10.waitForNavigation({ waitUntil: "networkidle0" }),
+    page10.click("#langToggle"),
+  ]);
+  const arState = await page10.evaluate(() => ({
+    lang: document.documentElement.lang,
+    dir: document.documentElement.dir,
+    saved: localStorage.getItem("np_lang"),
+    label: document.querySelector("#langToggle")?.textContent.trim(),
+  }));
+  ok("clicking language toggle switches to Arabic RTL and persists",
+    arState.lang === "ar" && arState.dir === "rtl" && arState.saved === "ar" && arState.label === "FR",
+    JSON.stringify(arState));
+  await Promise.all([
+    page10.waitForNavigation({ waitUntil: "networkidle0" }),
+    page10.click("#langToggle"),
+  ]);
+  const frBack = await page10.evaluate(() => ({
+    lang: document.documentElement.lang,
+    dir: document.documentElement.dir,
+    saved: localStorage.getItem("np_lang"),
+  }));
+  ok("clicking language toggle again switches back to French LTR",
+    frBack.lang === "fr" && frBack.dir === "ltr" && frBack.saved === "fr",
+    JSON.stringify(frBack));
+  // (d) Arabic RTL directional arrow flipping (gallery chevrons + finder/quote arrows)
+  await Promise.all([
+    page10.waitForNavigation({ waitUntil: "networkidle0" }),
+    page10.click("#langToggle"),
+  ]);
+  await page10.goto(`${BASE}/product.html?slug=oracal-651-vinyle-de-decoupe`, { waitUntil: "networkidle0" });
+  const pdArrowFlip = await page10.evaluate(() => {
+    const svg = document.querySelector("#pdPrev svg");
+    return svg ? getComputedStyle(svg).transform : "none";
+  });
+  ok("RTL flips gallery prev/next chevron SVGs", pdArrowFlip.includes("matrix(-1"), pdArrowFlip);
+  const src0Ar = await page10.$eval("#pdMainImg", (e) => e.getAttribute("src"));
+  await page10.keyboard.press("ArrowLeft");
+  await new Promise((r) => setTimeout(r, 250));
+  const srcLeftAr = await page10.$eval("#pdMainImg", (e) => e.getAttribute("src"));
+  await page10.click("#pdNext");
+  await new Promise((r) => setTimeout(r, 250));
+  const srcNextAr = await page10.$eval("#pdMainImg", (e) => e.getAttribute("src"));
+  await page10.click("#pdPrev");
+  await new Promise((r) => setTimeout(r, 250));
+  const srcBackToLeftAr = await page10.$eval("#pdMainImg", (e) => e.getAttribute("src"));
+  ok("RTL ArrowLeft advances to next image",
+    srcLeftAr !== src0Ar && srcNextAr !== src0Ar && srcBackToLeftAr === srcLeftAr,
+    JSON.stringify({ s0: src0Ar?.slice(-12), sl: srcLeftAr?.slice(-12), sn: srcNextAr?.slice(-12) }));
+
+  await page10.goto(`${BASE}/finder.html`, { waitUntil: "networkidle0" });
+  const finderArrowFlip = await page10.evaluate(() => {
+    const el = document.querySelector("#nextBtn .dir-arrow");
+    return el ? getComputedStyle(el).transform : "none";
+  });
+  ok("RTL flips finder next/back arrows", finderArrowFlip.includes("matrix(-1"), finderArrowFlip);
+  await Promise.all([
+    page10.waitForNavigation({ waitUntil: "networkidle0" }),
+    page10.click("#langToggle"),
+  ]); // restore FR
+  await page10.close();
 
   ok("zero console/page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 
