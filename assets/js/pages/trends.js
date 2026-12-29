@@ -19,7 +19,7 @@ export async function init() {
       <div class="acc-body prose" style="max-width:none">
         ${(a.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join("") ||
           `<p>${esc(a.excerpt || "")}</p>`}
-        <a class="btn btn-wa btn-sm" href="quote.html" style="margin-top:.6rem">${t("q.title")} →</a>
+        <a class="btn btn-wa btn-sm" href="quote.html" style="margin-top:.6rem">${t("q.title")} <span class="dir-arrow" aria-hidden="true">→</span></a>
       </div>
     </details>`).join("");
 

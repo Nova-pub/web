@@ -16,7 +16,7 @@ export async function init() {
       <span class="kicker">WHATSAPP</span>
       <h3 style="font-size:1.3rem;margin:.4rem 0 .3rem">${t("c.oneLine")}</h3>
       <p class="meta-line" style="margin-bottom:1rem">${t("c.answer")}</p>
-      <p class="wa-number">${esc(CONFIG.WHATSAPP_DISPLAY)}</p>
+      <p class="wa-number"><bdi dir="ltr">${esc(CONFIG.WHATSAPP_DISPLAY)}</bdi></p>
       <div style="display:grid;gap:.5rem;margin-top:1rem">
         <a class="btn btn-wa btn-lg" href="${wa}" target="_blank" rel="noopener"
            data-wa="general" data-source="contact">${icon("chat")} ${t("c.waCta")}</a>

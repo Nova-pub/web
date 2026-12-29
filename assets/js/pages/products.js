@@ -141,14 +141,14 @@ function renderFilters() {
 function renderChips() {
   const box = $("activeChips");
   const chips = [];
-  if (state.q) chips.push({ k: "q", label: `${icon("search")} ${state.q}` });
+  if (state.q) chips.push({ k: "q", ico: "search", label: state.q });
   if (state.cat) {
     const c = catalog.catBySlug.get(state.cat);
-    if (c) chips.push({ k: "cat", label: `${icon("folder")} ${catName(c)}` });
+    if (c) chips.push({ k: "cat", ico: "folder", label: catName(c) });
   }
-  if (state.brand) chips.push({ k: "brand", label: `${icon("tag")} ${state.brand}` });
-  if (state.stock) chips.push({ k: "stock", label: `${icon("check")} ${t("cat.inStockOnly")}` });
-  box.innerHTML = chips.map((c) => `<button class="chip is-active" data-x="${c.k}">${esc(c.label)} ✕</button>`).join("");
+  if (state.brand) chips.push({ k: "brand", ico: "tag", label: state.brand });
+  if (state.stock) chips.push({ k: "stock", ico: "check", label: t("cat.inStockOnly") });
+  box.innerHTML = chips.map((c) => `<button class="chip is-active" data-x="${c.k}">${icon(c.ico)} ${esc(c.label)} ✕</button>`).join("");
   box.querySelectorAll("[data-x]").forEach((b) =>
     b.addEventListener("click", () => {
       const k = b.dataset.x;

@@ -34,9 +34,9 @@ function renderStep() {
       <h2>${t(q.key)}</h2>
       <div class="opt-grid">${opts}</div>
       <div class="wizard-nav">
-        <button class="btn btn-ghost" id="prevBtn" ${step === 0 ? "hidden" : ""}>← ${t("f.back")}</button>
+        <button class="btn btn-ghost" id="prevBtn" ${step === 0 ? "hidden" : ""}><span class="dir-arrow" aria-hidden="true">←</span> ${t("f.back")}</button>
         <button class="btn btn-primary" id="nextBtn" ${answers[step] == null ? "disabled" : ""}>
-          ${step === FINDER.length - 1 ? t("f.finish") : t("f.next") + " →"}</button>
+          ${step === FINDER.length - 1 ? t("f.finish") : t("f.next") + ' <span class="dir-arrow" aria-hidden="true">→</span>'}</button>
       </div>
     </div>`;
 
