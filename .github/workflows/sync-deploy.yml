@@ -1,7 +1,9 @@
 # ============================================================
-# sync-deploy.yml — daily catalog auto-sync + free GitHub Pages
+# sync-deploy.yml — hourly catalog auto-sync + free GitHub Pages
 # ------------------------------------------------------------
-# · every day at 03:10 UTC  → re-scrape forbest.ma catalog
+# · every hour at :17 UTC   → re-scrape forbest.ma catalog
+#   (offset from :00 on purpose: GitHub's scheduler bunches
+#   exact-hour jobs and delays them under load)
 # · on every push to main   → re-sync + republish
 # · manual (workflow_dispatch) → same
 # The site is static: the workflow just refreshes assets/data/*.json
@@ -11,7 +13,7 @@ name: sync-catalog-and-deploy
 
 on:
   schedule:
-    - cron: "10 3 * * *"
+    - cron: "17 * * * *"
   push:
     branches: [main, master]
   workflow_dispatch:
