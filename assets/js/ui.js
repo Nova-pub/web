@@ -5,11 +5,12 @@
    always consistent across pages and languages.
    ============================================================ */
 import { CONFIG } from "./config.js";
-import { t, isAr, applyI18n, LOCALE, CATEGORY_AR } from "./i18n.js";
+import { t, isAr, setLocale, applyI18n, LOCALE, CATEGORY_AR } from "./i18n.js";
 import { getCatalog, imgUrl, getContent } from "./api.js";
 import { suggest } from "./search.js";
 import { bindWa, openWa, msgGeneral, waLink, msgCart } from "./whatsapp.js";
-import { getCart, cartCount, addToCart, setQty, removeFromCart, clearCart, onCartChange } from "./cart.js";
+import { getCart, getCartLines, hasSlugInCart, cartCount, addToCart, setQty, removeFromCart, clearCart, onCartChange } from "./cart.js";
+import { getColorSwatches, getRequiredGroups, cleanSku } from "./swatches.js";
 export { bindWa };   // re-export so pages can import it from either module
 export { t } from "./i18n.js";
 import { trackSearch } from "./history.js";
@@ -23,13 +24,24 @@ function logoMark() {
   return `<span class="logo-mark" aria-hidden="true">${LOGO_SVG}</span>`;
 }
 
-/* Custom NOVAPUB mark — geometric N with an amber spark.
+/* Custom NOVAPUB mark — folded geometric ribbon N + print crop mark.
    Same artwork is used in favicon.svg, so header and tab match. */
-const LOGO_SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <rect width="48" height="48" rx="14" fill="#12141a"/>
-  <path d="M13 35V13h5.4l11.2 13.1V13H35v22h-5.4L18.4 21.9V35z" fill="#ff9f1c"/>
-  <circle cx="35.5" cy="13.5" r="3.2" fill="#f7f4ee"/>
+export const LOGO_SVG = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect width="64" height="64" rx="15" fill="#12141a"/>
+  <path d="M16 49V15h9.5v34z" fill="#f7f4ee"/>
+  <path d="M38.5 15H48v34h-9.5z" fill="#f7f4ee"/>
+  <path d="M16 15h10.2L48 49H37.8z" fill="#ff9f1c"/>
+  <path d="M37.8 49 48 49v-9.6z" fill="#ef8c00"/>
+  <path d="M16 15h10.2L29 20.5 25.5 29z" fill="#ffb84d"/>
+  <rect x="49" y="8" width="7" height="2" rx="1" fill="#ff9f1c"/>
+  <rect x="54" y="8" width="2" height="7" rx="1" fill="#ff9f1c"/>
 </svg>`;
+
+function brandWord() {
+  const n = CONFIG.BRAND.name;
+  if (n.length > 4 && n.toUpperCase() === "NOVAPUB") return `NOVA<em>PUB</em>`;
+  return esc(n);
+}
 
 function navLink(href, key, page, extra = "") {
   const active = document.body.dataset.page === page ? " is-active" : "";
@@ -69,7 +81,7 @@ export const ICONS = {
   timer: svg(`<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.4 1.4M9.5 2.5h5"/>`),
   cog: svg(`<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.2 2.2M16.3 16.3l2.2 2.2M18.5 5.5l-2.2 2.2M7.7 16.3l-2.2 2.2"/>`),
   brick: svg(`<rect x="3.5" y="6" width="17" height="5" rx="1"/><rect x="3.5" y="13" width="17" height="5" rx="1"/><path d="M12 6v5M8 13v5M16 13v5"/>`),
-  palette: svg(`<path d="M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3 3h-2a2.5 2.5 0 0 0-2 4c.5.80 2-2 2z"/><path d="M7.6 11.6h.01M10.4 7.4h.01M15 7.8h.01"/>`),
+  palette: svg(`<path d="M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3 3h-2a2.5 2.5 0 0 0-2 4c.5.8 0 2-2 2z"/><path d="M7.6 11.6h.01M10.4 7.4h.01M15 7.8h.01"/>`),
   bottle: svg(`<path d="M10 3h4v3l2 3v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9l2-3z"/><path d="M8 13h8"/>`),
   puzzle: svg(`<path d="M10 4.5a2 2 0 1 1 4 0H18v4a2 2 0 1 1 0 4v4h-4a2 2 0 1 0-4 0H6v-4a2 2 0 1 0 0-4v-4h4z"/>`),
   receipt: svg(`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>`),
@@ -108,7 +120,7 @@ export async function mountHeader() {
             </ul>
           </div>`).join("")}
         <div class="mega-col mega-all">
-          <a class="btn btn-primary" href="products.html">${t("nav.allCategories")} →</a>
+          <a class="btn btn-primary" href="products.html">${t("nav.allCategories")} <span class="dir-arrow" aria-hidden="true">→</span></a>
           <a class="btn btn-ghost" href="finder.html">${t("nav.finder")}</a>
         </div>
       </div>
@@ -135,7 +147,7 @@ export async function mountHeader() {
         <span class="topbar-item topbar-hide-sm">${icon("truck")} ${t("top.delivery")}</span>
         <span class="topbar-item topbar-hide-sm">${icon("bolt")} ${t("top.quote48")}</span>
         <span class="topbar-item topbar-hide-md">${icon("clock")} ${t("top.hours")}</span>
-        <a class="topbar-item topbar-wa" href="${waLink(msgGeneral(""))}" target="_blank" rel="noopener">${icon("chat")} ${CONFIG.WHATSAPP_DISPLAY}</a>
+        <a class="topbar-item topbar-wa" href="${waLink(msgGeneral(""))}" target="_blank" rel="noopener">${icon("chat")} <bdi dir="ltr">${CONFIG.WHATSAPP_DISPLAY}</bdi></a>
       </div>
     </div>
     <div class="nav-bar">
@@ -146,7 +158,7 @@ export async function mountHeader() {
         <a class="logo" href="index.html">
           ${logoMark()}
           <span class="logo-txt">
-            <strong>${esc(CONFIG.BRAND.name)}</strong>
+            <strong>${brandWord()}</strong>
             <small>${t("ftr.reseller")}</small>
           </span>
         </a>
@@ -162,6 +174,7 @@ export async function mountHeader() {
           ${navLink("faq.html", "nav.faq", "faq")}
         </nav>
         <div class="nav-actions">
+          <button class="icon-btn lang-btn" id="langToggle" type="button" aria-label="${t("u.langSwitch")}" title="${t("u.langSwitch")}">${t("u.langCode")}</button>
           <button class="icon-btn cart-btn" id="cartBtn" aria-label="${t("cart.title")}" aria-expanded="false" aria-controls="cartDrawer">
             ${icon("cart")}<span class="cart-badge" id="cartBadge" hidden>0</span>
           </button>
@@ -187,7 +200,7 @@ export async function mountHeader() {
     <div class="drawer" id="drawer" hidden>
       <div class="drawer-panel">
         <div class="drawer-head">
-          <span class="logo">${logoMark()} <strong>${esc(CONFIG.BRAND.name)}</strong></span>
+          <span class="logo">${logoMark()} <strong>${brandWord()}</strong></span>
           <button class="icon-btn" id="drawerClose" aria-label="${t("nav.close")}">✕</button>
         </div>
         <nav class="drawer-nav">
@@ -225,6 +238,11 @@ export async function mountHeader() {
   </header>`;
 
   applyI18n(el);
+
+  /* --- compact language toggle (persists in localStorage["np_lang"]) --- */
+  el.querySelector("#langToggle")?.addEventListener("click", () => {
+    setLocale(isAr() ? "fr" : "ar");
+  });
 
   /* --- behaviours --- */
   const megaEl = el.querySelector("#mega");
@@ -301,7 +319,7 @@ export async function mountHeader() {
       return `<a class="search-row" href="products.html?brand=${encodeURIComponent(r.brand.slug)}" data-track="${esc(q)}">
         <span class="search-row-ico">${icon("tag")}</span>
         <span class="search-row-txt"><strong>${esc(r.brand.name)}</strong><small>${t("p.brand")}</small></span></a>`;
-    }).join("") + `<a class="search-all" href="products.html?q=${encodeURIComponent(q)}">${t("search.viewAll")} →</a>`;
+    }).join("") + `<a class="search-all" href="products.html?q=${encodeURIComponent(q)}">${t("search.viewAll")} <span class="dir-arrow" aria-hidden="true">→</span></a>`;
     drop.hidden = false;
     drop.querySelectorAll("[data-track]").forEach((a) =>
       a.addEventListener("click", () => trackSearch(a.dataset.track)));
@@ -339,9 +357,8 @@ export async function mountHeader() {
   };
 
   const renderCart = () => {
-    const cart = getCart();
-    const lines = Object.entries(cart)
-      .map(([slug, qty]) => ({ p: catalog.bySlug.get(slug), qty }))
+    const lines = getCartLines()
+      .map((l) => ({ ...l, p: catalog.bySlug.get(l.slug) }))
       .filter((l) => l.p);
     if (!lines.length) {
       cartBody.innerHTML = `<div class="cart-empty">
@@ -352,16 +369,25 @@ export async function mountHeader() {
       return;
     }
     cartCountEl.textContent = `(${lines.length})`;
-    cartBody.innerHTML = lines.map(({ p, qty }) => {
-      const url = `product.html?slug=${encodeURIComponent(p.slug)}`;
+    cartBody.innerHTML = lines.map(({ key, p, qty, color, colorBg, options }) => {
+      const url = `product.html?slug=${encodeURIComponent(p.slug)}${(color || Object.keys(options || {}).length) ? "#pdConfig" : ""}`;
       const img = p.images?.length ? imgUrl(p.images[0], "thumb") : "";
-      return `<div class="cart-line" data-slug="${esc(p.slug)}">
+      const colorRow = color
+        ? `<span class="cart-line-color">${colorBg ? `<i class="sw-dot" style="background:${esc(colorBg)}"></i>` : ""}<bdi>${esc(color)}</bdi></span>`
+        : "";
+      const optPills = Object.entries(options || {})
+        .filter(([, v]) => v && String(v).trim())
+        .map(([k, v]) => `<span class="cart-opt-chip"><bdi>${esc(k)}: ${esc(v)}</bdi></span>`)
+        .join("");
+      const metaChips = (colorRow || optPills) ? `<div class="cart-line-opts">${colorRow}${optPills}</div>` : "";
+      return `<div class="cart-line" data-key="${esc(key)}" data-slug="${esc(p.slug)}">
         <a class="cart-thumb" href="${url}">${img
           ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
           : `<span class="ico">${ICONS.image || ""}</span>`}</a>
         <div class="cart-line-txt">
           <a class="cart-line-name" href="${url}">${esc(p.name)}</a>
           <small>${esc(p.brand || p.category)}</small>
+          ${metaChips}
           <div class="qty-step">
             <button type="button" data-qty="-1" aria-label="−">−</button>
             <span>${qty}</span>
@@ -389,22 +415,32 @@ export async function mountHeader() {
   cartBody.addEventListener("click", (e) => {
     const line = e.target.closest(".cart-line");
     if (!line) return;
-    const slug = line.dataset.slug;
-    if (e.target.closest("[data-rm]")) { removeFromCart(slug); return; }
+    const key = line.dataset.key || line.dataset.slug;
+    if (e.target.closest("[data-rm]")) { removeFromCart(key); return; }
     const step = e.target.closest("[data-qty]");
     if (step) {
-      const next = (getCart()[slug] || 0) + Number(step.dataset.qty);
-      setQty(slug, next);
+      const next = (getCart()[key]?.qty || 0) + Number(step.dataset.qty);
+      setQty(key, next);
     }
   });
   el.querySelector("#cartClear").addEventListener("click", () => clearCart());
 
-  /* "＋ Devis" buttons — anywhere on the page (cards, product page, rails) */
+  /* "＋ Devis" buttons — cards & rails. Products with ANY required option
+     group (colors, width, length, diameter, finish, power, etc.) redirect to
+     the product configurator so no incomplete item enters devis. */
   document.addEventListener("click", (e) => {
     const btn = e.target.closest?.("[data-add-devis]");
     if (!btn) return;
     e.preventDefault();
-    addToCart(btn.dataset.addDevis);
+    const slug = btn.dataset.addDevis;
+    if (btn.dataset.needsOptions === "1" || btn.dataset.needsColor === "1") {
+      const msgKey = btn.dataset.needsColor === "1" && btn.dataset.needsNonColor !== "1"
+        ? "p.colorRequired" : "p.optionsRequired";
+      toast(t(msgKey));
+      location.href = `product.html?slug=${encodeURIComponent(slug)}&pickOptions=1#pdConfig`;
+      return;
+    }
+    addToCart(slug);
     toast(t("cart.added"));
     syncDevisButtons(document);
   });
@@ -422,18 +458,13 @@ export async function mountHeader() {
 
 /** Reflect cart state on every "＋ Devis" button inside root. */
 export function syncDevisButtons(root = document) {
-  const cart = getCart();
   root.querySelectorAll("[data-add-devis]").forEach((b) => {
-    const on = !!cart[b.dataset.addDevis];
+    const on = hasSlugInCart(b.dataset.addDevis);
     b.classList.toggle("is-added", on);
+    if (b.dataset.needsOptions === "1" || b.dataset.needsColor === "1") return;
     const lbl = b.querySelector(".devis-label") || b.querySelector("span:last-child");
     if (lbl) lbl.textContent = on ? t("p.inDevis") : t("p.addDevis");
   });
-}
-
-function categoryAr(slug) {
-  // lazily loaded to avoid circular import issues
-  return null; // placeholder — Arabic category names handled in pages via CATEGORY_AR
 }
 
 /** Display name for a category (Arabic top-level translation when in AR). */
@@ -458,7 +489,7 @@ export async function mountFooter() {
     <div class="container footer-grid">
       <div class="footer-col footer-brand">
         <a class="logo" href="index.html">${logoMark()}
-          <span class="logo-txt"><strong>${esc(CONFIG.BRAND.name)}</strong><small>${t("ftr.reseller")}</small></span></a>
+          <span class="logo-txt"><strong>${brandWord()}</strong><small>${t("ftr.reseller")}</small></span></a>
         <p class="footer-tag">${esc(CONFIG.BRAND.tagline[LOCALE.current] || CONFIG.BRAND.tagline.fr)}</p>
         <p class="footer-tag">${t("ftr.aboutShort")}</p>
       </div>
@@ -477,7 +508,7 @@ export async function mountFooter() {
       </div>
       <div class="footer-col">
         <h4>${t("ftr.categories")}</h4>
-        ${roots.slice(0, 8).map((c) => `<a href="category.html?slug=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join("")}
+        ${roots.slice(0, 8).map((c) => `<a href="category.html?slug=${encodeURIComponent(c.slug)}">${esc(catName(c))}</a>`).join("")}
       </div>
       <div class="footer-col footer-contact">
         <h4>${t("ftr.contact")}</h4>
@@ -486,7 +517,7 @@ export async function mountFooter() {
           <a class="btn btn-wa btn-sm" href="${waHref}" target="_blank" rel="noopener" data-wa="general" data-source="footer">${icon("chat")} ${t("c.waCta")}</a>
           <a class="btn btn-ghost btn-sm" href="quote.html">${t("nav.quote")}</a>
         </div>
-        <p class="meta-line" style="margin-top:.7rem;color:var(--amber)">${esc(CONFIG.WHATSAPP_DISPLAY)}</p>
+        <p class="meta-line" style="margin-top:.7rem;color:var(--amber)"><bdi dir="ltr">${esc(CONFIG.WHATSAPP_DISPLAY)}</bdi></p>
       </div>
     </div>
     <div class="footer-bottom">
@@ -519,6 +550,23 @@ export function productCard(p, opts = {}) {
     : `<span class="stock-pill stock-out">${icon("clock")}${t("p.outStock")}</span>`;
   const reason = opts.reason
     ? `<span class="p-reason">${esc(reasonText(opts.reason))}</span>` : "";
+  const sku = cleanSku(p.sku);
+  const cs = getColorSwatches(p);
+  const reqGroups = getRequiredGroups(p);
+  const hasReq = reqGroups.length > 0;
+  const nonColorReq = reqGroups.filter((g) => !g.isColor);
+  const swatchStrip = cs
+    ? `<div class="p-card-swatches" aria-label="${cs.count} ${t("p.colorsCount")}">
+        <span class="sw-dots">${cs.swatches.slice(0, 6).map((sw) =>
+          `<i class="sw-dot" style="background:${esc(sw.bg)}" title="${esc(sw.label)}"></i>`).join("")}</span>
+        <span class="sw-more">${cs.count} ${t("p.colorsBadge")}</span>
+      </div>` : "";
+  const optStrip = nonColorReq.length
+    ? `<div class="p-card-opts">${nonColorReq.slice(0, 3).map((g) =>
+        `<span><bdi>${esc(g.label)} (${g.values.length})</bdi></span>`).join("")}</div>` : "";
+  const headTag = p.brand
+    ? `<span class="p-card-brand">${esc(p.brand)}</span>`
+    : (p.category ? `<span class="p-card-cat">${esc(p.category)}</span>` : "");
   return `
   <article class="p-card" data-slug="${esc(p.slug)}">
     <a class="p-card-link" href="product.html?slug=${encodeURIComponent(p.slug)}" aria-label="${esc(p.name)}">
@@ -531,12 +579,14 @@ export function productCard(p, opts = {}) {
       </div>
       <div class="p-card-body">
         <div class="p-card-head">
-          <span class="p-card-brand">${esc(p.brand || p.category)}</span>
+          ${headTag}
           <h3 class="p-card-name">${esc(p.name)}</h3>
         </div>
-        ${(p.sku || (p.brand && p.category)) ? `<div class="p-card-meta">${
-          p.sku ? `<span>${esc(p.sku)}</span>` : ""}${
+        ${(sku || (p.brand && p.category)) ? `<div class="p-card-meta">${
+          sku ? `<bdi dir="ltr">${esc(sku)}</bdi>` : ""}${
           p.brand && p.category ? `<span>${esc(p.category)}</span>` : ""}</div>` : ""}
+        ${swatchStrip}
+        ${optStrip}
         ${reason}
       </div>
     </a>
@@ -549,9 +599,14 @@ export function productCard(p, opts = {}) {
           ${t("u.whatsapp")}
         </button>
       </div>
-      <button class="devis-chip" data-add-devis="${esc(p.slug)}">
-        ${icon("plus")}<span class="devis-label">${t("p.addDevis")}</span>
-      </button>
+      ${hasReq
+        ? `<button class="devis-chip needs-color" data-add-devis="${esc(p.slug)}"
+            data-needs-options="1" data-needs-color="${cs ? "1" : "0"}" data-needs-non-color="${nonColorReq.length ? "1" : "0"}">
+            ${icon(cs ? "palette" : "sliders")}<span class="devis-label">${t(cs ? "p.chooseColor" : "p.chooseOptions")}</span>
+          </button>`
+        : `<button class="devis-chip" data-add-devis="${esc(p.slug)}">
+            ${icon("plus")}<span class="devis-label">${t("p.addDevis")}</span>
+          </button>`}
     </div>
   </article>`;
 }
@@ -715,14 +770,22 @@ export function sectionHead(kicker, title, sub = "", href = "", linkLabel = "") 
       <h2>${esc(title)}</h2>
       ${sub ? `<p class="section-sub">${esc(sub)}</p>` : ""}
     </div>
-    ${href ? `<a class="head-link" href="${href}">${esc(linkLabel)} →</a>` : ""}
+    ${href ? `<a class="head-link" href="${href}">${esc(linkLabel)} <span class="dir-arrow" aria-hidden="true">→</span></a>` : ""}
   </div>`;
 }
 
 export function toast(msg, ms = 2600) {
   let el = document.querySelector(".toast");
-  if (!el) { el = document.createElement("div"); el.className = "toast"; document.body.appendChild(el); }
-  el.textContent = msg;
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "toast";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = "<div></div>";
+    document.body.appendChild(el);
+  }
+  const inner = el.firstElementChild || el;
+  inner.textContent = msg;
   el.classList.add("is-show");
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove("is-show"), ms);
