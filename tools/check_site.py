@@ -152,6 +152,16 @@ def check_sitemap_and_urls(pages: list[Path]) -> None:
         if lm and not re.fullmatch(r"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2}))?", lm):
             fail(f"sitemap.xml: url #{i} invalid lastmod {lm!r}")
 
+    # IndexNow key file: exactly one <key>.txt at the repo root, content = key
+    keys = []
+    for p in sorted(ROOT.glob("*.txt")):
+        if p.name == "robots.txt" or not re.fullmatch(r"[A-Za-z0-9-]{8,128}", p.stem):
+            continue
+        if p.read_text(encoding="utf-8", errors="replace").strip() == p.stem:
+            keys.append(p.stem)
+    if len(keys) != 1:
+        fail(f"IndexNow key file: expected one <key>.txt at repo root (found {len(keys)})")
+
     # robots.txt must advertise the same sitemap (and no placeholder host)
     rb = ROOT / "robots.txt"
     if not rb.exists():

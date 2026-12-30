@@ -116,6 +116,25 @@ Built by `tools/make_catalogue.mjs` on every sync:
   font preconnect, one CSS + one JS entry per page.
 - IndexNow / GSC / Bing steps in §3.
 
+### Automatic indexing (IndexNow + Google Search Console)
+
+- **IndexNow** (Bing, Yandex, Seznam, Naver, Yep, …): after every successful
+  Pages deploy the workflow submits URLs to `https://api.indexnow.org/indexnow`
+  using the `<key>.txt` file at the repo root (`tools/indexnow.py`). Pushes and
+  manual runs submit the whole catalogue; the hourly scheduled sync compares
+  the fresh build against the live sitemap + catalog and submits only
+  added/removed/changed product & category URLs (nothing when unchanged).
+- **Google** does not participate in IndexNow, and its sitemap ping endpoint
+  was retired in 2023. Submit
+  `https://nova-pub.github.io/web/sitemap.xml` once in Search Console
+  (property `https://nova-pub.github.io/web/`). For automatic sitemap
+  resubmission when the site changes, create a Google Cloud service account
+  with the *Google Search Console API* enabled, add its `client_email` as
+  **Owner** in Search Console → Settings → Users and permissions, then save
+  the JSON key as the GitHub secret `GSC_SERVICE_ACCOUNT_JSON`. The workflow
+  then runs `tools/gsc_submit.py` on changes. Google's Indexing API is limited
+  to JobPosting/BroadcastEvent and must not be used for catalogue pages.
+
 ## 8. Built-in algorithms
 
 - **Search** (`search.js`) — Arabic-aware normalization (tashkeel, alef
@@ -160,8 +179,10 @@ tools/sync_catalog.py catalog synchronizer + hygiene scrub + local image mirror 
 tools/make_catalogue.mjs  catalogue.pdf + og-cover.png (puppeteer-core + Chrome)
 tools/seo_head.py     idempotent SEO head rewrite for every page
 tools/set_site_url.sh rewrites the base URL in all files at once
-tools/check_site.py   lint: SEO tags + JSON-LD parse + broker-leak scan
+tools/check_site.py   lint: SEO tags + JSON-LD parse + broker-leak scan + sitemap/robots/key
 tools/check_i18n.mjs  lint: every FR/AR key used must exist
+tools/indexnow.py     IndexNow planner + submitter (Bing/Yandex/Seznam/Naver/…)
+tools/gsc_submit.py   Google Search Console sitemap resubmit (optional secret)
 tools/shots.mjs       visual QA screenshots (desktop / mobile / Arabic)
 tools/e2e/e2e.js      browser test suite (puppeteer-core)
 .github/workflows/sync-deploy.yml   daily sync + build + Pages deploy

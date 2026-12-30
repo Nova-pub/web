@@ -7,7 +7,10 @@
 # · on every push to main   → re-sync + republish
 # · manual (workflow_dispatch) → same
 # The site is static: the workflow just refreshes assets/data/*.json
-# and uploads the whole folder as a Pages artifact.
+# and uploads the whole folder as a Pages artifact. After deploy it
+# submits changed URLs to IndexNow (Bing/Yandex/Seznam/Naver/…) and,
+# when GSC_SERVICE_ACCOUNT_JSON is configured, resubmits the sitemap
+# through the Google Search Console API.
 # ============================================================
 name: sync-catalog-and-deploy
 
@@ -41,6 +44,25 @@ jobs:
 
       - name: Sync catalog from source (scrub + curated flags + sitemap)
         run: python tools/sync_catalog.py
+
+      # Prepare the IndexNow URL list here (before deploy) so it can be
+      # compared against the currently live site. The list is submitted by
+      # the notify-search-engines job only after Pages has published.
+      - name: Plan IndexNow URLs (scheduled sync → changed URLs only)
+        if: github.event_name == 'schedule'
+        run: python tools/indexnow.py plan --mode diff --out "${RUNNER_TEMP}/indexnow-urls.txt"
+
+      - name: Plan IndexNow URLs (push / manual → full catalogue)
+        if: github.event_name != 'schedule'
+        run: python tools/indexnow.py plan --mode all --out "${RUNNER_TEMP}/indexnow-urls.txt"
+
+      - name: Upload IndexNow URL list
+        uses: actions/upload-artifact@v4
+        with:
+          name: indexnow-urls
+          path: ${{ runner.temp }}/indexnow-urls.txt
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Broker-leak + SEO lint (deploy fails on any leak)
         run: python tools/check_site.py
@@ -88,3 +110,41 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  notify-search-engines:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download IndexNow URL list
+        uses: actions/download-artifact@v4
+        with:
+          name: indexnow-urls
+          path: ${{ runner.temp }}
+
+      # Shared IndexNow endpoint distributes to Bing, Yandex, Seznam,
+      # Naver, Yep and other participating engines (not Google).
+      - name: Submit URLs to IndexNow
+        run: python tools/indexnow.py submit --file "${RUNNER_TEMP}/indexnow-urls.txt"
+
+      # Google has no IndexNow/ping support: resubmit the sitemap through
+      # the Search Console API when the service-account secret is configured.
+      - name: Resubmit sitemap to Google Search Console (optional)
+        env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ ! -s "${RUNNER_TEMP}/indexnow-urls.txt" ]; then
+            echo "No site changes — skipping Google sitemap resubmit."
+          elif [ -z "$GSC_SERVICE_ACCOUNT_JSON" ]; then
+            echo "GSC_SERVICE_ACCOUNT_JSON secret not set — skipping Google sitemap resubmit."
+          else
+            python -m pip install --quiet google-auth requests
+            python tools/gsc_submit.py
+          fi

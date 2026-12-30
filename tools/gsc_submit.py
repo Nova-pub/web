@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""gsc_submit.py — resubmit sitemap.xml through the Google Search Console API.
+
+Google does not support IndexNow and retired the sitemap ping endpoint;
+the Search Console API is the only programmatic way to submit/resubmit
+a sitemap. It still only *asks* Google to process the sitemap — Google
+decides when to crawl.
+
+Setup (one-time):
+  1. Google Cloud Console → enable "Google Search Console API".
+  2. Create a service account → add a JSON key.
+  3. Search Console → property https://nova-pub.github.io/web/ →
+     Settings → Users and permissions → add the service account
+     client_email as Owner.
+  4. GitHub repo → Settings → Secrets and variables → Actions →
+     new secret GSC_SERVICE_ACCOUNT_JSON = the JSON key contents.
+
+Requires: pip install google-auth requests
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import urllib.parse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def site_url() -> str:
+    cfg = ROOT / "assets" / "js" / "config.js"
+    m = re.search(r'SITE_URL:\s*"([^"]+)"', cfg.read_text(encoding="utf-8"))
+    if not m:
+        raise SystemExit("config.js: SITE_URL missing")
+    return m.group(1).rstrip("/") + "/"
+
+
+def main() -> int:
+    raw = os.environ.get("GSC_SERVICE_ACCOUNT_JSON", "").strip()
+    if not raw:
+        print("GSC_SERVICE_ACCOUNT_JSON is not set — skipping Google sitemap resubmit.")
+        return 0
+    try:
+        info = json.loads(raw)
+    except Exception as exc:  # noqa: BLE001
+        print(f"GSC_SERVICE_ACCOUNT_JSON is not valid JSON: {exc}", file=sys.stderr)
+        return 1
+    try:
+        from google.auth.transport.requests import Request
+        from google.oauth2 import service_account
+        import requests
+    except Exception:  # noqa: BLE001
+        print(
+            "missing dependencies — run: python -m pip install google-auth requests",
+            file=sys.stderr,
+        )
+        return 1
+
+    site = site_url()
+    sitemap = f"{site}sitemap.xml"
+    creds = service_account.Credentials.from_service_account_info(
+        info, scopes=["https://www.googleapis.com/auth/webmasters"]
+    )
+    creds.refresh(Request())
+    url = (
+        "https://www.googleapis.com/webmasters/v3/sites/"
+        f"{urllib.parse.quote(site, safe='')}/sitemaps/"
+        f"{urllib.parse.quote(sitemap, safe='')}"
+    )
+    resp = requests.put(
+        url,
+        headers={
+            "Authorization": f"Bearer {creds.token}",
+            "Accept": "application/json",
+        },
+        timeout=30,
+    )
+    if resp.status_code in (200, 204):
+        print(f"Google Search Console sitemap submitted: {sitemap} (HTTP {resp.status_code})")
+        return 0
+    print(
+        f"Google Search Console sitemap submit failed: HTTP {resp.status_code} "
+        f"{resp.text[:400]}",
+        file=sys.stderr,
+    )
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
