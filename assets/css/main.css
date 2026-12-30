@@ -1576,6 +1576,9 @@ html[dir="rtl"] .drawer-panel { animation-name: slideInRtl; }
   .nav-actions { gap: .35rem; }
   .form-grid.cols-2 { grid-template-columns: 1fr; }
   .grid-cards { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); }
+  /* article cards are text cards: full-width on phones — never the
+     product-card density (166px squeezed titles to 4 lines) */
+  #trendsGrid { grid-template-columns: 1fr; }
   .rail { grid-auto-columns: minmax(200px, 78vw); }
   .bento { grid-template-columns: 1fr; }
   .bento .cat-card:nth-child(1), .bento .cat-card:nth-child(2) { grid-column: span 1; }
