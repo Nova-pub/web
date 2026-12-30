@@ -599,7 +599,7 @@ html[lang="ar"] .p-card-brand, html[lang="ar"] .p-card-cat { letter-spacing: 0; 
 
 /* actions: two rows, never clipped */
 .p-card-actions { display: grid; gap: .45rem; padding: 0 1.05rem 1.05rem; }
-.p-card-row { display: flex; gap: .45rem; align-items: center; }
+.p-card-row { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
 .p-card-row .btn { flex: 1; padding: .55em .6em; font-size: .8rem; }
 .p-card-actions .wa-chip { flex: 1; justify-content: center; }
 .devis-chip {
@@ -1579,7 +1579,9 @@ html[dir="rtl"] .drawer-panel { animation-name: slideInRtl; }
   /* article cards are text cards: full-width on phones — never the
      product-card density (166px squeezed titles to 4 lines) */
   #trendsGrid { grid-template-columns: 1fr; }
-  .rail { grid-auto-columns: minmax(200px, 78vw); }
+  /* minmax(200px, 78vw) resolved to the 200px MIN (no free space with many
+     tracks) — fixed 78vw gives the designed carousel width */
+  .rail { grid-auto-columns: 78vw; }
   .bento { grid-template-columns: 1fr; }
   .bento .cat-card:nth-child(1), .bento .cat-card:nth-child(2) { grid-column: span 1; }
   .cta-band { flex-direction: column; align-items: start; }
