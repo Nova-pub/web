@@ -7,15 +7,16 @@ a sitemap. It still only *asks* Google to process the sitemap — Google
 decides when to crawl.
 
 Setup (one-time):
-  1. Google Cloud Console → enable "Google Search Console API".
+  1. Google Cloud Console → enable "Google Search Console API" and
+     "Site Verification API".
   2. Create a service account → add a JSON key.
-  3. Search Console → property https://nova-pub.github.io/web/ →
-     Settings → Users and permissions → add the service account
-     client_email as Owner.
+  3. Grant it ownership of the property with tools/gsc_verify.py (the
+     GSC "Add user" dialog rejects service accounts with "email not
+     found" — a known Google bug since 2026-04-23).
   4. GitHub repo → Settings → Secrets and variables → Actions →
      new secret GSC_SERVICE_ACCOUNT_JSON = the JSON key contents.
 
-Requires: pip install google-auth requests
+Requires: pip install pyjwt cryptography requests
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -48,22 +50,44 @@ def main() -> int:
         print(f"GSC_SERVICE_ACCOUNT_JSON is not valid JSON: {exc}", file=sys.stderr)
         return 1
     try:
-        from google.auth.transport.requests import Request
-        from google.oauth2 import service_account
+        import jwt
         import requests
     except Exception:  # noqa: BLE001
         print(
-            "missing dependencies — run: python -m pip install google-auth requests",
+            "missing dependencies — run: python -m pip install pyjwt cryptography requests",
             file=sys.stderr,
         )
         return 1
 
     site = site_url()
     sitemap = f"{site}sitemap.xml"
-    creds = service_account.Credentials.from_service_account_info(
-        info, scopes=["https://www.googleapis.com/auth/webmasters"]
+    now = int(time.time())
+    assertion = jwt.encode(
+        {
+            "iss": info["client_email"],
+            "scope": "https://www.googleapis.com/auth/webmasters",
+            "aud": info.get("token_uri", "https://oauth2.googleapis.com/token"),
+            "iat": now,
+            "exp": now + 3600,
+        },
+        info["private_key"],
+        algorithm="RS256",
+        headers={"kid": info.get("private_key_id")},
     )
-    creds.refresh(Request())
+    tok = requests.post(
+        info.get("token_uri", "https://oauth2.googleapis.com/token"),
+        data={
+            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "assertion": assertion,
+        },
+        timeout=30,
+    )
+    if tok.status_code != 200:
+        print(
+            f"service-account token request failed: HTTP {tok.status_code} {tok.text[:400]}",
+            file=sys.stderr,
+        )
+        return 1
     url = (
         "https://www.googleapis.com/webmasters/v3/sites/"
         f"{urllib.parse.quote(site, safe='')}/sitemaps/"
@@ -72,7 +96,7 @@ def main() -> int:
     resp = requests.put(
         url,
         headers={
-            "Authorization": f"Bearer {creds.token}",
+            "Authorization": f"Bearer {tok.json()['access_token']}",
             "Accept": "application/json",
         },
         timeout=30,

@@ -58,12 +58,11 @@ python3 -m http.server 8000
    DNS) → **Sitemaps** → submit `sitemap.xml`.
 6. **Bing / Microsoft Webmaster Tools** → import from Google or verify →
    submit the same sitemap (Bing also feeds DuckDuckGo, Yahoo, Yandex).
-7. IndexNow (instant indexing for Bing/Yandex/DuckDuckGo) — run once after
-   each publish:
+7. IndexNow (instant indexing for Bing/Yandex/Seznam/Naver/Yep) — automated
+   after every deploy (see *Automatic indexing* below). Manual full submission:
    ```bash
-   curl -X POST "https://api.indexnow.org/indexnow" \
-     -H "Content-Type: application/json; charset=utf-8" \
-     -d '{"host":"nova-pub.github.io","key":"<paste-key-from-GSC>","urlList":["https://nova-pub.github.io/web/"]}'
+   python3 tools/indexnow.py plan --mode all --out urls.txt
+   python3 tools/indexnow.py submit --file urls.txt
    ```
 8. Optional but recommended: **Google Business Profile** (if you have a
    shop) and 3–5 backlinks (annuaire.ma, PagesJaunes.ma, LinkedIn).
@@ -129,11 +128,21 @@ Built by `tools/make_catalogue.mjs` on every sync:
   `https://nova-pub.github.io/web/sitemap.xml` once in Search Console
   (property `https://nova-pub.github.io/web/`). For automatic sitemap
   resubmission when the site changes, create a Google Cloud service account
-  with the *Google Search Console API* enabled, add its `client_email` as
-  **Owner** in Search Console → Settings → Users and permissions, then save
-  the JSON key as the GitHub secret `GSC_SERVICE_ACCOUNT_JSON`. The workflow
-  then runs `tools/gsc_submit.py` on changes. Google's Indexing API is limited
-  to JobPosting/BroadcastEvent and must not be used for catalogue pages.
+  with the *Google Search Console API* and *Site Verification API* enabled,
+  then save the JSON key as the GitHub secret `GSC_SERVICE_ACCOUNT_JSON`.
+  The workflow then runs `tools/gsc_submit.py` on changes. Google's Indexing
+  API is limited to JobPosting/BroadcastEvent and must not be used for
+  catalogue pages.
+
+  **Service-account access:** since 2026-04-23 Search Console's "Add user"
+  dialog rejects service-account emails with *"Failed to add user: email not
+  found"* (Google-side bug). Grant ownership without the dialog instead:
+  ```bash
+  python3 tools/gsc_verify.py prepare --key key.json   # writes google<token>.html
+  git add google*.html && git commit -m "seo: verify service account" && git push
+  # wait until the file is live, then:
+  python3 tools/gsc_verify.py finish --key key.json    # verify + sites.add + submit sitemap
+  ```
 
 ## 8. Built-in algorithms
 
@@ -183,6 +192,7 @@ tools/check_site.py   lint: SEO tags + JSON-LD parse + broker-leak scan + sitema
 tools/check_i18n.mjs  lint: every FR/AR key used must exist
 tools/indexnow.py     IndexNow planner + submitter (Bing/Yandex/Seznam/Naver/…)
 tools/gsc_submit.py   Google Search Console sitemap resubmit (optional secret)
+tools/gsc_verify.py   grant the service account GSC ownership via Site Verification API
 tools/shots.mjs       visual QA screenshots (desktop / mobile / Arabic)
 tools/e2e/e2e.js      browser test suite (puppeteer-core)
 .github/workflows/sync-deploy.yml   daily sync + build + Pages deploy

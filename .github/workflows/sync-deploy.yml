@@ -145,6 +145,6 @@ jobs:
           elif [ -z "$GSC_SERVICE_ACCOUNT_JSON" ]; then
             echo "GSC_SERVICE_ACCOUNT_JSON secret not set — skipping Google sitemap resubmit."
           else
-            python -m pip install --quiet google-auth requests
+            python -m pip install --quiet pyjwt cryptography requests
             python tools/gsc_submit.py
           fi
