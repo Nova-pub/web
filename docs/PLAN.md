@@ -222,7 +222,7 @@ Also verifies and finishes the uncommitted nuancier / curated mosaic / SKU-hygie
 - **Verified 2026-12-29**: DOM probe — `.pd-share-row` holds exactly
   « Ajouter au devis » + « Partager » (`share-chip` ×1), 0 standalone
   « Partager sur WhatsApp » elements; menu opens with WhatsApp **first**
-  (`wa.me/212777668797`, then Facebook, copy); order CTA
+  (`wa.me/212768533129`, then Facebook, copy); order CTA
   « Commander sur WhatsApp » intact; 24 grid-card share overlays unchanged;
   `waShare()` gone, `share.wa` still used by the menu (no orphan key);
   OCR of the rendered `.pd-ctas` shows the four expected controls and no
@@ -322,7 +322,7 @@ Investigation first (read-only probes), then code. Root cause recorded per item.
 - [x] (a) **Technical content**: card meta line prints the product's characteristics
       (`SKU · label: value · …`, from `specs`, falling back to `attributes`).
 - [x] (b) **Links**: every product card keeps its link to the website product page and
-      gains a direct WhatsApp link (`wa.me/212777668797`, prefilled name + reference).
+      gains a direct WhatsApp link (`wa.me/212768533129`, prefilled name + reference).
 - [x] (c) **Reference audit**: diff the reference sommaire (44 pp, 48 families) against
       what we print; record the result below. Reference-only content that can be
       reproduced **without supplier identity or invented products** is added; supplier
@@ -334,7 +334,7 @@ Investigation first (read-only probes), then code. Root cause recorded per item.
 
 - **Verified 2026-12-29**: build 54 pages / 10.2 MB; probe green (markers ordered,
       252/252 names on their page, sommaire bars, leak scan, 0 emoji); `qpdf --qdf` audit:
-      exactly 252 site + 252 `wa.me/212777668797` URI annotations, 0 others; `pdftotext`
+      exactly 252 site + 252 `wa.me/212768533129` URI annotations, 0 others; `pdftotext`
       shows the new `SKU · label: value` meta lines; `tools/ref_audit.py` **PASS** — all 50
       sommaire families + 8 sections map to what we publish, each match tiered
       (exact/tokens/keyword/description); nuancier swatch artwork excluded (broker rule);

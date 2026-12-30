@@ -177,7 +177,7 @@ Layout mirrors this site's system on A4:
       name, mini swatch strip for multi-color products, one meta line
       `SKU · label: value · …` with clean `NP-` SKU from `cleanSku()`).
       **Every card carries two links**: the image + body → the product page on
-      our site, and an amber WhatsApp badge top-right → `wa.me/212777668797`.
+      our site, and an amber WhatsApp badge top-right → `wa.me/212768533129`.
       Sections with color-rich materials append **original vector Nuancier
       pages** built from `assets/js/swatches.js` (**SUPPORTS SOUPLES**:
       ORACAL® 651 57 colors + VECTOR® Tape-651 56 colors; **SUPPORTS RIGIDES**:

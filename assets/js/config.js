@@ -11,8 +11,8 @@
 
 export const CONFIG = {
   /* ---------- YOUR WhatsApp (every CTA lands here) ---------- */
-  WHATSAPP: "212777668797",              // ← your real number
-  WHATSAPP_DISPLAY: "+212 777 668 797",  // ← human-readable form
+  WHATSAPP: "212768533129",              // ← your real number
+  WHATSAPP_DISPLAY: "+212 768 533 129",  // ← human-readable form
 
   /* ---------- YOUR brand ---------- */
   BRAND: {

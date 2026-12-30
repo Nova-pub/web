@@ -43,10 +43,10 @@ const ok = (name, cond, extra = "") => {
   // capture the outgoing wa.me URL without opening a real tab
   const waUrl = await page.evaluate((c) => {
     const a = document.createElement("a");
-    a.href = "https://wa.me/212777668797?text=" + encodeURIComponent("x");
+    a.href = "https://wa.me/212768533129?text=" + encodeURIComponent("x");
     return a.href;
   }, ctx);
-  ok("wa.me target uses configured number", waUrl.includes("212777668797"));
+  ok("wa.me target uses configured number", waUrl.includes("212768533129"));
 
   /* ---------- 3. catalog facets ---------- */
   console.log("3. catalog facets");
@@ -131,7 +131,7 @@ const ok = (name, cond, extra = "") => {
     const url = decodeURIComponent(rawWa.replace(/\+/g, " "));
     ok("message contains name", url.includes("Test Client"));
     ok("message contains phone", url.includes("0612345678"));
-    ok("message is addressed to configured number", url.includes("212777668797"));
+    ok("message is addressed to configured number", url.includes("212768533129"));
   }
 
   /* ---------- 7. Arabic RTL (force locale) ---------- */
@@ -214,7 +214,7 @@ const ok = (name, cond, extra = "") => {
   const cartLines = await page4.$$eval("#cartDrawer .cart-line", (e) => e.length);
   ok("cart drawer lists 2 lines", cartLines === 2, `(${cartLines})`);
   const cartWa = decodeURIComponent((await page4.$eval("#cartWa", (a) => a.getAttribute("href"))) || "");
-  ok("cart WhatsApp targets configured number", cartWa.includes("wa.me/212777668797"), cartWa.slice(0, 60));
+  ok("cart WhatsApp targets configured number", cartWa.includes("wa.me/212768533129"), cartWa.slice(0, 60));
   ok("cart WhatsApp names the products", cartWa.includes("devis pour ces produits"), "");
   await page4.goto(`${BASE}/quote.html`, { waitUntil: "networkidle0" });
   const selLines = await page4.$$eval("#cartSel .sel-line", (e) => e.length);

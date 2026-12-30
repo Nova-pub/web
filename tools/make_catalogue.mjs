@@ -48,7 +48,7 @@ const SITE = grab(/SITE_URL: *"([^"]+)"/, "https://YOUR-USERNAME.github.io/YOUR-
 const SITE_LABEL = /YOUR-USERNAME|YOUR-REPO/i.test(SITE) ? "Catalogue en ligne" : SITE;
 const BRAND = grab(/BRAND:[\s\S]*?name:[\s]*"([^"]+)"/, "NOVAPUB");
 const WA = grab(/WHATSAPP_DISPLAY: *"([^"]+)"/, "");
-const WA_TEL = grab(/WHATSAPP: *"([^"]+)"/, "212777668797").replace(/\D/g, "");
+const WA_TEL = grab(/WHATSAPP: *"([^"]+)"/, "212768533129").replace(/\D/g, "");
 const TAGLINE = grab(/tagline:[\s]*\{[\s]*fr:[\s]*"([^"]+)"/, "Matériaux publicitaires au Maroc");
 const dateStr = new Date().toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" });
 
@@ -318,18 +318,18 @@ const TOTAL = pageNo + 1;       // + back cover
 
 /* ------------------------------------------------------------ broker-leak patterns (mirror of check_site.py) */
 /* pdftotext may interleave flex siblings around our own number
-   ("+212 777 668" … "797") — strip the whole own-number span first,
+   ("+212 768 533" … "129") — strip the whole own-number span first,
    tolerating up to 60 chars of extraction noise, then any remnant of
    our unique digit prefix. */
 const stripOwn = (t) => t
-  .replace(/212[\s.-]*777[\s.-]*668[\s\S]{0,60}?797/g, " ")
-  .replace(/212[\s.-]*777[\s.-]*668/g, " ");
+  .replace(/212[\s.-]*768[\s.-]*533[\s\S]{0,60}?129/g, " ")
+  .replace(/212[\s.-]*768[\s.-]*533/g, " ");
 const LEAKS = [
   ["supplier name", /\bforbest\b/i],
   ["phone number", /\+212[\d\s().-]{7,}\d|(?<!\d)0[5-7](?:[\s.-]?\d{2}){4}(?!\d)/],
   ["e-mail address", /[\w.+-]+@[\w.-]+\.\w{2,}(?!.*\.(?:webp|jpg|jpeg|png|svg))/i],
   ["social URL", /https?:\/\/(?:www\.)?(?:facebook\.com\/(?!sharer)|instagram\.com\/|linkedin\.com\/|youtube\.com\/|tiktok\.com\/)\S*/i],
-  ["third-party WhatsApp", /wa\.me\/(?!212777668797)\d{8,}|api\.whatsapp\.com\/(?:phone=(?!212777668797)\d|\?text=)/i],
+  ["third-party WhatsApp", /wa\.me\/(?!212768533129)\d{8,}|api\.whatsapp\.com\/(?:phone=(?!212768533129)\d|\?text=)/i],
   ["supplier city", /\bSalé\b|\bTanger\b|سلا|طنجة/i],
   ["supplier SKU prefix", /\bFB26-\d+/i],
   ["raw COPY SKU suffix", /\bNP-26-\d+-COPY\b/i],

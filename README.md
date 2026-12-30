@@ -3,7 +3,7 @@
 A modular, bilingual (FR/AR), mobile-first e-catalogue with an **original
 "Ink & Amber" design**, full **SEO** (structured data, sitemap, canonical, OG/Twitter)
 and a **broker model**: every client action funnels to **YOUR WhatsApp**
-(`+212 777 668 797`) — never to any third party. The catalogue re-syncs itself
+(`+212 768 533 129`) — never to any third party. The catalogue re-syncs itself
 **every day**, regenerates the **PDF catalogue + sitemap**, and republishes on
 **free GitHub Pages hosting**.
 
@@ -16,8 +16,8 @@ and a **broker model**: every client action funnels to **YOUR WhatsApp**
 ## 1. The only file you edit: `assets/js/config.js`
 
 ```js
-WHATSAPP: "212777668797",              // ← your number (digits only, 212 first)
-WHATSAPP_DISPLAY: "+212 777 668 797",  // ← how it's shown
+WHATSAPP: "212768533129",              // ← your number (digits only, 212 first)
+WHATSAPP_DISPLAY: "+212 768 533 129",  // ← how it's shown
 BRAND: { name: "NOVAPUB", ... },       // ← your brand (header, title, footer, logo, PDF)
 DEFAULT_LOCALE: "auto",                // auto = Arabic browsers get RTL Arabic,
                                        //        everyone else gets French.
