@@ -22,8 +22,8 @@ PHONE = re.compile(r"\+212[\d\s().-]{7,}\d|(?<!\d)0[5-7](?:[\s.-]?\d{2}){4}(?!\d
 EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.\w{2,}(?!.*\.(?:webp|jpg|jpeg|png|svg))")
 # sharer endpoints and ?text= links are ours, not a third party
 SOCIAL = re.compile(r"https?://(?:www\.)?(?:facebook\.com/(?!sharer)|instagram\.com/|linkedin\.com/|youtube\.com/|tiktok\.com/)\S*", re.I)
-WA_THIRD = re.compile(r"wa\.me/(?!212777668797)\d{8,}|api\.whatsapp\.com/(?:phone=(?!212777668797)\d|\?text=)", re.I)
-MY_OWN_WA = re.compile(r"212777668797|212[\s.-]?777[\s.-]?668[\s.-]?797")
+WA_THIRD = re.compile(r"wa\.me/(?!212768533129)\d{8,}|api\.whatsapp\.com/(?:phone=(?!212768533129)\d|\?text=)", re.I)
+MY_OWN_WA = re.compile(r"212768533129|212[\s.-]?768[\s.-]?533[\s.-]?129")
 CITY = re.compile(r"\bSalé\b|\bTanger\b|(?<![\u0621-\u064A])سلا(?![\u0621-\u064A])|(?<![\u0621-\u064A])طنجة(?![\u0621-\u064A])", re.I)
 SUPPLIER_SKU = re.compile(r"\bFB26-\d+|\bNP-26-\d+-COPY\b", re.I)
 # pictographic emoji are banned everywhere client-visible (typographic
@@ -94,7 +94,10 @@ def check_leaks(path: Path, text: str) -> None:
 
 
 def main() -> int:
-    pages = sorted(ROOT.glob("*.html"))
+    # Google Search Console token files are byte-exact by Google's rules —
+    # they may not carry a doctype/title/SEO block, so exempt them here.
+    gsc = re.compile(r"^google[0-9a-f]{16,}\.html$", re.I)
+    pages = sorted(p for p in ROOT.glob("*.html") if not gsc.match(p.name))
     for p in pages:
         check_page(p)
 
