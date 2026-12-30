@@ -31,7 +31,7 @@ export const CONFIG = {
      Default = the documented GitHub Pages placeholder; replace both
      here and in robots.txt/sitemap.xml (tools/set_site_url.sh does
      all files at once). */
-  SITE_URL: "https://YOUR-USERNAME.github.io/YOUR-REPO",
+  SITE_URL: "https://nova-pub.github.io/web",
 
   /* ---------- source catalog (PRIVATE: used only by the daily sync
      pipeline in tools/sync_catalog.py — never shipped to browsers

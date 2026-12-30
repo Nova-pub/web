@@ -9,4 +9,4 @@ Disallow: /*?cat=
 User-agent: GPTBot
 Allow: /
 
-Sitemap: https://YOUR-USERNAME.github.io/YOUR-REPO/sitemap.xml
+Sitemap: https://nova-pub.github.io/web/sitemap.xml
