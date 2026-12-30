@@ -822,6 +822,34 @@ const ok = (name, cond, extra = "") => {
   ok("swipe down closes the fullscreen gallery", closedDown === true);
   await page12.close();
 
+  /* ---------- 18. narrow-phone product page keeps inside the viewport ---------- */
+  console.log("18. mobile product overflow");
+  for (const lang of ["fr", "ar"]) {
+    const page13 = await browser.newPage();
+    page13.on("pageerror", (e) => errors.push(String(e)));
+    page13.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    await page13.evaluateOnNewDocument((l) => { try { localStorage.setItem("np_lang", l); } catch (e) {} }, lang);
+    const bad = [];
+    for (const w of [320, 360, 390]) {
+      await page13.setViewport({ width: w, height: 800, isMobile: true, hasTouch: true });
+      await page13.goto(`${BASE}/product.html?slug=soudal-mastics-colles`, { waitUntil: "networkidle0" });
+      await page13.waitForSelector("#pdQuoteLink");
+      const m = await page13.evaluate(() => {
+        const de = document.documentElement;
+        const wrap = document.querySelector("#pdWrap").getBoundingClientRect();
+        const ctas = [...document.querySelectorAll("#pdCtas .btn")].map((b) => b.getBoundingClientRect());
+        return {
+          over: de.scrollWidth - de.clientWidth,
+          ctaOut: ctas.some((r) => r.right > wrap.right + 1 || r.left < wrap.left - 1),
+        };
+      });
+      if (m.over > 1 || m.ctaOut) bad.push({ w, ...m });
+    }
+    ok(`product page fits 320/360/390 phone widths with long CTA label (${lang})`,
+      bad.length === 0, JSON.stringify(bad));
+    await page13.close();
+  }
+
   ok("zero console/page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 
   await browser.close();

@@ -1020,6 +1020,8 @@ html[lang="ar"] .filter-title { letter-spacing: 0; }
 
 /* ---------------------------------------------------- product detail */
 .pd { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+/* keep any wide child from blowing the grid track past the viewport */
+.pd > * { min-width: 0; }
 .pd-gallery { display: grid; gap: .8rem; position: sticky; top: 92px; }
 .pd-main {
   position: relative;
@@ -1721,6 +1723,10 @@ html[dir="rtl"] .drawer-panel { animation-name: slideInRtl; }
   .hero-mosaic { grid-template-columns: repeat(3, 1fr); }
   .section-head { align-items: start; }
   .pd-ctas .row .btn { min-width: 100%; }
+  /* long CTA labels ("Demander un devis pour ce produit") forced the whole
+     page 7px wider than a 360px phone; tighten and allow wrapping instead */
+  .pd-ctas .btn { white-space: normal; padding-inline: 1.1em; }
+  .pd-ctas .btn-lg { font-size: .95rem; padding-block: .85em; }
 }
 @media (max-width: 360px) {
   .logo-txt { display: none; }
