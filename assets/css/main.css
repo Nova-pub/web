@@ -1582,6 +1582,19 @@ html[dir="rtl"] .drawer-panel { animation-name: slideInRtl; }
   /* minmax(200px, 78vw) resolved to the 200px MIN (no free space with many
      tracks) — fixed 78vw gives the designed carousel width */
   .rail { grid-auto-columns: 78vw; }
+  /* action buttons icon-only on phones: the label ("Choisir les options" /
+     "Choisir la couleur" / "Ajouter au devis") stretched full width and
+     crowded the card — the icon alone says it; aria-label keeps it named */
+  .devis-label { display: none; }
+  .devis-chip { width: auto; min-width: 44px; min-height: 38px; }
+  #pdAddDevis { min-width: 44px; }
+  /* WhatsApp chip: icon only on phones (aria-label keeps it named) */
+  .wa-label { display: none; }
+  .p-card-actions .wa-chip { flex: 0 0 auto; min-width: 44px; min-height: 38px; justify-content: center; }
+  /* price chip + both action circles share one wrapping line — 2 compact
+     lines instead of 3 (the .p-card-row grid slot is dissolved on phones) */
+  .p-card-actions { display: flex; flex-wrap: wrap; align-items: center; }
+  .p-card-row { display: contents; }
   .bento { grid-template-columns: 1fr; }
   .bento .cat-card:nth-child(1), .bento .cat-card:nth-child(2) { grid-column: span 1; }
   .cta-band { flex-direction: column; align-items: start; }

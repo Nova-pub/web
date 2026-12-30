@@ -244,7 +244,8 @@ export async function init() {
         ${hasRequired ? 'aria-disabled="true" tabindex="-1"' : ""}>${t("p.quote")}</a>
       <div class="row pd-share-row">
         <button class="btn btn-ghost btn-lg" id="pdAddDevis" data-product-devis="${esc(p.slug)}"
-          ${hasRequired ? 'disabled aria-disabled="true"' : ""}>${icon("plus")}<span class="devis-label">${t("p.addDevis")}</span></button>
+          aria-label="${t("p.addDevis")}"
+          ${hasRequired ? 'disabled aria-disabled="true"' : ""}>${icon("cartPlus")}<span class="devis-label">${t("p.addDevis")}</span></button>
         ${shareChip(p, "is-lg")}
       </div>
     </div>
@@ -345,7 +346,10 @@ export async function init() {
       const on = hasSlugInCart(p.slug);
       devisBtn.classList.toggle("is-added", on);
       const lbl = devisBtn.querySelector(".devis-label");
-      if (lbl) lbl.textContent = on && !hasRequired ? t("p.inDevis") : t("p.addDevis");
+      if (lbl) {
+        lbl.textContent = on && !hasRequired ? t("p.inDevis") : t("p.addDevis");
+        devisBtn.setAttribute("aria-label", lbl.textContent); // label span is hidden on phones
+      }
     }
   };
 

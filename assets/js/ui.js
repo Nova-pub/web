@@ -71,6 +71,7 @@ export const ICONS = {
   help: svg(`<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.6 2.6 0 1 1 3.5 2.5c-.8.4-1.1 1-1.1 1.9"/><path d="M12 16.7h.01"/>`),
   search: svg(`<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>`),
   cart: svg(`<path d="M3 4h2.6l2.3 11h10l2.3-8H7"/><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>`),
+  cartPlus: svg(`<path d="M3 4h2.6l2.3 11h10l2.3-8H7"/><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/><path d="M13 8.5v5M10.5 11h5"/>`),
   plus: svg(`<path d="M12 5v14M5 12h14"/>`),
   image: svg(`<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.7"/><path d="m5 17 4.5-4.5L14 17l3-3 2 2"/>`),
   ruler: svg(`<path d="m3 16 13-13 5 5L8 21z"/><path d="m7 12 2 2M10 9l2 2M13 6l2 2"/>`),
@@ -463,7 +464,10 @@ export function syncDevisButtons(root = document) {
     b.classList.toggle("is-added", on);
     if (b.dataset.needsOptions === "1" || b.dataset.needsColor === "1") return;
     const lbl = b.querySelector(".devis-label") || b.querySelector("span:last-child");
-    if (lbl) lbl.textContent = on ? t("p.inDevis") : t("p.addDevis");
+    if (lbl) {
+      lbl.textContent = on ? t("p.inDevis") : t("p.addDevis");
+      b.setAttribute("aria-label", lbl.textContent); // label span is hidden on phones
+    }
   });
 }
 
@@ -596,16 +600,17 @@ export function productCard(p, opts = {}) {
         <button class="wa-chip" data-wa="product" data-intent="order"
           data-ctx='${esc(JSON.stringify(p))}' aria-label="${t("p.orderWa")}">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>
-          ${t("u.whatsapp")}
+          <span class="wa-label">${t("u.whatsapp")}</span>
         </button>
       </div>
       ${hasReq
         ? `<button class="devis-chip needs-color" data-add-devis="${esc(p.slug)}"
-            data-needs-options="1" data-needs-color="${cs ? "1" : "0"}" data-needs-non-color="${nonColorReq.length ? "1" : "0"}">
+            data-needs-options="1" data-needs-color="${cs ? "1" : "0"}" data-needs-non-color="${nonColorReq.length ? "1" : "0"}"
+            aria-label="${t(cs ? "p.chooseColor" : "p.chooseOptions")}">
             ${icon(cs ? "palette" : "sliders")}<span class="devis-label">${t(cs ? "p.chooseColor" : "p.chooseOptions")}</span>
           </button>`
-        : `<button class="devis-chip" data-add-devis="${esc(p.slug)}">
-            ${icon("plus")}<span class="devis-label">${t("p.addDevis")}</span>
+        : `<button class="devis-chip" data-add-devis="${esc(p.slug)}" aria-label="${t("p.addDevis")}">
+            ${icon("cartPlus")}<span class="devis-label">${t("p.addDevis")}</span>
           </button>`}
     </div>
   </article>`;
