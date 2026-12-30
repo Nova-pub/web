@@ -92,6 +92,7 @@ export const ICONS = {
   percent: svg(`<path d="M19 5 5 19"/><circle cx="7.6" cy="7.6" r="2.4"/><circle cx="16.4" cy="16.4" r="2.4"/>`),
   sliders: svg(`<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>`),
   close: svg(`<path d="M6 6l12 12M18 6 6 18"/>`),
+  expand: svg(`<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>`),
   send: svg(`<path d="M21 3 3 10.5l7 3 3 7z"/><path d="m10 13.5 11-10.5"/>`),
 };
 

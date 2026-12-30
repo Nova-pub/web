@@ -47,6 +47,7 @@ export async function init() {
         <button class="pd-nav pd-next" id="pdNext" aria-label="${t("p.next")}">${arrow("m9.5 5 7 7-7 7")}</button>` : ""}
       <div class="pd-lens" id="pdLens" hidden></div>
       <span class="pd-zoomhint">${icon("search")} ${t("p.zoomHint")}</span>
+      <button class="pd-full" id="pdFull" type="button" aria-label="${t("p.fullscreen")}">${icon("expand")}</button>
     </div>
     ${imgs.length > 1 ? `<div class="pd-thumbs">${imgs.map((u, i) => `
       <button class="pd-thumb ${i === 0 ? "is-active" : ""}" data-i="${i}" aria-label="${t("p.gallery")} ${i + 1}">
@@ -54,11 +55,54 @@ export async function init() {
       </button>`).join("")}</div>` : ""}`;
 
   let curIdx = 0;
+
+  /* ---- fullscreen lightbox (tap image on touch, expand button anywhere) ---- */
+  const lb = document.createElement("div");
+  lb.className = "pd-lb"; lb.id = "pdLb"; lb.hidden = true;
+  lb.tabIndex = -1;
+  lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true");
+  lb.setAttribute("aria-label", t("p.gallery"));
+  lb.innerHTML = `
+    <button class="pd-lb-close" id="pdLbClose" type="button" aria-label="${t("nav.close")}">${icon("close")}</button>
+    ${imgs.length > 1 ? `<button class="pd-lb-nav pd-lb-prev" id="pdLbPrev" type="button" aria-label="${t("p.prev")}">${arrow("m14.5 5-7 7 7 7")}</button>
+    <button class="pd-lb-nav pd-lb-next" id="pdLbNext" type="button" aria-label="${t("p.next")}">${arrow("m9.5 5 7 7-7 7")}</button>` : ""}
+    <img class="pd-lb-img" id="pdLbImg" alt="${esc(p.name)}" draggable="false" onerror="window.imgFail&&imgFail(this)">
+    <div class="pd-lb-lens" id="pdLbLens" hidden></div>
+    ${imgs.length > 1 ? `<span class="pd-lb-count" id="pdLbCount"></span>` : ""}`;
+  document.body.appendChild(lb);
+  const lbImg = $("pdLbImg"), lbLens = $("pdLbLens"), lbCount = $("pdLbCount");
+  let lbOpener = null;
+
+  const syncLb = () => {
+    if (lb.hidden) return;
+    const src = imgUrl(imgs[curIdx], "original");
+    if (lbImg.getAttribute("src") !== src) lbImg.src = src;
+    if (lbCount) lbCount.textContent = `${curIdx + 1} / ${imgs.length}`;
+  };
+  const openLb = () => {
+    if (!lb.hidden) return;
+    lbOpener = document.activeElement;
+    lb.hidden = false;
+    document.documentElement.classList.add("lb-open");
+    lbImg.src = imgUrl(imgs[curIdx], "original");
+    if (lbCount) lbCount.textContent = `${curIdx + 1} / ${imgs.length}`;
+    // focus the dialog itself so no focus ring is painted on the close button
+    lb.focus({ preventScroll: true });
+  };
+  const closeLb = () => {
+    if (lb.hidden) return;
+    lb.hidden = true;
+    lbLens.hidden = true;
+    document.documentElement.classList.remove("lb-open");
+    if (lbOpener && lbOpener.focus) lbOpener.focus({ preventScroll: true });
+  };
+
   const showImage = (i) => {
     curIdx = (i + imgs.length) % imgs.length;
     $("pdMainImg").src = imgUrl(imgs[curIdx], "original");
     $("pdGallery").querySelectorAll(".pd-thumb").forEach((x, k) =>
       x.classList.toggle("is-active", k === curIdx));
+    syncLb();
   };
   $("pdGallery").querySelectorAll(".pd-thumb").forEach((b) =>
     b.addEventListener("click", () => showImage(+b.dataset.i)));
@@ -71,35 +115,131 @@ export async function init() {
     if (e.key === "ArrowRight") showImage(isAr() ? curIdx - 1 : curIdx + 1);
   });
 
-  /* zoom lens — desktop pointer only */
+  $("pdFull").addEventListener("click", openLb);
+  $("pdLbClose").addEventListener("click", closeLb);
+  if ($("pdLbPrev")) $("pdLbPrev").addEventListener("click", () => showImage(curIdx - 1));
+  if ($("pdLbNext")) $("pdLbNext").addEventListener("click", () => showImage(curIdx + 1));
+  lb.addEventListener("click", (e) => { if (e.target === lb) closeLb(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !lb.hidden) closeLb(); });
+
+  /* swipe: left/right = next/prev (mirrored in RTL), up/down = close */
+  let touch0 = null;
+  const swallowClick = () => {
+    // a synthetic click a swipe may fire right after closing could land on
+    // the page behind the lightbox and reopen it — swallow that one click
+    const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+    document.addEventListener("click", stop, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener("click", stop, true), 250);
+  };
+  lb.addEventListener("touchstart", (e) => {
+    touch0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  lb.addEventListener("touchend", (e) => {
+    if (!touch0) return;
+    const t0 = e.changedTouches[0];
+    const dx = t0.clientX - touch0.x, dy = t0.clientY - touch0.y;
+    touch0 = null;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (Math.abs(dx) > 45 && imgs.length > 1) {
+        const fwd = isAr() ? dx > 0 : dx < 0;
+        showImage(curIdx + (fwd ? 1 : -1));
+        swallowClick();
+      }
+    } else if (Math.abs(dy) > 60) {
+      closeLb();
+      swallowClick();
+    }
+  }, { passive: true });
+
+  /* zoom lens — desktop pointer only (main image + lightbox) */
   const pdMain = $("pdMain"), lens = $("pdLens"), pdImg = $("pdMainImg");
   const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   if (pdMain && lens && fine) {
-    const Z = 2.4, L = 156;
+    const Z = 3;
+    let raf = 0, at = null;
+    const draw = () => {
+      raf = 0;
+      const mr = pdMain.getBoundingClientRect();
+      const ir = pdImg.getBoundingClientRect();
+      const cs = getComputedStyle(pdImg);
+      const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+      const padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+      const boxW = ir.width - padL - padR, boxH = ir.height - padT - padB;
+      const nw = pdImg.naturalWidth || boxW, nh = pdImg.naturalHeight || boxH;
+      const s = Math.min(boxW / nw, boxH / nh);
+      const dw = nw * s, dh = nh * s;
+      /* drawn (object-fit: contain) image origin, in .pd-main coordinates */
+      const offX = ir.left - mr.left + padL + (boxW - dw) / 2;
+      const offY = ir.top - mr.top + padT + (boxH - dh) / 2;
+      const px = clamp(at.x - offX, 0, dw), py = clamp(at.y - offY, 0, dh);
+      const L = Math.max(150, Math.min(236, Math.round(mr.width - 24)));
+      const lx = clamp(at.x, L / 2, Math.max(L / 2, mr.width - L / 2));
+      const ly = clamp(at.y, L / 2, Math.max(L / 2, mr.height - L / 2));
+      lens.hidden = false;
+      lens.style.width = `${L}px`;
+      lens.style.height = `${L}px`;
+      lens.style.left = `${lx - L / 2}px`;
+      lens.style.top = `${ly - L / 2}px`;
+      lens.style.backgroundImage = `url("${pdImg.currentSrc || pdImg.src}")`;
+      lens.style.backgroundSize = `${dw * Z}px ${dh * Z}px`;
+      lens.style.backgroundPosition = `${(at.x - (lx - L / 2)) - px * Z}px ${(at.y - (ly - L / 2)) - py * Z}px`;
+      pdMain.classList.add("is-zooming");
+    };
     pdMain.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
-      if (e.target && e.target.closest && e.target.closest(".pd-nav")) {
+      if (e.target && e.target.closest && e.target.closest(".pd-nav, .pd-full")) {
         lens.hidden = true;
         pdMain.classList.remove("is-zooming");
         return;
       }
-      const r = pdMain.getBoundingClientRect();
-      const x = Math.min(Math.max(e.clientX - r.left, 0), r.width);
-      const y = Math.min(Math.max(e.clientY - r.top, 0), r.height);
-      lens.hidden = false;
-      lens.style.width = `${L}px`;
-      lens.style.height = `${L}px`;
-      lens.style.left = `${x - L / 2}px`;
-      lens.style.top = `${y - L / 2}px`;
-      lens.style.backgroundImage = `url("${pdImg.currentSrc || pdImg.src}")`;
-      lens.style.backgroundSize = `${r.width * Z}px ${r.height * Z}px`;
-      lens.style.backgroundPosition = `${-(x * Z - L / 2)}px ${-(y * Z - L / 2)}px`;
-      pdMain.classList.add("is-zooming");
+      const mr = pdMain.getBoundingClientRect();
+      at = { x: clamp(e.clientX - mr.left, 0, mr.width), y: clamp(e.clientY - mr.top, 0, mr.height) };
+      if (!raf) raf = requestAnimationFrame(draw);
     });
     pdMain.addEventListener("pointerleave", () => {
       lens.hidden = true;
       pdMain.classList.remove("is-zooming");
     });
+  }
+  if (!fine) {
+    pdMain.addEventListener("click", (e) => {
+      if (e.target.closest(".pd-nav, .pd-full")) return;
+      openLb();
+    });
+  }
+  /* lightbox lens (desktop): magnify the fullscreen image under the cursor */
+  if (fine) {
+    const Z = 2.2;
+    let raf = 0, at = null;
+    const drawLb = () => {
+      raf = 0;
+      const r = lbImg.getBoundingClientRect();
+      if (!r.width || !r.height) { lbLens.hidden = true; return; }
+      lbLens.hidden = false;
+      const D = lbLens.offsetWidth || 280;
+      const cs = getComputedStyle(lbImg);
+      const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+      const padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+      /* content box = the photo itself (padding is the white frame) */
+      const ix = r.left + padL, iy = r.top + padT;
+      const iw = r.width - padL - padR, ih = r.height - padT - padB;
+      const px = clamp(at.x - ix, 0, iw), py = clamp(at.y - iy, 0, ih);
+      const lx = clamp(at.x, ix + D / 2, Math.max(ix + D / 2, ix + iw - D / 2));
+      const ly = clamp(at.y, iy + D / 2, Math.max(iy + D / 2, iy + ih - D / 2));
+      lbLens.style.left = `${lx - D / 2}px`;
+      lbLens.style.top = `${ly - D / 2}px`;
+      lbLens.style.backgroundImage = `url("${lbImg.currentSrc || lbImg.src}")`;
+      lbLens.style.backgroundSize = `${iw * Z}px ${ih * Z}px`;
+      lbLens.style.backgroundPosition = `${(at.x - (lx - D / 2)) - px * Z}px ${(at.y - (ly - D / 2)) - py * Z}px`;
+    };
+    lb.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      if (e.target !== lbImg) { lbLens.hidden = true; return; }
+      at = { x: e.clientX, y: e.clientY };
+      if (!raf) raf = requestAnimationFrame(drawLb);
+    });
+    lb.addEventListener("pointerleave", () => { lbLens.hidden = true; });
   }
 
   /* ---- product metadata & normalized option groups ---- */

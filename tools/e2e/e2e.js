@@ -665,6 +665,26 @@ const ok = (name, cond, extra = "") => {
   ok("RTL ArrowLeft advances to next image",
     srcLeftAr !== src0Ar && srcNextAr !== src0Ar && srcBackToLeftAr === srcLeftAr,
     JSON.stringify({ s0: src0Ar?.slice(-12), sl: srcLeftAr?.slice(-12), sn: srcNextAr?.slice(-12) }));
+  // lightbox mirrors in RTL: prev on the right, X on the left, counter stays LTR
+  await page10.click("#pdFull");
+  await page10.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
+  const lbRtl = await page10.evaluate(() => {
+    const prev = document.querySelector("#pdLbPrev").getBoundingClientRect();
+    const next = document.querySelector("#pdLbNext").getBoundingClientRect();
+    const close = document.querySelector("#pdLbClose").getBoundingClientRect();
+    const count = document.querySelector("#pdLbCount");
+    return {
+      prevRight: prev.left > next.left,
+      closeLeft: close.left < innerWidth / 2,
+      countLtr: getComputedStyle(count).direction === "ltr",
+      count: count.textContent,
+    };
+  });
+  ok("RTL lightbox mirrors arrows/close and keeps counter LTR",
+    lbRtl.prevRight && lbRtl.closeLeft && lbRtl.countLtr && /^\d+ \/ 7$/.test(lbRtl.count),
+    JSON.stringify(lbRtl));
+  await page10.click("#pdLbClose");
+  await new Promise((r) => setTimeout(r, 150));
 
   await page10.goto(`${BASE}/finder.html`, { waitUntil: "networkidle0" });
   const finderArrowFlip = await page10.evaluate(() => {
@@ -677,6 +697,130 @@ const ok = (name, cond, extra = "") => {
     page10.click("#langToggle"),
   ]); // restore FR
   await page10.close();
+
+  /* ---------- 17. product gallery fullscreen lightbox ---------- */
+  console.log("17. gallery lightbox");
+  const page11 = await browser.newPage();
+  await page11.setViewport({ width: 1360, height: 900 });
+  page11.on("pageerror", (e) => errors.push(String(e)));
+  page11.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page11.goto(`${BASE}/product.html?slug=oracal-651-vinyle-de-decoupe`, { waitUntil: "networkidle0" });
+  await page11.waitForSelector("#pdFull");
+  await page11.click("#pdFull");
+  await page11.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
+  const lb0 = await page11.evaluate(() => {
+    const img = document.querySelector("#pdLbImg");
+    return {
+      open: !document.querySelector("#pdLb").hidden,
+      lock: document.documentElement.classList.contains("lb-open"),
+      count: document.querySelector("#pdLbCount")?.textContent,
+      nw: img.naturalWidth,
+      close: !!document.querySelector("#pdLbClose"),
+    };
+  });
+  ok("expand button opens the fullscreen gallery",
+    lb0.open && lb0.lock && lb0.nw > 0 && lb0.count === "1 / 7" && lb0.close,
+    JSON.stringify({ ...lb0, nw: undefined }));
+  await page11.click("#pdLbNext");
+  await new Promise((r) => setTimeout(r, 250));
+  const lbCount = await page11.evaluate(() => document.querySelector("#pdLbCount")?.textContent);
+  ok("lightbox next arrow advances the gallery", lbCount === "2 / 7", lbCount);
+  await page11.keyboard.press("ArrowRight");
+  await new Promise((r) => setTimeout(r, 250));
+  const lbBeforeClose = await page11.evaluate(() => ({
+    count: document.querySelector("#pdLbCount")?.textContent,
+    src: document.querySelector("#pdLbImg").getAttribute("src"),
+  }));
+  await page11.click("#pdLbClose");
+  await new Promise((r) => setTimeout(r, 150));
+  const lbClosed = await page11.evaluate(() => ({
+    hidden: document.querySelector("#pdLb").hidden,
+    lock: document.documentElement.classList.contains("lb-open"),
+    main: document.querySelector("#pdMainImg").getAttribute("src"),
+  }));
+  ok("X closes the lightbox and keeps the current image in sync",
+    lbBeforeClose.count === "3 / 7" && lbClosed.hidden && !lbClosed.lock && lbClosed.main === lbBeforeClose.src,
+    JSON.stringify({ count: lbBeforeClose.count, hidden: lbClosed.hidden, lock: lbClosed.lock }));
+  await page11.click("#pdFull");
+  await page11.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
+  await page11.keyboard.press("Escape");
+  await new Promise((r) => setTimeout(r, 150));
+  const lbEsc = await page11.evaluate(() => document.querySelector("#pdLb").hidden);
+  ok("Escape closes the lightbox", lbEsc === true);
+  await page11.click("#pdFull");
+  await page11.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
+  await page11.mouse.click(6, 6);
+  await new Promise((r) => setTimeout(r, 150));
+  const lbBackdrop = await page11.evaluate(() => document.querySelector("#pdLb").hidden);
+  ok("clicking the backdrop closes the lightbox", lbBackdrop === true);
+
+  await page11.goto(`${BASE}/product.html?slug=soudal-mastics-colles`, { waitUntil: "networkidle0" });
+  await page11.waitForSelector("#pdFull");
+  await page11.click("#pdFull");
+  await page11.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
+  const lbSingle = await page11.evaluate(() => ({
+    open: !document.querySelector("#pdLb").hidden,
+    nav: !!document.querySelector("#pdLbPrev") || !!document.querySelector("#pdLbNext"),
+    count: !!document.querySelector("#pdLbCount"),
+    close: !!document.querySelector("#pdLbClose"),
+  }));
+  ok("single-image product opens lightbox without arrows/counter",
+    lbSingle.open && !lbSingle.nav && !lbSingle.count && lbSingle.close, JSON.stringify(lbSingle));
+  await page11.keyboard.press("Escape");
+  await page11.close();
+
+  // phone: tap image = fullscreen, swipe left/right = next/prev, swipe up/down = close
+  const page12 = await browser.newPage();
+  await page12.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  page12.on("pageerror", (e) => errors.push(String(e)));
+  page12.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page12.goto(`${BASE}/product.html?slug=oracal-651-vinyle-de-decoupe`, { waitUntil: "networkidle0" });
+  await page12.waitForSelector("#pdFull");
+  await new Promise((r) => setTimeout(r, 400));
+  const finePhone = await page12.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches);
+  ok("phone emulation is coarse-pointer", finePhone === false, `(${finePhone})`);
+  await page12.tap("#pdMainImg");
+  await page12.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
+  const lbPhone = await page12.evaluate(() => {
+    const img = document.querySelector("#pdLbImg");
+    const w = img.getBoundingClientRect();
+    const close = document.querySelector("#pdLbClose").getBoundingClientRect();
+    return {
+      nw: img.naturalWidth,
+      count: document.querySelector("#pdLbCount")?.textContent,
+      imgInView: w.left >= 0 && w.right <= innerWidth,
+      closeInView: close.right <= innerWidth && close.top >= 0 && close.width >= 40,
+    };
+  });
+  ok("tapping the image opens fullscreen on phone",
+    lbPhone.nw > 0 && lbPhone.count === "1 / 7" && lbPhone.imgInView && lbPhone.closeInView,
+    JSON.stringify(lbPhone));
+  const cdp = await page12.target().createCDPSession();
+  const swipe = async (x, y, dx, dy) => {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 4; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + (dx * i) / 4, y: y + (dy * i) / 4 }],
+      });
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await new Promise((r) => setTimeout(r, 250));
+  };
+  await swipe(250, 420, -170, 0);
+  const countAfterSwipe = await page12.evaluate(() => document.querySelector("#pdLbCount")?.textContent);
+  ok("swipe left advances to the next image", countAfterSwipe === "2 / 7", countAfterSwipe);
+  await swipe(195, 520, 0, -160);
+  const closedUp = await page12.evaluate(() => document.querySelector("#pdLb").hidden);
+  ok("swipe up closes the fullscreen gallery", closedUp === true);
+  await new Promise((r) => setTimeout(r, 600)); // let Chrome's post-swipe tap window pass
+  await page12.tap("#pdMainImg");
+  await page12.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
+  await swipe(195, 320, 0, 160);
+  const closedDown = await page12.evaluate(() => document.querySelector("#pdLb").hidden);
+  ok("swipe down closes the fullscreen gallery", closedDown === true);
+  await page12.close();
 
   ok("zero console/page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 

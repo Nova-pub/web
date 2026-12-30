@@ -99,10 +99,22 @@ component padding, `clamp(2rem,5vw,3.4rem)` section padding.
 
 - Main image + thumbnail strip. **Prev/next arrow buttons** overlay the main
   image (both sides), keyboard ←/→ supported, wrap-around.
-- **Zoom lens** (desktop pointer only): 170 px circle follows the cursor over
-  `.pd-main`, showing the `original` image at 2.4×; disabled on touch/mobile.
-  The lens **hides while the pointer is on `.pd-nav`** (the ‹ › arrows) and
+- **Zoom lens** (desktop pointer only): 236 px circle (`max(150px, min(236px,
+  main width - 24px))`) follows the cursor over `.pd-main`, showing the
+  letterbox-aware `object-fit: contain` image at 3×; disabled on touch/mobile.
+  The lens **hides while the pointer is on `.pd-nav` or `.pd-full`** and
   returns over the image; the arrows keep switching images (R4.5).
+- **Fullscreen lightbox (`.pd-lb`, `#pdLb`)**: the expand button (`.pd-full`,
+  top-right of the main image) opens it on every device. On touch devices
+  tapping the main image also opens it (desktop image click stays reserved
+  for the lens). Full-screen dark overlay with the `original` image, counter
+  pill (`n / total`, forced LTR in RTL pages), `X` close button (top-right,
+  mirrored in RTL), and prev/next arrows mirrored in RTL. Gestures: swipe
+  left/right = next/previous (mirrored in RTL), swipe up/down = close. Desktop:
+  ←/→ keys, `Esc` closes, backdrop click closes, and a 300 px lens at 2.2×
+  magnifies the photo under the cursor. Lightbox and main gallery stay in
+  sync (index, thumbs, main image). Single-image products open without
+  arrows/counter. `html.lb-open` locks page scroll while open.
 - Thumbs and arrows stay in sync (active thumb = current index).
 - **Unified product configurator (`#pdConfig`, rendered BEFORE `.pd-ctas`)**:
   every product with variant groups in `catalog.json` (79/252 products —

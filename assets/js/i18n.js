@@ -159,6 +159,7 @@ const STR = {
   "p.prev": ["Image précédente", "الصورة السابقة"],
   "p.next": ["Image suivante", "الصورة التالية"],
   "p.zoomHint": ["Survolez l'image pour zoomer", "مرّر فوق الصورة للتكبير"],
+  "p.fullscreen": ["Plein écran", "ملء الشاشة"],
   "p.addDevis": ["Ajouter au devis", "أضف إلى عرض الثمن"],
   "p.inDevis": ["Ajouté ✓", "مُضاف ✓"],
 
