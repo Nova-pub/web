@@ -16,7 +16,7 @@ NEW="${NEW%/}"
 
 OLD="https://YOUR-USERNAME.github.io/YOUR-REPO"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-FILES=(*.html robots.txt sitemap.xml assets/js/config.js)
+FILES=(*.html robots.txt sitemap.xml assets/js/config.js tools/sync_catalog.py tools/seo_head.py)
 
 n=0
 for f in "${FILES[@]}"; do

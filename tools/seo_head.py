@@ -4,14 +4,14 @@
 Rewrites <title>, meta description, theme-colour, font stylesheet and
 inserts the canonical + Open Graph + Twitter block before </head>.
 Run once after editing page copy:  python3 tools/seo_head.py
-The base URL placeholder https://YOUR-USERNAME.github.io/YOUR-REPO is
+The base URL placeholder https://nova-pub.github.io/web is
 rewritten later by tools/set_site_url.sh.
 """
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = "https://YOUR-USERNAME.github.io/YOUR-REPO"
+BASE = "https://nova-pub.github.io/web"
 BRAND = "NOVAPUB"
 FONTS = ('<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700'
          '&family=Space+Grotesk:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">')

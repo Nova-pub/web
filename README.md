@@ -41,20 +41,20 @@ python3 -m http.server 8000
    ```bash
    git init && git add -A && git commit -m "site"
    git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/novapub-site.git
+   git remote add origin https://github.com/Nova-pub/web.git
    git push -u origin main
    ```
 2. GitHub → repo → **Settings → Pages → Source: GitHub Actions** (once).
 3. Workflow runs: sync → PDF catalogue → OG image → publish.
-   Site: `https://YOUR-USERNAME.github.io/novapub-site/`
+   Site: `https://nova-pub.github.io/web/`
 4. Point every absolute URL at the live address (canonical, OG, JSON-LD,
    robots, sitemap, config):
    ```bash
-   bash tools/set_site_url.sh https://YOUR-USERNAME.github.io/novapub-site
+   bash tools/set_site_url.sh https://nova-pub.github.io/web
    git add -A && git commit -m "site url" && git push
    ```
 5. **Google Search Console** → *Add property* → *URL prefix* →
-   `https://YOUR-USERNAME.github.io/novapub-site/` → verify (HTML tag or
+   `https://nova-pub.github.io/web/` → verify (HTML tag or
    DNS) → **Sitemaps** → submit `sitemap.xml`.
 6. **Bing / Microsoft Webmaster Tools** → import from Google or verify →
    submit the same sitemap (Bing also feeds DuckDuckGo, Yahoo, Yandex).
@@ -63,7 +63,7 @@ python3 -m http.server 8000
    ```bash
    curl -X POST "https://api.indexnow.org/indexnow" \
      -H "Content-Type: application/json; charset=utf-8" \
-     -d '{"host":"YOUR-USERNAME.github.io","key":"<paste-key-from-GSC>","urlList":["https://YOUR-USERNAME.github.io/novapub-site/"]}'
+     -d '{"host":"nova-pub.github.io","key":"<paste-key-from-GSC>","urlList":["https://nova-pub.github.io/web/"]}'
    ```
 8. Optional but recommended: **Google Business Profile** (if you have a
    shop) and 3–5 backlinks (annuaire.ma, PagesJaunes.ma, LinkedIn).

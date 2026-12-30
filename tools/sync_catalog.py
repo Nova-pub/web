@@ -1212,7 +1212,7 @@ def main() -> int:
         log(f"   {name}: {len(new):,} bytes" + (" (changed)" if new != old else " (unchanged)"))
 
     # sitemap: static pages + every product & category URL (SEO)
-    SITE = "https://YOUR-USERNAME.github.io/YOUR-REPO"   # ← tools/set_site_url.sh rewrites this
+    SITE = "https://nova-pub.github.io/web"   # ← tools/set_site_url.sh rewrites this
     today = time.strftime("%Y-%m-%d")
     urls = [
         ("", "daily", "1.0"),
