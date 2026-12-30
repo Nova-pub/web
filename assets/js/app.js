@@ -42,6 +42,15 @@ async function boot() {
   }
   mountFab();
 
+  // DESIGN §3: .is-stuck deepens the pill shadow once the header is pinned
+  const hdrWrap = document.getElementById("site-header");
+  const hdr = hdrWrap && hdrWrap.querySelector(".site-header");
+  if (hdr) {
+    const syncStuck = () => hdr.classList.toggle("is-stuck", window.scrollY > 12);
+    addEventListener("scroll", syncStuck, { passive: true });
+    syncStuck();
+  }
+
   try {
     const mod = await (PAGES[page] || PAGES.home)();
     await mod.init();

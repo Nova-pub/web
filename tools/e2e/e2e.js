@@ -48,6 +48,25 @@ const ok = (name, cond, extra = "") => {
   }, ctx);
   ok("wa.me target uses configured number", waUrl.includes("212768533129"));
 
+  /* ---------- 1b. sticky header stays reachable on scroll ---------- */
+  console.log("1b. sticky header");
+  await page.goto(`${BASE}/index.html`, { waitUntil: "networkidle0" });
+  await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" }));
+  await new Promise((r) => setTimeout(r, 350));
+  const stick = await page.evaluate(() => {
+    const bar = document.querySelector(".nav-bar");
+    const b = bar.getBoundingClientRect();
+    return {
+      top: Math.round(b.top),
+      inView: b.bottom > 0 && b.top < window.innerHeight,
+      stuck: document.querySelector(".site-header").classList.contains("is-stuck"),
+    };
+  });
+  ok("nav-bar stays pinned after scrolling down",
+    stick.inView && stick.top >= -2 && stick.top < 44, JSON.stringify(stick));
+  ok("is-stuck shadow class applied on scroll", stick.stuck, JSON.stringify(stick));
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+
   /* ---------- 3. catalog facets ---------- */
   console.log("3. catalog facets");
   await page.goto(`${BASE}/products.html`, { waitUntil: "networkidle0" });
