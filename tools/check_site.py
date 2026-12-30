@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,6 +94,77 @@ def check_leaks(path: Path, text: str) -> None:
         fail(f"{path}: e-mail address")
 
 
+def check_sitemap_and_urls(pages: list[Path]) -> None:
+    """Sitemap, robots and canonical URLs must all point at CONFIG.SITE_URL.
+
+    The sitemap was once regenerated hourly with a placeholder host
+    (YOUR-USERNAME.github.io/YOUR-REPO), which breaks Google Search Console
+    ("Couldn't fetch" / type Unknown). Keep that from ever shipping again.
+    """
+    cfg = ROOT / "assets" / "js" / "config.js"
+    m = re.search(r'SITE_URL:\s*"([^"]+)"', cfg.read_text(encoding="utf-8"))
+    site = (m.group(1).rstrip("/") if m else "")
+    if not re.match(r"^https://[^/\s]+", site):
+        fail("config.js: SITE_URL missing or not an https URL")
+        return
+    if re.search(r"YOUR-USERNAME|YOUR-REPO|example\.com|localhost", site):
+        fail(f"config.js: placeholder SITE_URL ({site})")
+
+    # every page's canonical must live under the live site URL
+    for p in pages:
+        html = p.read_text(encoding="utf-8", errors="replace")
+        cm = re.search(r'<link rel="canonical" href="([^"]+)"', html)
+        if cm and not cm.group(1).startswith(f"{site}/"):
+            fail(f"{p.name}: canonical outside SITE_URL ({cm.group(1)[:70]})")
+
+    # sitemap.xml: well-formed, under SITE_URL, no placeholder host, unique
+    sm = ROOT / "sitemap.xml"
+    if not sm.exists():
+        fail("sitemap.xml: missing")
+        return
+    raw = sm.read_text(encoding="utf-8")
+    if re.search(r"YOUR-USERNAME|YOUR-REPO|example\.com|localhost", raw):
+        fail("sitemap.xml: contains placeholder host")
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    try:
+        root = ET.fromstring(raw)
+    except Exception as exc:  # noqa: BLE001
+        fail(f"sitemap.xml: invalid XML ({exc})")
+        return
+    if root.tag != "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset":
+        fail(f"sitemap.xml: unexpected root element {root.tag}")
+        return
+    urls = root.findall("s:url", ns)
+    if not urls:
+        fail("sitemap.xml: no <url> entries")
+        return
+    seen = set()
+    for i, u in enumerate(urls, 1):
+        loc = (u.findtext("s:loc", "", ns) or "").strip()
+        if not loc.startswith(f"{site}/"):
+            fail(f"sitemap.xml: url #{i} outside SITE_URL ({loc[:70]})")
+        if re.search(r"\s|[<>\"'{}|\\^`]", loc):
+            fail(f"sitemap.xml: url #{i} has unescaped characters ({loc[:70]})")
+        if loc in seen:
+            fail(f"sitemap.xml: duplicate url {loc[:70]}")
+        seen.add(loc)
+        lm = u.findtext("s:lastmod", "", ns)
+        if lm and not re.fullmatch(r"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2}))?", lm):
+            fail(f"sitemap.xml: url #{i} invalid lastmod {lm!r}")
+
+    # robots.txt must advertise the same sitemap (and no placeholder host)
+    rb = ROOT / "robots.txt"
+    if not rb.exists():
+        fail("robots.txt: missing")
+    else:
+        rtxt = rb.read_text(encoding="utf-8")
+        if re.search(r"YOUR-USERNAME|YOUR-REPO", rtxt):
+            fail("robots.txt: contains placeholder host")
+        if f"Sitemap: {site}/sitemap.xml" not in rtxt.splitlines():
+            fail(f"robots.txt: missing Sitemap: {site}/sitemap.xml")
+    print(f"  sitemap.xml: {len(urls)} urls under {site} + robots.txt ✓")
+
+
 def main() -> int:
     # Google Search Console token files are byte-exact by Google's rules —
     # they may not carry a doctype/title/SEO block, so exempt them here.
@@ -100,6 +172,7 @@ def main() -> int:
     pages = sorted(p for p in ROOT.glob("*.html") if not gsc.match(p.name))
     for p in pages:
         check_page(p)
+    check_sitemap_and_urls(pages)
 
     # everything a browser can load
     targets = (list(ROOT.glob("*.html"))
