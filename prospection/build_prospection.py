@@ -66,6 +66,7 @@ TYPE = {
     "Agence de marketing": "Marketing / digital",
     "Service de marketing Internet": "Marketing / digital",
     "Concepteur de sites Web": "Marketing / digital",
+    "Consultant en marketing": "Marketing / digital",
     "وكالة تسويق": "Marketing / digital",
     "Graphiste": "Design / graphisme",
     "Agence de design": "Design / graphisme",
@@ -96,6 +97,47 @@ TYPE_ORDER = [
     "Agence pub", "Design / graphisme", "Marketing / digital", "Papeterie",
     "Autre (showroom)", "Autre (déco / mobilier)",
 ]
+
+# Cœur de cible « pub & impression » : on ne garde en tournée que les commerces qui impriment
+# de la publicité ou produisent de la signalétique (et les agences/studios qui la commandent).
+CORE_TYPES = {
+    "Imprimerie", "Enseignes / signalétique", "Sérigraphie", "Impression textile",
+    "Agence pub", "Design / graphisme",
+}
+# Catégories Google qui trahissent une activité copie / secrétariat / librairie sans vraie impression pub.
+NON_PRINT_CATEGORIES = {
+    "OSM : copyshop",
+    "Prestataire fournissant des services de dactylographie",
+    "Bibliothèque",
+}
+# Noms qui sentent la librairie / papeterie / copie alors que Google classe le commerce en imprimerie.
+MIXED_NAME_PAT = re.compile(
+    r"librair|lebrer|lebrir|papet|مكتبة|وراقة|قرطاس|cyber|copie|photocop|copy|كوبي|نسخ|كتاب|ecrivain", re.I
+)
+# Mot qui trahit une vraie activité d'impression (pour distinguer « Imprimerie Papeterie X » d'une simple librairie).
+PRINT_NAME_PAT = re.compile(
+    r"imprim|print|مطبعة|طابع|طباعة|typograph|offset|serigraph|sérigraph|reliure|façonnage|faconnage|"
+    r"brochure|flyer|affiche|enseigne|signalet|textile|flocage|broderie|digital",
+    re.I,
+)
+
+
+def annex_motif(r):
+    """Motif de classement dans l'onglet « Hors cible »."""
+    cat = r["category"] or ""
+    if cat == "OSM : copyshop":
+        return "Copie / photocopie (OSM)"
+    if "dactylographie" in cat:
+        return "Dactylographie / services administratifs"
+    if cat == "Bibliothèque":
+        return "Librairie / bibliothèque"
+    if r["type"] == "Papeterie":
+        return "Papeterie / librairie / cyber"
+    if r["type"] == "Marketing / digital":
+        return "Marketing / digital (web, SEO, réseaux)"
+    if r["type"].startswith("Autre"):
+        return "Déco / showroom (hors impression)"
+    return r["type"] or "Hors cible"
 
 
 # ----------------------------------------------------------------------------- utilitaires
@@ -309,7 +351,7 @@ USER_FLAGS = {
     27: ("", "Téléphone non renseigné sur Google"),
     28: ("Oui", "Relations publiques / presse"),
     36: ("", "Doublon : fiche n°53 retirée (même fiche)"),
-    41: ("Oui", "Doublon possible : autre fiche Google « Cîme CONCEPT » (même tél.) à Aïn Chkef — adresse à confirmer"),
+    41: ("Oui", "Autre fiche Google « Cîme CONCEPT » (même tél.) à Aïn Chkef écartée comme doublon — adresse à confirmer"),
     43: ("Oui", "Magasin d'ameublement/déco (« Artis pub »)"),
     47: ("", "Montage vidéo, impression numérique, graphisme, marketing digital"),
     50: ("", "Commune d'Aïn Chkef (hors Fès urbain)"),
@@ -356,6 +398,7 @@ NEW_FLAGS = [
     ("Pixillia", "", "À 16 m de S.I.M (n°16)"),
     ("Sahih Pub", "", "Catégorie Google : imprimeur"),
     ("Design", "Oui", "Nom générique (graphiste, Rue 3) — à confirmer"),
+    ("mastudio.ma", "Oui", "Services de vidéographie & photographie (catégorie Google : imprimeur) — activité d'impression à confirmer"),
     ("مكتبة جنان الخير", "", "Adresse Google mentionne « Bab Ftouh » mais GPS côté Saiss / Aïn Chkef — suivre le GPS"),
 ]
 
@@ -415,7 +458,7 @@ def build():
         if not raw_cat and e.get("t15"):
             t = e["t15"]
             raw_cat = t[0] if isinstance(t, list) else t
-        raw_cat = raw_cat or ""
+        raw_cat = (raw_cat or "").replace("\u00a0", " ").strip()
         name = clean_name(d.get("h1") or e.get("raw_name"))
         typ = TYPE.get(raw_cat, "Autre")
         address = (d.get("address") or "").strip()
@@ -473,7 +516,7 @@ def build():
                 d = details.get(str(idx)) or {}
             valid = bool(d.get("h1"))
             name = clean_name(d.get("h1") if valid else c.get("name"))
-            raw_cat = (d.get("category") if valid and d.get("category") else c.get("category")) or ""
+            raw_cat = ((d.get("category") if valid and d.get("category") else c.get("category")) or "").replace("\u00a0", " ").strip()
             typ = TYPE.get(raw_cat) or c.get("type") or "Autre"
             address = ((d.get("address") if valid else None) or c.get("address") or "").strip()
             phone = fmt_phone((d.get("phone") if valid else None) or c.get("phone"))
@@ -538,15 +581,47 @@ def build():
             ) if x),
         ))
 
-    # priorités (une fiche « À vérifier » passe en C)
+    # ------------------------------------------------------------- cœur de cible / annexe
+    # On ne garde en tournée que les vrais acteurs « pub & impression » (imprimeries, enseignes,
+    # sérigraphie, textile, agences pub, design). Papeteries, librairies, cyber/copieurs et
+    # agences web/marketing partent dans l'onglet « Hors cible ».
+    core_rows, annex_rows = [], []
     for r in main_rows:
-        r["priority"] = "C" if r["flag"] else PRIORITY.get(r["type"], "C")
+        is_core = r["type"] in CORE_TYPES and r["category"] not in NON_PRINT_CATEGORIES
+        motif = None
+        if is_core and r["type"] == "Imprimerie":
+            nm = strip_accents(r["name"].lower())
+            # « Imprimerie Papeterie X » ou « مطبعة ومكتبة » : double activité, on garde en tournée
+            # (marquée « À vérifier »). Une librairie / papeterie / copie sans mot d'impression : annexe.
+            if MIXED_NAME_PAT.search(nm) and not PRINT_NAME_PAT.search(nm):
+                is_core = False
+                motif = "Librairie / papeterie / copie (nom sans mention d'impression)"
+        if is_core:
+            core_rows.append(r)
+        else:
+            r["motif"] = motif or annex_motif(r)
+            annex_rows.append(r)
+    main_rows = core_rows
+
+    # remarques communes
+    for r in main_rows + annex_rows:
         if not r["address"]:
             r["address"] = "Adresse non renseignée (voir GPS)"
         if not r["phone"] and "Téléphone" not in r["remark"] and not r["source"].startswith("OpenStreetMap"):
             r["remark"] = (r["remark"] + " · " if r["remark"] else "") + "Téléphone non renseigné sur Google"
-        if r["flag"] and r["flag"] != "Oui":
-            pass
+
+    # doubles activités « imprimerie + papeterie / librairie » restées dans la tournée : à vérifier
+    for r in main_rows:
+        if r["type"] == "Imprimerie" and MIXED_NAME_PAT.search(strip_accents(r["name"].lower())):
+            if not r["flag"]:
+                r["flag"] = "Oui"
+            note = "Double activité imprimerie + papeterie / librairie — vérifier la part impression publicitaire"
+            if note not in r["remark"]:
+                r["remark"] = (r["remark"] + " · " if r["remark"] else "") + note
+
+    # priorités (une fiche « À vérifier » passe en C)
+    for r in main_rows:
+        r["priority"] = "C" if r["flag"] else PRIORITY.get(r["type"], "C")
 
     # signaler les points GPS partagés par plusieurs fiches (coordonnées Google imprécises)
     coord_groups = defaultdict(list)
@@ -593,17 +668,21 @@ def build():
         r["no"] = n
 
     excl_rows.sort(key=lambda r: (r["flag"], r["orig_no"] or 999, norm_key(r["name"])))
+    annex_rows.sort(key=lambda r: (hay_rank.get(r["hay"], 99), r["dist"] if r["dist"] is not None else 999, norm_key(r["name"])))
+    for n, r in enumerate(annex_rows, 1):
+        r["no"] = n
 
     # ------------------------------------------------------------- stats / review
     stats = dict(
         total_main=len(main_rows),
+        total_annex=len(annex_rows),
         total_excl=len(excl_rows),
         hay_order=hay_order,
         hay_stats={s[0]: {"n": s[1], "median": s[2], "min": s[3], "max": s[4]} for s in hay_stats},
     )
 
     lines = []
-    lines.append(f"TOTAL À VISITER : {len(main_rows)}  |  EXCLUS : {len(excl_rows)}")
+    lines.append(f"TOTAL À VISITER : {len(main_rows)}  |  HORS CIBLE : {len(annex_rows)}  |  EXCLUS : {len(excl_rows)}")
     lines.append("")
     lines.append("== ORDRE DES QUARTIERS ==")
     for h in hay_order:
@@ -624,6 +703,10 @@ def build():
     for s, n in Counter(r["source"] for r in main_rows).items():
         lines.append(f"{s:32s} {n:3d}")
     lines.append("")
+    lines.append("== HORS CIBLE (par motif) ==")
+    for s, n in Counter(r["motif"] for r in annex_rows).most_common():
+        lines.append(f"{s:40s} {n:3d}")
+    lines.append("")
     lines.append("== EXCLUSIONS ==")
     for s, n in Counter(r["flag"] for r in excl_rows).items():
         lines.append(f"{s:24s} {n:3d}")
@@ -635,19 +718,25 @@ def build():
             f"{r['phone']:15s} | {('AV:' + r['flag']) if r['flag'] else '':6s} | {r['address'][:46]:46s} | {r['remark'][:60]}"
         )
     lines.append("")
+    lines.append("== HORS CIBLE (liste) ==")
+    for r in annex_rows:
+        lines.append(
+            f"{r['no']:3d} | {r['hay'][:24]:24s} | {r['dist']:5.2f} | {r['motif'][:32]:32s} | {r['name'][:42]:42s} | {r['phone']:15s}"
+        )
+    lines.append("")
     lines.append("== EXCLUS ==")
     for r in excl_rows:
         lines.append(f"{str(r['orig_no'] or '-'):>3s} | {r['flag']:22s} | {r['name'][:42]:42s} | {r['type'][:20]:20s} | {r['dist'] if r['dist'] is not None else '-':>5} | {r['remark']}")
     REVIEW.write_text("\n".join(lines), encoding="utf-8")
     (BUILD / "master_rows.json").write_text(json.dumps(
-        {"main": main_rows, "excl": excl_rows, "hay_order": hay_order}, ensure_ascii=False, indent=1
+        {"main": main_rows, "annex": annex_rows, "excl": excl_rows, "hay_order": hay_order}, ensure_ascii=False, indent=1
     ), encoding="utf-8")
 
-    return main_rows, excl_rows, hay_order, stats, by_hay, median
+    return main_rows, annex_rows, excl_rows, hay_order, stats, by_hay, median
 
 
 # ----------------------------------------------------------------------------- Excel
-def build_workbook(main_rows, excl_rows, hay_order, stats, by_hay, median):
+def build_workbook(main_rows, annex_rows, excl_rows, hay_order, stats, by_hay, median):
     wb = Workbook()
     thin = Side(style="thin", color="D9D4C7")
     med = Side(style="medium", color=AMBER)
@@ -687,10 +776,11 @@ def build_workbook(main_rows, excl_rows, hay_order, stats, by_hay, median):
     widths = [5, 8.5, 23, 34, 21, 23, 40, 15.5, 22, 8, 9.5, 18, 13.5, 21, 8.5, 8.5, 42, 7, 26]
     title_block(
         ws, len(headers),
-        "NOVAPUB — Prospection Fès : points de vente pub, impression & signalétique",
+        "NOVAPUB — Prospection Fès : imprimeries, publicité & signalétique",
         "Ordre de visite conseillé : quartier par quartier, en partant du Stade du Complexe Sportif de Fès (Saiss). "
-        "Priorité A = production (imprimerie, enseignes, sérigraphie, textile) · B = agences, design, digital · C = papeterie / autre / fiche à vérifier. "
-        f"Mise à jour : {TODAY} — {len(main_rows)} fiches.",
+        "Cœur de cible « pub & impression » : imprimeries, enseignes / signalétique, sérigraphie, impression textile, agences pub & design. "
+        "Priorité A = production · B = agences & design · C = fiche à vérifier. "
+        f"Papeteries, librairies, cyber/copieurs et agences web/marketing : onglet « Hors cible ». Mise à jour : {TODAY} — {len(main_rows)} fiches.",
     )
     header_row(ws, 4, headers, widths)
 
@@ -762,6 +852,55 @@ def build_workbook(main_rows, excl_rows, hay_order, stats, by_hay, median):
     dv.errorTitle = "Visité"
     ws.add_data_validation(dv)
     dv.add(f"R5:R{last}")
+
+    # ====================================================================== feuille Hors cible (annexe)
+    wsa = wb.create_sheet("Hors cible")
+    headers_a = ["N°", "Nom", "Type", "Catégorie Google", "Adresse", "Téléphone", "Site web", "Quartier",
+                 "Distance stade (km)", "Motif hors cible", "Remarque", "N° liste initiale", "Source", "Google Maps"]
+    widths_a = [6, 36, 21, 24, 42, 15.5, 22, 23, 9.5, 30, 48, 8.5, 21, 12]
+    title_block(
+        wsa, len(headers_a),
+        "Annexe — fiches hors cible : papeteries, librairies, copie et marketing digital",
+        "Ces fiches ne correspondent pas au cœur de cible « pub & impression » (pas d'impression publicitaire identifiée) : "
+        "elles ne figurent pas dans les tournées. Papeteries, librairies, cyber / photocopies, agences web / marketing, "
+        "déco / showroom et entrées de la liste initiale hors cœur y sont conservées pour traçabilité. À revoir au cas par cas.",
+    )
+    header_row(wsa, 4, headers_a, widths_a)
+    cur_hay = None
+    band = -1
+    for i, r in enumerate(annex_rows):
+        row = 5 + i
+        if r["hay"] != cur_hay:
+            cur_hay = r["hay"]
+            band += 1
+        fill = PatternFill("solid", fgColor=hay_tints[band % 2])
+        vals = [r["no"], r["name"], r["type"], r["category"], r["address"], r["phone"], "", r["hay"],
+                r["dist"], r["motif"], r["remark"], r.get("orig_no"), r["source"], "Ouvrir" if r["maps"] else ""]
+        for j, v in enumerate(vals, 1):
+            c = wsa.cell(row=row, column=j, value=v)
+            c.font = Font(name="Calibri", size=9.5, color=INK)
+            c.fill = fill
+            c.border = border_all
+            c.alignment = Alignment(vertical="top", wrap_text=j in (2, 3, 4, 5, 7, 8, 10, 11))
+            if j in (1, 9, 12, 14):
+                c.alignment = Alignment(horizontal="center", vertical="top")
+        wsa.cell(row=row, column=10).fill = PatternFill("solid", fgColor=GREY_LIGHT)
+        if r["dist"] is not None:
+            wsa.cell(row=row, column=9).number_format = "0.00"
+        if r["website"]:
+            wc = wsa.cell(row=row, column=7)
+            wc.value = re.sub(r"^https?://(www\.)?", "", r["website"]).rstrip("/")[:34]
+            wc.hyperlink = r["website"]
+            wc.font = Font(name="Calibri", size=9, color=BLUE_LINK, underline="single")
+        if r["maps"]:
+            mc = wsa.cell(row=row, column=14)
+            mc.hyperlink = r["maps"]
+            mc.font = Font(name="Calibri", size=9, color=BLUE_LINK, underline="single")
+        nl = max(est_lines(wsa.cell(row=row, column=j).value, widths_a[j - 1]) for j in (2, 3, 4, 5, 8, 10, 11))
+        wsa.row_dimensions[row].height = min(78, max(15.5, nl * 12.2 + 2.5))
+    wsa.auto_filter.ref = f"A4:N{4 + len(annex_rows)}"
+    wsa.freeze_panes = "C5"
+    wsa.sheet_view.showGridLines = False
 
     # ====================================================================== feuille Exclus
     ws2 = wb.create_sheet("Exclus")
@@ -840,6 +979,8 @@ def build_workbook(main_rows, excl_rows, hay_order, stats, by_hay, median):
     n_init_dup = sum(1 for x in excl_rows if x["source"] == "Liste initiale" and x["flag"] == "Doublon")
     n_init_hors = sum(1 for x in excl_rows if x["source"] == "Liste initiale" and x["flag"] == "Hors Fès")
     n_init_kept = init_total - n_init_dup - n_init_hors
+    n_init_annex = sum(1 for x in annex_rows if x["source"] == "Liste initiale")
+    n_init_main = n_init_kept - n_init_annex
     n_google = sum(1 for x in main_rows if x["source"].startswith("Google Maps"))
     n_osm_kept = sum(1 for x in main_rows if x["source"].startswith("OpenStreetMap"))
     n_excl_other = len(excl_rows) - n_init
@@ -848,14 +989,17 @@ def build_workbook(main_rows, excl_rows, hay_order, stats, by_hay, median):
         ("— doublons retirés", n_init_dup),
         ("— hors Fès retirés", n_init_hors),
         ("= entrées initiales retenues", n_init_kept),
-        ("Ajouts vérifiés Google Maps", n_google),
-        ("Ajouts OpenStreetMap (à confirmer)", n_osm_kept),
-        ("TOTAL À VISITER", len(main_rows)),
+        ("— dont basculées dans « Hors cible » (hors cœur pub & impression)", n_init_annex),
+        ("= entrées initiales dans « À visiter »", n_init_main),
+        ("Ajouts cœur de cible — Google Maps", n_google),
+        ("Ajouts cœur de cible — OpenStreetMap (à confirmer)", n_osm_kept),
+        ("TOTAL À VISITER (cœur pub & impression)", len(main_rows)),
         ("dont priorité A (production : imprimerie, enseignes, sérigraphie, textile)", sum(1 for x in main_rows if x["priority"] == "A")),
-        ("dont priorité B (agences pub, design, marketing/digital)", sum(1 for x in main_rows if x["priority"] == "B")),
-        ("dont priorité C (papeterie, showroom, déco, fiches à vérifier)", sum(1 for x in main_rows if x["priority"] == "C")),
+        ("dont priorité B (agences pub, design)", sum(1 for x in main_rows if x["priority"] == "B")),
+        ("dont priorité C (fiches à vérifier)", sum(1 for x in main_rows if x["priority"] == "C")),
         ("dont « À vérifier »", sum(1 for x in main_rows if x["flag"])),
-        ("Fiches écartées (toutes sources)", len(excl_rows)),
+        ("Annexe « Hors cible » (papeteries, librairies, copie, digital…)", len(annex_rows)),
+        ("Fiches écartées (doublons, hors Fès, bruit)", len(excl_rows)),
     ]
     for lab, val in kpis:
         label_val(r, lab, val, bold_value=(lab.startswith("TOTAL") or lab.startswith("=")))
@@ -931,6 +1075,14 @@ def build_workbook(main_rows, excl_rows, hay_order, stats, by_hay, median):
         label_val(r, s, n)
         r += 1
 
+    # hors cible
+    r += 1
+    block_title(r, "Hors cible — répartition par motif (détail dans l'onglet « Hors cible »)")
+    r += 1
+    for s, n in Counter(x["motif"] for x in annex_rows).most_common():
+        label_val(r, s, n)
+        r += 1
+
     # exclusions
     r += 1
     block_title(r, "Exclusions (détail dans l'onglet « Exclus »)")
@@ -950,9 +1102,11 @@ def build_workbook(main_rows, excl_rows, hay_order, stats, by_hay, median):
         "4. Compléments OpenStreetMap : uniquement les fiches sans équivalent Google, marquées « à confirmer » (pas de téléphone/horaires vérifiés).",
         "5. Distances : vol d'oiseau (Haversine) depuis le Stade du Complexe Sportif de Fès (Saiss). L'ordre de visite est donné par quartier, du plus proche au plus loin, puis par distance croissante dans chaque quartier.",
         "6. Les quartiers sont indicatifs (croisement limites OSM et adresses Google) : à ajuster selon la réalité du terrain.",
-        "7. Non retenus volontairement : librairies, agences événementielles, magasins de meubles/déco, photographes, écoles — hors cœur de cible NOVAPUB (matières et consommables pour la pub, l'impression et la signalétique).",
-        "8. Une fiche marquée « À vérifier » (enseigne douteuse, doublon probable, fiche OpenStreetMap non recoupée) est classée en priorité C : à confirmer rapidement avant d'y consacrer une tournée.",
-        "9. Plusieurs commerces partageant le même point GPS Google (El Andalous, Delta Pub, etc.) sont signalés dans la colonne Remarque : leurs coordonnées sont approximatives.",
+        "7. Onglet « À visiter » = cœur de cible « pub & impression » uniquement : imprimeries, enseignes / signalétique, sérigraphie, impression textile, agences de publicité, studios de design. Les papeteries, librairies, cyber / photocopies et agences web / marketing digital sont basculés dans l'onglet « Hors cible » (pas de tournée).",
+        "8. Les 4 entrées de la liste initiale hors cœur (showroom, déco, marketing) sont basculées dans l'onglet « Hors cible » avec leur n° initial, tout comme 8 ajouts Google nommés librairie / papeterie / copie sans mention d'impression.",
+        "9. Les doubles activités « Imprimerie Papeterie X » / « مطبعة ومكتبة » restent dans « À visiter » mais sont marquées « À vérifier » (priorité C) : vérifier la part réelle d'impression publicitaire.",
+        "10. Une fiche marquée « À vérifier » (enseigne douteuse, doublon probable, fiche OpenStreetMap non recoupée) est classée en priorité C : à confirmer rapidement avant d'y consacrer une tournée.",
+        "11. Plusieurs commerces partageant le même point GPS Google (El Andalous, Delta Pub, etc.) sont signalés dans la colonne Remarque : leurs coordonnées sont approximatives.",
     ]
     for n in notes:
         c = ws3.cell(row=r, column=1, value=n)
@@ -973,9 +1127,12 @@ def build_workbook(main_rows, excl_rows, hay_order, stats, by_hay, median):
 
     wb.properties.creator = "NOVAPUB"
     wb.properties.lastModifiedBy = "NOVAPUB"
-    wb.properties.title = "NOVAPUB — Prospection Fès : points de vente pub, impression & signalétique"
+    wb.properties.title = "NOVAPUB — Prospection Fès : imprimeries, publicité & signalétique"
     wb.properties.subject = "Liste de prospection terrain — Fès (quartier par quartier depuis le stade)"
-    wb.properties.description = f"80 entrées vérifiées, {len(main_rows) - 76} ajouts — mise à jour {TODAY}"
+    wb.properties.description = (
+        f"{n_init_main} entrées de la liste initiale + {len(main_rows) - n_init_main} ajouts ciblés pub & impression "
+        f"({len(main_rows)} à visiter) — {len(annex_rows)} fiches hors cible en annexe — mise à jour {TODAY}"
+    )
     wb.save(OUT)
     sanitize_xlsx(OUT)
 
@@ -996,9 +1153,9 @@ def sanitize_xlsx(path):
 
 
 def main():
-    main_rows, excl_rows, hay_order, stats, by_hay, median = build()
-    build_workbook(main_rows, excl_rows, hay_order, stats, by_hay, median)
-    print(f"OK — {len(main_rows)} fiches à visiter, {len(excl_rows)} exclues -> {OUT}")
+    main_rows, annex_rows, excl_rows, hay_order, stats, by_hay, median = build()
+    build_workbook(main_rows, annex_rows, excl_rows, hay_order, stats, by_hay, median)
+    print(f"OK — {len(main_rows)} fiches à visiter, {len(annex_rows)} hors cible, {len(excl_rows)} exclues -> {OUT}")
     print("Quartiers :", " → ".join(hay_order))
     print("Review :", REVIEW)
 
