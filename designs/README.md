@@ -164,38 +164,23 @@ python3 designs/build_designs.py     # Affiche 2 faces A2 + carte v1
 
 ## Rebuild
 
-From the repo root:
+From the repo root (studio-grade HTML/CSS/SVG → Chrome PDF → PyMuPDF press boxes & marks):
 
 ```bash
-python3 -m pip install -r designs/requirements.txt
-python3 designs/build_brochure_card.py   # current brochure + card v2
+python3 designs/generate_qrs.py      # vector SVG QR codes (high-contrast ink on white, EC level H)
+node designs/build_print_pro.mjs     # Chrome print-PDF render with live catalog/swatch data
+python3 designs/finalize_print.py    # TrimBox/BleedBox, crop & fold marks, OpenCV QR audit, previews, PPTX
 ```
 
-`build_brochure_card.py` regenerates everything from scratch: backgrounds,
-product tiles, QR codes, the contact icons and logo (via Inkscape), the editable
-PPTX files, the print PDFs (LibreOffice export + PyMuPDF crop/fold marks) and
-all brochure/card previews. `designs/.build/` is a throwaway working folder
-(gitignored) and is recreated on every run.
+Tools needed: Node.js + Chrome (`tools/e2e/node_modules/puppeteer-core`), plus Python packages `qrcode`, `PyMuPDF`, `Pillow`, `numpy`, `opencv-python` (`cv2`), and `python-pptx`.
 
-Tools needed beyond the Python packages: LibreOffice, poppler (`pdftoppm`),
-Inkscape. The earlier posters can be rebuilt with `build_accordion.py` /
-`build_designs.py` on the same assets.
+The legacy LibreOffice scripts (`build_brochure_card.py`, `build_accordion.py`, `build_designs.py`) remain in the folder as archival references.
 
 ## Verification
 
-- **Brochure PPTX** : 2 slides, 297 × 210 mm, metadata set (`title`, `subject`,
-  `author` NOVAPUB, empty `comments`), no library strings, no supplier leaks.
-- **Brochure print PDF** : 2 pages, 303 × 216 mm ; TrimBox 297 × 210 mm (3 mm
-  bleed), BleedBox = page ; crop marks + dashed fold marks at 151.5 mm ; fonts
-  embedded ; text layer within x = 11.4 … 285.0 mm of the trim (≥ 11.4 mm from
-  trim edges, ≥ 11.3 mm from the fold for display glyph boxes — ink starts at
-  12 mm).
-- **Card PPTX** : 2 slides, 85 × 55 mm, metadata clean.
-- **Card print PDF** : 2 pages, 91 × 61 mm ; TrimBox 85 × 55 mm ; crop marks ;
-  fonts embedded ; all text ≥ 3.7 mm from the trim edges (3 mm safe margin).
-- **QR** : WhatsApp QR decoded from the brochure print PDF page 1 (300 dpi) ;
-  site QR decoded from the card print PDF page 2 (400 dpi).
-- **Icons** : WhatsApp, e-mail and globe glyphs present on every contact block
-  (brochure cover footer, brochure back cover, card recto, card verso).
-- **Site gates pass** : `python3 tools/check_site.py` PASS,
-  `node tools/check_i18n.mjs` PASS.
+- **Brochure print PDF** (`novapub_brochure_2volets_A5_print.pdf`) : 2 pages, 303 × 216 mm (3 mm bleed), TrimBox 297 × 210 mm, BleedBox = MediaBox ; dual-pass vector crop marks + dashed amber/ink fold ticks at 151.5 mm ; 6 embedded font subsets ; leak check clean.
+- **Brochure PPTX** (`novapub_brochure_2volets_A5.pptx`) : 2 slides at 297 × 210 mm (260 dpi trimmed renders).
+- **Card print PDF** (`novapub_carte_visite_85x55_pro_print.pdf`) : 2 pages, 91 × 61 mm (3 mm bleed), TrimBox 85 × 55 mm, BleedBox = MediaBox ; dual-pass vector crop marks ; 5 embedded font subsets ; leak check clean.
+- **Card PPTX** (`novapub_carte_visite_85x55_pro.pptx`) : 2 slides at 85 × 55 mm (300 dpi trimmed renders).
+- **Vector QR codes** : Ink `#12141a` on pure white `#ffffff`, Error Correction H ; all 3 QRs decoded cleanly with OpenCV directly from rendered print PDFs (card verso site QR at 450 dpi, brochure back WA & site QRs individually at 350 dpi).
+- **Live data** : Pulls `WHATSAPP`, `SITE_URL`, `252` références, `8` familles counts, `12` marques, flagship SKUs (`NP-26-0010`, `NP-26-0019`, `NP-26-00025`), and real color swatch strips directly from `assets/js/config.js`, `assets/data/catalog.json`, and `assets/js/swatches.js`.
