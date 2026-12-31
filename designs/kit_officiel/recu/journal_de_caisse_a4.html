@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>NOVAPUB — Journal de caisse</title>
+<style>
+
+@font-face { font-family:"Space Grotesk"; font-weight:400; src:url("../../fonts/SpaceGrotesk-400.ttf") format("truetype"); }
+@font-face { font-family:"Space Grotesk"; font-weight:500; src:url("../../fonts/SpaceGrotesk-500.ttf") format("truetype"); }
+@font-face { font-family:"Space Grotesk"; font-weight:600; src:url("../../fonts/SpaceGrotesk-600.ttf") format("truetype"); }
+@font-face { font-family:"Space Grotesk"; font-weight:700; src:url("../../fonts/SpaceGrotesk-700.ttf") format("truetype"); }
+@font-face { font-family:"Inter"; font-weight:400; src:url("../../fonts/Inter-400.ttf") format("truetype"); }
+@font-face { font-family:"Inter"; font-weight:500; src:url("../../fonts/Inter-500.ttf") format("truetype"); }
+@font-face { font-family:"Inter"; font-weight:600; src:url("../../fonts/Inter-600.ttf") format("truetype"); }
+@font-face { font-family:"Inter"; font-weight:700; src:url("../../fonts/Inter-700.ttf") format("truetype"); }
+@font-face { font-family:"Tajawal"; font-weight:400; src:url("../../fonts/Tajawal-Regular.ttf") format("truetype"); }
+@font-face { font-family:"Tajawal"; font-weight:500; src:url("../../fonts/Tajawal-Medium.ttf") format("truetype"); }
+@font-face { font-family:"Tajawal"; font-weight:700; src:url("../../fonts/Tajawal-Bold.ttf") format("truetype"); }
+
+@page { size: 210mm 297mm; margin: 0; }
+* { box-sizing: border-box; margin:0; padding:0; }
+html, body { background:#fff; color:#12141a; font-family:"Inter", sans-serif;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.page { width:210mm; height:297mm; padding:13mm 13mm 10mm; display:flex; flex-direction:column; overflow:hidden; }
+.band { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; background:#12141a; color:#f7f4ee;
+  border-radius:2.6mm; padding:4.2mm 6mm; position:relative; overflow:hidden; }
+.band::after { content:""; position:absolute; left:0; right:0; bottom:0; height:1.1mm; background:#ff9f1c; }
+.brand { display:flex; align-items:center; gap:3.2mm; }
+.brand img { width:10.2mm; height:10.2mm; display:block; }
+.wordmark { font-family:"Space Grotesk"; font-weight:700; font-size:15pt; line-height:.9; letter-spacing:-.02em; }
+.wordmark em { color:#ff9f1c; font-style:normal; }
+.band .sub { font-size:5.4pt; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:#c9c5bc; margin-top:1mm; }
+.band .type { font-family:"Space Grotesk"; font-weight:700; font-size:12.5pt; color:#ff9f1c; letter-spacing:.01em; }
+
+.head { flex:0 0 auto; margin-top:7mm; display:flex; align-items:flex-end; justify-content:space-between; }
+.kicker { font-family:"Space Grotesk"; font-size:6.4pt; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#ef8c00; }
+h1 { font-family:"Space Grotesk"; font-weight:700; font-size:22pt; letter-spacing:-.02em; line-height:1; margin-top:1.6mm; }
+.head .desc { font-size:8pt; color:#3c4250; margin-top:1.6mm; max-width:100mm; line-height:1.35; }
+.meta-box { display:flex; gap:6mm; border:0.25mm solid #e6dfd3; background:#f7f4ee; border-radius:2.4mm; padding:3mm 4.2mm; }
+.meta-box .m { min-width:28mm; }
+.meta-box .lab { font-size:5.4pt; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#7a8090; }
+.meta-box .val { font-family:"Space Grotesk"; font-weight:600; font-size:8.4pt; margin-top:1.4mm; white-space:nowrap; }
+.meta-box .val .line { display:inline-block; width:24mm; border-bottom:.28mm solid #b9b1a2; height:3.4mm; }
+
+table { flex:0 0 auto; width:100%; border-collapse:collapse; margin-top:5.5mm; table-layout:fixed; }
+col.c1 { width:21mm; } col.c2 { width:19mm; } col.c3 { width:67mm; }
+col.c4 { width:26mm; } col.c5 { width:27mm; } col.c6 { width:24mm; }
+thead th {
+  background:#12141a; color:#f7f4ee; font-family:"Space Grotesk"; font-weight:700; font-size:6.6pt;
+  letter-spacing:.07em; text-transform:uppercase; padding:2.6mm 2.2mm; text-align:left;
+}
+thead th.r { text-align:right; } thead th.c { text-align:center; }
+tbody td { height:8.05mm; border-bottom:.22mm solid #ded8cc; padding:1mm 2.2mm; font-size:8pt; }
+tbody tr.report td { background:#f7f4ee; font-weight:600; }
+tbody tr.report td:first-child { font-family:"Space Grotesk"; font-size:6.6pt; text-transform:uppercase; letter-spacing:.07em; color:#3c4250; }
+tbody td.r { text-align:right; } tbody td.c { text-align:center; }
+tbody td.r, tbody td.c { font-family:"Space Grotesk"; color:#12141a; }
+tfoot td { height:9.5mm; border-top:.5mm solid #12141a; font-size:8pt; padding:1.6mm 2.2mm; }
+tfoot td.lbl { font-family:"Space Grotesk"; font-weight:700; font-size:6.8pt; letter-spacing:.08em; text-transform:uppercase; }
+tfoot td.r { text-align:right; background:#f7f4ee; font-family:"Space Grotesk"; font-weight:700; }
+
+.end { flex:0 0 auto; margin-top:auto; display:flex; align-items:flex-end; justify-content:space-between; gap:10mm; padding-top:6mm; }
+.end .note { font-size:6.6pt; color:#7a8090; line-height:1.5; max-width:92mm; }
+.end .note b { color:#12141a; font-family:"Space Grotesk"; font-size:7pt; letter-spacing:.02em; }
+.sign { width:57mm; }
+.sigline { height:13mm; border-bottom:.3mm solid #12141a; }
+.sigcap { margin-top:1.4mm; font-size:6.2pt; color:#3c4250; font-weight:500; }
+.foot { flex:0 0 auto; margin-top:4mm; padding-top:2.4mm; border-top:.25mm solid #e6dfd3; display:flex; justify-content:space-between;
+  font-size:5.5pt; color:#7a8090; white-space:nowrap; }
+.foot b { font-family:"Space Grotesk"; color:#12141a; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="band">
+    <div class="brand">
+      <img src="../assets/logo_mark_cream.png" alt="">
+      <div>
+        <div class="wordmark">NOVA<em>PUB</em></div>
+        <div class="sub">Matériaux publicitaires &amp; fournitures d'impression</div>
+      </div>
+    </div>
+    <div class="type">JOURNAL DE CAISSE</div>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="kicker">Suivi des encaissements &amp; décaissements</div>
+      <h1>Journal de caisse</h1>
+      <div class="desc">Registre chronologique des mouvements de caisse. Chaque ligne est justifiée par une pièce (reçu, facture, bon de livraison).</div>
+    </div>
+    <div class="meta-box">
+      <div class="m"><div class="lab">Période</div><div class="val"><span class="line"></span></div></div>
+      <div class="m"><div class="lab">Devise</div><div class="val">MAD</div></div>
+    </div>
+  </div>
+
+  <table>
+    <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+    <thead>
+      <tr>
+        <th class="c">Date</th>
+        <th class="c">N° pièce</th>
+        <th>Libellé</th>
+        <th class="r">Encaissement</th>
+        <th class="r">Décaissement</th>
+        <th class="r">Solde</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="report"><td colspan="5">Report à nouveau</td><td class="r"></td></tr>
+      
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+      <tr>
+        <td class="c"></td>
+        <td class="c"></td>
+        <td></td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td class="lbl" colspan="3">Totaux de la période</td>
+        <td class="r"></td>
+        <td class="r"></td>
+        <td class="r"></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="end">
+    <div class="note">
+      <b>Arrêté le :</b> ......................................................<br>
+      Le solde de caisse est arrêté à la somme de : ..............................................................<br>
+      <span style="color:#9aa0ad">Pièces justificatives jointes : ............</span>
+    </div>
+    <div class="sign">
+      <div class="sigline"></div>
+      <div class="sigcap">Le gérant — cachet et signature</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><b>NOVAPUB</b>&nbsp;&nbsp;·&nbsp;&nbsp;WhatsApp +212 768 533 129&nbsp;&nbsp;·&nbsp;&nbsp;novapub.ma@gmail.com&nbsp;&nbsp;·&nbsp;&nbsp;nova-pub.github.io/web</span>
+    <span>ICE : ............  ·  RC : ............  ·  IF : ............  ·  Patente : ............</span>
+  </div>
+</div>
+</body>
+</html>

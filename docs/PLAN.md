@@ -6,6 +6,47 @@ Gates to run before commit: `AGENTS.md §6`.
 
 ---
 
+## Round 10 — Enseigne NOVAPUB + kit documents officiels & reçu de caisse (2026-12-31)
+
+### R10.1 Enseigne de façade NOVAPUB (2000 × 600 mm)
+- [x] Design « Ink & Amber » : logo ruban N, wordmark NOVA/PUB, tagline FR + AR,
+      coordonnées WhatsApp / site, carte crème, fond perdu 10 mm, zone de sécurité.
+- [x] Livrables : SVG vectoriel, PDF 1:1 avec TrimBox/BleedBox + traits de coupe,
+      aperçu PNG, mockup façade.
+- **Accept** : aucun texte coupé (contrôle visuel), police embedded, PDF 1 page
+  aux bonnes dimensions (2040 × 640 mm MediaBox / 2000 × 600 mm TrimBox),
+  fichier téléchargeable et SVG valide.
+
+### R10.2 Kit documents officiels (DOCX éditables + PDF)
+- [x] Modèles A4 : Devis, Bon de commande, Facture, Bon de livraison,
+      Contrat de vente, Contrat de prestation de services.
+- [x] Fichier `company.json` central (coordonnées réelles du site ; mentions
+      légales ICE/RC/IF/Patente en champs à compléter, aucune invention).
+- [x] En-tête/pied de page charte NOVAPUB (logo, Space Grotesk/Inter/Tajawal,
+      encre #12141a, ambre #ff9f1c, crème #f7f4ee), tableaux de lignes, totaux,
+      blocs signatures, pagination.
+- **Accept** : chaque DOCX s'ouvre et se convertit en PDF (LibreOffice), aperçus
+  inspectés (aucun débordement, arabe correct), PDF joints.
+
+### R10.3 Reçu de caisse à imprimer
+- [x] Design A5 paysage en double sur A4 portrait (Exemplaire client + Souche),
+      ligne de découpe, champs montant en chiffres / lettres, mode de paiement,
+      signatures ; version DOCX éditable A5.
+- [x] PDF prêt à imprimer + aperçu PNG.
+- **Accept** : 2 reçus complets sur 1 page A4, aucun chevauchement, texte lisible
+  à l'impression, pied de page contact/mentions légales.
+
+- **Verified 2026-12-31**: kit `designs/kit_officiel/` — enseigne PDF 1 page
+  2040 × 640 mm (TrimBox 2000 × 600) + SVG 727 Ko + aperçus ; 6 DOCX A4
+  convertis en PDF (4 × 1 page, 2 contrats × 2 pages), aperçus inspectés,
+  métadonnées `NOVAPUB` sans signature de bibliothèque, `PAGE/NUMPAGES` dans
+  les pieds de page ; reçu A4 double 1 page (2 × A5 + ligne de découpe), A5
+  2 pages, reçu A5 éditable DOCX 1 page + PDF, journal de caisse A4 1 page ;
+  planche contact `previews/kit_officiel_contact_sheet.png` ; `check_site.py`
+  PASS et `check_i18n.mjs` PASS.
+
+---
+
 ## Round 9 — exact product gallery images, stock accuracy, SKU scrubbing (2026-12-29)
 
 ### R9.1 Fix cross-product image contamination in `tools/sync_catalog.py`

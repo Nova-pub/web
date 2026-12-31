@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NOVAPUB">
+  <path d="M16 49V15h9.5v34z" fill="#f7f4ee"/>
+  <path d="M38.5 15H48v34h-9.5z" fill="#f7f4ee"/>
+  <path d="M16 15h10.2L48 49H37.8z" fill="#ff9f1c"/>
+  <path d="M37.8 49 48 49v-9.6z" fill="#ef8c00"/>
+  <path d="M16 15h10.2L29 20.5 25.5 29z" fill="#ffb84d"/>
+  <rect x="49" y="8" width="7" height="2" rx="1" fill="#ff9f1c"/>
+  <rect x="54" y="8" width="2" height="7" rx="1" fill="#ff9f1c"/>
+</svg>

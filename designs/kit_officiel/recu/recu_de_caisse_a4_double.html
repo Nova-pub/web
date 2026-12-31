@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>NOVAPUB — Reçu de caisse (2 × A5 sur A4)</title>
+<style>
+@page { size: 210mm 297mm; margin: 0; }
+
+
+@font-face { font-family:"Space Grotesk"; font-weight:400; src:url("../../fonts/SpaceGrotesk-400.ttf") format("truetype"); }
+@font-face { font-family:"Space Grotesk"; font-weight:500; src:url("../../fonts/SpaceGrotesk-500.ttf") format("truetype"); }
+@font-face { font-family:"Space Grotesk"; font-weight:600; src:url("../../fonts/SpaceGrotesk-600.ttf") format("truetype"); }
+@font-face { font-family:"Space Grotesk"; font-weight:700; src:url("../../fonts/SpaceGrotesk-700.ttf") format("truetype"); }
+@font-face { font-family:"Inter"; font-weight:400; src:url("../../fonts/Inter-400.ttf") format("truetype"); }
+@font-face { font-family:"Inter"; font-weight:500; src:url("../../fonts/Inter-500.ttf") format("truetype"); }
+@font-face { font-family:"Inter"; font-weight:600; src:url("../../fonts/Inter-600.ttf") format("truetype"); }
+@font-face { font-family:"Inter"; font-weight:700; src:url("../../fonts/Inter-700.ttf") format("truetype"); }
+@font-face { font-family:"Tajawal"; font-weight:400; src:url("../../fonts/Tajawal-Regular.ttf") format("truetype"); }
+@font-face { font-family:"Tajawal"; font-weight:500; src:url("../../fonts/Tajawal-Medium.ttf") format("truetype"); }
+@font-face { font-family:"Tajawal"; font-weight:700; src:url("../../fonts/Tajawal-Bold.ttf") format("truetype"); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background:#fff; color:#12141a; font-family:"Inter", sans-serif;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+body { position:relative; }
+.receipt {
+  position:relative; width:210mm; overflow:hidden;
+  background:#fff; display:flex; flex-direction:column;
+}
+.band {
+  position:relative; flex:0 0 24.5mm; height:24.5mm; background:#12141a; color:#f7f4ee;
+  display:flex; align-items:center; justify-content:space-between; padding:0 9mm 0.8mm;
+}
+.band::after { content:""; position:absolute; left:0; right:0; bottom:0; height:1.3mm; background:#ff9f1c; }
+.brand { display:flex; align-items:center; gap:4mm; }
+.brand img { width:12.2mm; height:12.2mm; display:block; }
+.wordmark { font-family:"Space Grotesk"; font-weight:700; font-size:19.5pt; line-height:.88; letter-spacing:-.025em; }
+.wordmark em { color:#ff9f1c; font-style:normal; }
+.tag { font-size:5.35pt; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:#c9c5bc; margin-top:1.4mm; white-space:nowrap; }
+.ar { font-family:"Tajawal"; font-size:6.8pt; color:#ffcf85; margin-top:.5mm; line-height:1.15; }
+.doc-type { text-align:right; padding-top:.4mm; }
+.doc-type h1 { font-family:"Space Grotesk"; font-weight:700; font-size:16.5pt; color:#ff9f1c; line-height:1; letter-spacing:.005em; }
+.doc-type .copy {
+  display:inline-block; margin-top:2mm; font-size:5.9pt; font-weight:700; letter-spacing:.13em;
+  text-transform:uppercase; background:#ff9f1c; color:#12141a; padding:1.15mm 3mm 1.05mm; border-radius:99mm;
+}
+.receipt.souche .doc-type .copy { background:transparent; color:#f7f4ee; border:.25mm solid rgba(247,244,238,.65); padding:1mm 2.8mm .9mm; }
+
+.body { flex:1 1 auto; padding:5mm 9mm 3.4mm; display:flex; flex-direction:column; justify-content:space-between; }
+
+.lab { font-size:5.9pt; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#7a8090; white-space:nowrap; }
+.lab.dark { color:#3c4250; }
+.lab-soft { font-weight:500; letter-spacing:.05em; color:#9aa0ad; text-transform:none; }
+.blank { display:inline-block; border-bottom:.32mm solid #c3bcae; height:4.4mm; vertical-align:bottom; }
+.blank.fill { flex:1 1 auto; width:auto; min-width:20mm; }
+.blank.w22 { width:22mm; height:3.6mm; }
+.blank.w34 { width:34mm; }
+.blank.w38 { width:38mm; }
+.blank.w40 { width:40mm; }
+.val { font-family:"Space Grotesk"; font-weight:600; font-size:9.6pt; line-height:1; padding-bottom:.3mm; }
+
+.meta-row { display:flex; align-items:flex-end; gap:9mm; }
+.meta-field { display:flex; align-items:flex-end; gap:2.2mm; }
+.meta-field .lab { padding-bottom:1.1mm; }
+
+.field.big { display:flex; align-items:flex-end; gap:2.6mm; }
+.field.big .lab { padding-bottom:1.2mm; }
+
+.main { display:flex; gap:5mm; height:39.8mm; }
+.amount-panel {
+  position:relative; flex:1 1 auto; height:100%; background:#f7f4ee; border-radius:3.2mm;
+  padding:3.6mm 4.6mm 3.4mm 6mm; display:flex; flex-direction:column;
+}
+.amount-panel::before {
+  content:""; position:absolute; left:0; top:4.4mm; bottom:4.4mm; width:1.4mm; background:#ff9f1c; border-radius:2mm;
+}
+.amount-row { display:flex; align-items:flex-end; gap:2.5mm; margin-top:2.2mm; }
+.amount-line { flex:1 1 auto; height:10.0mm; border-bottom:.5mm solid #2a2c33; }
+.cur { font-family:"Space Grotesk"; font-weight:700; font-size:13pt; line-height:1; padding-bottom:.8mm; color:#12141a; }
+.letter-line { border-bottom:.3mm solid #b9b1a2; height:5.9mm; margin-top:1.7mm; }
+
+.pay-panel {
+  flex:0 0 62mm; height:100%; border:.3mm solid #ddd6c9; border-radius:3.2mm;
+  padding:3.6mm 4.6mm 3.2mm; display:flex; flex-direction:column; justify-content:space-between;
+}
+.pay { display:flex; align-items:center; gap:2.4mm; font-size:8.1pt; font-weight:500; color:#12141a; line-height:1.1; }
+.pay .box { width:3.3mm; height:3.3mm; flex:0 0 3.3mm; border:.32mm solid #12141a; border-radius:.7mm; display:inline-block; }
+
+.bottom { display:flex; align-items:flex-end; justify-content:space-between; gap:8mm; }
+.fait { display:flex; align-items:flex-end; gap:2.2mm; padding-bottom:.4mm; }
+.signs { display:flex; gap:8mm; }
+.sign { width:57mm; }
+.sigline { height:10.0mm; border-bottom:.34mm solid #12141a; }
+.sigcap { margin-top:1.4mm; font-size:6.2pt; color:#3c4250; font-weight:500; }
+
+.recipt-foot {
+  flex:0 0 7.2mm; height:7.2mm; background:#f7f4ee; border-top:.28mm solid #e6dfd3;
+  display:flex; align-items:center; justify-content:space-between; padding:0 9mm;
+  font-size:5.55pt; color:#6f7584; letter-spacing:.005em; white-space:nowrap;
+}
+.recipt-foot b { font-family:"Space Grotesk"; color:#12141a; letter-spacing:.02em; }
+
+.cutline { position:absolute; left:0; right:0; top:148.4mm; height:0; border-top:.3mm dashed #b9b2a6; z-index:5; }
+
+.receipt { height: 148.4mm; }
+
+</style>
+</head>
+<body class="page-a4">
+
+<section class="receipt client">
+  <header class="band">
+    <div class="brand">
+      <img src="../assets/logo_mark_cream.png" alt="">
+      <div>
+        <div class="wordmark">NOVA<em>PUB</em></div>
+        <div class="tag">Matériaux publicitaires &amp; fournitures d'impression</div>
+        <div class="ar" dir="rtl" lang="ar">مواد إشهارية ومستلزمات الطباعة في المغرب</div>
+      </div>
+    </div>
+    <div class="doc-type">
+      <h1>REÇU DE CAISSE</h1>
+      <span class="copy">Exemplaire client</span>
+    </div>
+  </header>
+
+  <div class="body">
+    <div class="meta-row">
+      <div class="meta-field"><span class="lab">N° de reçu</span><span class="blank w38"></span></div>
+      <div class="meta-field"><span class="lab">Date</span><span class="blank w34"></span></div>
+      <div class="meta-field"><span class="lab">Lieu</span><span class="val">Fès</span></div>
+    </div>
+
+    <div class="field big">
+      <span class="lab">Reçu de M. / Mme / Société</span>
+      <span class="blank fill"></span>
+    </div>
+
+    <div class="main">
+      <div class="amount-panel">
+        <div class="lab dark">Montant reçu (en chiffres)</div>
+        <div class="amount-row">
+          <span class="amount-line"></span>
+          <span class="cur">MAD</span>
+        </div>
+        <div class="lab dark" style="margin-top:3.2mm">Arrêté à la somme de (en lettres)</div>
+        <div class="letter-line"></div>
+        <div class="letter-line"></div>
+      </div>
+
+      <div class="pay-panel">
+        <div class="lab dark">Mode de paiement</div>
+        <div class="pay"><span class="box"></span><span>Espèces</span></div>
+        <div class="pay"><span class="box"></span><span>Chèque n°&nbsp;<span class="blank w22"></span></span></div>
+        <div class="pay"><span class="box"></span><span>Virement / transfert</span></div>
+        <div class="pay"><span class="box"></span><span>Carte bancaire</span></div>
+      </div>
+    </div>
+
+    <div class="field big">
+      <span class="lab">Objet / Référence <span class="lab-soft">(devis, facture, bon de commande…)</span></span>
+      <span class="blank fill"></span>
+    </div>
+
+    <div class="bottom">
+      <div class="fait">
+        <span class="lab">Fait à Fès, le</span>
+        <span class="blank w40"></span>
+      </div>
+      <div class="signs">
+        <div class="sign">
+          <div class="sigline"></div>
+          <div class="sigcap">Le client</div>
+        </div>
+        <div class="sign">
+          <div class="sigline"></div>
+          <div class="sigcap">Pour NOVAPUB — cachet et signature</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="recipt-foot">
+    <span><b>NOVAPUB</b>&nbsp;&nbsp;·&nbsp;&nbsp;WhatsApp +212 768 533 129&nbsp;&nbsp;·&nbsp;&nbsp;novapub.ma@gmail.com&nbsp;&nbsp;·&nbsp;&nbsp;nova-pub.github.io/web</span>
+    <span>ICE : ............  ·  RC : ............  ·  IF : ............  ·  Patente : ............</span>
+  </footer>
+</section>
+
+<section class="receipt souche">
+  <header class="band">
+    <div class="brand">
+      <img src="../assets/logo_mark_cream.png" alt="">
+      <div>
+        <div class="wordmark">NOVA<em>PUB</em></div>
+        <div class="tag">Matériaux publicitaires &amp; fournitures d'impression</div>
+        <div class="ar" dir="rtl" lang="ar">مواد إشهارية ومستلزمات الطباعة في المغرب</div>
+      </div>
+    </div>
+    <div class="doc-type">
+      <h1>REÇU DE CAISSE</h1>
+      <span class="copy">Souche</span>
+    </div>
+  </header>
+
+  <div class="body">
+    <div class="meta-row">
+      <div class="meta-field"><span class="lab">N° de reçu</span><span class="blank w38"></span></div>
+      <div class="meta-field"><span class="lab">Date</span><span class="blank w34"></span></div>
+      <div class="meta-field"><span class="lab">Lieu</span><span class="val">Fès</span></div>
+    </div>
+
+    <div class="field big">
+      <span class="lab">Reçu de M. / Mme / Société</span>
+      <span class="blank fill"></span>
+    </div>
+
+    <div class="main">
+      <div class="amount-panel">
+        <div class="lab dark">Montant reçu (en chiffres)</div>
+        <div class="amount-row">
+          <span class="amount-line"></span>
+          <span class="cur">MAD</span>
+        </div>
+        <div class="lab dark" style="margin-top:3.2mm">Arrêté à la somme de (en lettres)</div>
+        <div class="letter-line"></div>
+        <div class="letter-line"></div>
+      </div>
+
+      <div class="pay-panel">
+        <div class="lab dark">Mode de paiement</div>
+        <div class="pay"><span class="box"></span><span>Espèces</span></div>
+        <div class="pay"><span class="box"></span><span>Chèque n°&nbsp;<span class="blank w22"></span></span></div>
+        <div class="pay"><span class="box"></span><span>Virement / transfert</span></div>
+        <div class="pay"><span class="box"></span><span>Carte bancaire</span></div>
+      </div>
+    </div>
+
+    <div class="field big">
+      <span class="lab">Objet / Référence <span class="lab-soft">(devis, facture, bon de commande…)</span></span>
+      <span class="blank fill"></span>
+    </div>
+
+    <div class="bottom">
+      <div class="fait">
+        <span class="lab">Fait à Fès, le</span>
+        <span class="blank w40"></span>
+      </div>
+      <div class="signs">
+        <div class="sign">
+          <div class="sigline"></div>
+          <div class="sigcap">Le client</div>
+        </div>
+        <div class="sign">
+          <div class="sigline"></div>
+          <div class="sigcap">Pour NOVAPUB — cachet et signature</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="recipt-foot">
+    <span><b>NOVAPUB</b>&nbsp;&nbsp;·&nbsp;&nbsp;WhatsApp +212 768 533 129&nbsp;&nbsp;·&nbsp;&nbsp;novapub.ma@gmail.com&nbsp;&nbsp;·&nbsp;&nbsp;nova-pub.github.io/web</span>
+    <span>ICE : ............  ·  RC : ............  ·  IF : ............  ·  Patente : ............</span>
+  </footer>
+</section>
+<div class="cutline"></div>
+</body>
+</html>
