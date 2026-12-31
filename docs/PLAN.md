@@ -6,6 +6,30 @@ Gates to run before commit: `AGENTS.md §6`.
 
 ---
 
+## Round 13 — Catalogue : toutes les déclinaisons produit (couleurs, dimensions, …) (2026-12-31)
+
+### R13.1 Parseur des variantes Forbest (défaut signalé par l'utilisateur)
+- [x] `parse_variants()` lit le payload `variantGroups` embarqué dans chaque page
+      produit (groupes `dropdown`, `pill`, `color`, `button`) au lieu des seuls
+      `<select aria-label=…>` ; fallback `<select>` conservé. Les produits en
+      pastilles (ex. « Badge inox » : 4 couleurs) et les groupes multiples
+      (ex. « Plexiglass transparent PMMA » : Couleur 2 + Marque 3 + Épaisseur 9)
+      n'étaient pas captés.
+- [x] `sync_catalog.py --specs-only` régénère `assets/data/catalog.json` :
+      79 → 165 produits avec options, 99 → 236 groupes, 550 → 918 valeurs.
+- [x] `swatches.js` : libellés fournisseurs normalisés (Longeur / Longuer →
+      Longueur, Dimenstion → Dimension, Langeur / Lareur → Largeur ou Longueur
+      selon les valeurs, numbre aiments → Nombre d'aimants, etc.).
+- **Accept** : comparaison des 252 pages produits Forbest avec `catalog.json` =
+  identique (groupes + valeurs, 0 écart) ; configurateur rendu sur les 165
+  produits concernés (tous groupes + toutes valeurs), 0 erreur console ;
+  `specs` inchangées ; catalogue régénéré (probe OK).
+
+- **Verified 2026-12-31** : 252/252 produits identiques à la source ; 165 produits
+  avec options, 236 groupes, 918 valeurs ; audit DOM 165/165 (groupes + nombres
+  d'options conformes, 0 erreur) ; `catalogue.pdf` 62 pages, probe OK ;
+  e2e 103/103 ; `check_site.py` PASS ; `check_i18n.mjs` PASS (219 clés).
+
 ## Round 12 — Cachet professionnel (logo officiel) & documents sans mentions légales (2026-12-31)
 
 ### R12.1 Refonte du cachet NOVAPUB

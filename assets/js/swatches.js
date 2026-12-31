@@ -477,6 +477,20 @@ const VARIANT_LABELS = {
   "taille de matrice": "Taille de matrice",
   "type de meche": "Type de mèche",
   "circuit de controle": "Circuit de contrôle",
+  /* supplier typos seen in the catalog (Longeur, Langeur, Dimenstion, …) */
+  longeur: "Longueur",
+  longuer: "Longueur",
+  dimenstion: "Dimension",
+  "numbre aiments": "Nombre d'aimants",
+  "densite led": "Densité LED",
+  "type dos": "Dos",
+  angle: "Angle",
+  reference: "Référence",
+  conditionnement: "Conditionnement",
+  type: "Type",
+  profil: "Profil",
+  hauteur: "Hauteur",
+  fermete: "Fermeté",
 };
 
 const VARIANT_ORDER = [
@@ -486,6 +500,7 @@ const VARIANT_ORDER = [
   "modele - pitch pixel",
   "finition",
   "dos",
+  "type",
   "type de meche",
   "circuit de controle",
   "dimensions",
@@ -498,21 +513,35 @@ const VARIANT_ORDER = [
   "taille",
   "taille de matrice",
   "section",
+  "angle",
   "tension",
   "puissance",
+  "densite led",
+  "conditionnement",
+  "reference",
+  "hauteur",
+  "fermete",
+  "profil",
 ];
 
 /** Clean display label for any variant group key. */
-export function normalizeVariantLabel(rawKey) {
+export function normalizeVariantLabel(rawKey, values) {
   const s = String(rawKey ?? "").trim().replace(/\s+/g, " ");
   const k = norm(s);
   if (VARIANT_LABELS[k]) return VARIANT_LABELS[k];
+  /* "Langeur"/"Lareur" is a supplier typo for largeur or longueur: tell
+     them apart from the values (metres = length, mm/cm = width). */
+  if (k === "langeur" || k === "lareur") {
+    const vals = Array.isArray(values) ? values.map((v) => String(v ?? "").trim()) : [];
+    const byLength = vals.length > 0 && vals.every((v) => /^\d+(?:[.,]\d+)?\s*m$/i.test(v));
+    return byLength ? "Longueur" : "Largeur";
+  }
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 }
 
-function variantRank(rawKey, isColor) {
+function variantRank(rawKey, isColor, values) {
   if (isColor) return 0;
-  const label = normalizeVariantLabel(rawKey);
+  const label = normalizeVariantLabel(rawKey, values);
   const idx = VARIANT_ORDER.indexOf(norm(label));
   return idx === -1 ? 99 : idx + 1;
 }
@@ -544,7 +573,7 @@ export function getVariantGroups(product) {
     if (!values.length) continue;
 
     const isColor = isColorGroup(rawKey) && values.length >= 2;
-    const label = normalizeVariantLabel(rawKey);
+    const label = normalizeVariantLabel(rawKey, values);
     const labelNorm = norm(label);
     if (seenLabels.has(labelNorm)) continue;
     seenLabels.add(labelNorm);
@@ -555,7 +584,7 @@ export function getVariantGroups(product) {
       isColor,
       values,
       fixed: values.length === 1,
-      rank: variantRank(rawKey, isColor),
+      rank: variantRank(rawKey, isColor, values),
     };
     if (isColor) {
       group.swatches = values.map((v) => resolveSwatch(v, product.slug));

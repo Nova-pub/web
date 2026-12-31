@@ -511,13 +511,69 @@ def parse_specs(page: str) -> list[list[str]]:
     return out
 
 
+def _extract_variant_groups(page: str) -> list | None:
+    """Read the product's `variantGroups` array from the embedded RSC payload.
+
+    The page ships every option group (dropdown, pill, colour chips, buttons)
+    as escaped JSON next to the rendered HTML; reading it keeps groups that
+    are not rendered as <select> elements.
+    """
+    for marker in (r'variantGroups\":[', 'variantGroups":['):
+        i = page.find(marker)
+        if i == -1:
+            continue
+        start = i + len(marker) - 1
+        depth = 0
+        j = start
+        while j < len(page):
+            ch = page[j]
+            if ch == "[":
+                depth += 1
+            elif ch == "]":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        raw = page[start:j + 1]
+        if marker.startswith("variantGroups\\"):
+            raw = raw.replace("\\\\", "\x00").replace('\\"', '"').replace("\x00", "\\")
+        try:
+            data = json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(data, list):
+            return data
+    return None
+
+
 def parse_variants(page: str) -> dict[str, list[str]]:
     """Variant option lists of a product page (Couleur, Largeur, …).
 
-    Rendered as one <select aria-label="<group>"> per variant group; the first
-    option is the disabled placeholder. Returns {group: [value, …]}.
+    Reads every active group from the embedded `variantGroups` payload
+    (dropdown, pill, colour swatch and button pickers alike). Falls back to
+    <select aria-label="<group>"> elements when that payload is absent.
+    Returns {group: [value, …]}.
     """
     out: dict[str, list[str]] = {}
+    groups = _extract_variant_groups(page)
+    if groups is not None:
+        for g in groups:
+            if not isinstance(g, dict) or g.get("isActive") is False:
+                continue
+            group = re.sub(r"\s+", " ", str(g.get("name") or "").strip())
+            if not group:
+                continue
+            vals = []
+            for v in g.get("values") or []:
+                if not isinstance(v, dict) or v.get("isActive") is False:
+                    continue
+                val = re.sub(r"\s+", " ", str(v.get("label") or v.get("value") or "").strip())
+                if val and val not in vals:
+                    vals.append(val)
+            if vals:
+                out[group] = vals
+        if out:
+            return out
     for m in re.finditer(r'<select aria-label="([^"]+)"[^>]*>(.*?)</select>',
                          page, re.S):
         group = strip_tags(m.group(1)).strip()
