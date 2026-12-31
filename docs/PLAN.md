@@ -6,6 +6,34 @@ Gates to run before commit: `AGENTS.md §6`.
 
 ---
 
+## Round 12 — Cachet professionnel (logo officiel) & documents sans mentions légales (2026-12-31)
+
+### R12.1 Refonte du cachet NOVAPUB
+- [x] Logo officiel ruban N (tuile encre, N crème, pli ambre, repère de coupe)
+      à la place du tracé monochrome déformé ; composition rond Ø 50 mm
+      (NOVAPUB en arc, tagline au centre, FÈS · MAROC en arc inférieur).
+- [x] Déclinaisons couleur encre & ambre + 1 encre (tampon) pour le rond et
+      le rectangulaire 70 × 30 mm ; suppression de la variante ambre seule et
+      des mentions légales (ICE, RC, IF, Patente) et du lien web.
+- **Accept** : aperçu inspecté, logo reconnaissable, aucun texte coupé,
+  PDF 50 × 50 mm et 70 × 30 mm, 1 encre = N évidé dans la tuile.
+
+### R12.2 Documents, reçus et enseigne sans mentions légales ni lien web
+- [x] Suppression d'ICE / RC / IF / Patente (émetteur, client, pied de page,
+      cachet, reçus, journal), de l'adresse placeholder et du lien
+      `nova-pub.github.io/web` (documents, reçus, enseigne).
+- [x] `company.json` réduit aux données de marque & contact ; pied de page
+      « NOVAPUB · WhatsApp · e-mail · Fès, Maroc » + PAGE / NUMPAGES.
+- [x] Cachet couleur tamponné (29 mm) dans les 6 modèles A4 ; 4 × 1 page,
+      2 contrats × 2 pages ; reçus / journal / enseigne régénérés.
+- **Accept** : aucun placeholder légal ni URL dans les PDF/DOCX clients ;
+  conversion LibreOffice conforme ; métadonnées propres ; aperçus inspectés ;
+  `check_site.py` PASS, `check_i18n.mjs` PASS.
+
+- **Verified 2026-12-31**: 15 fichiers cachet (rond + rect., couleur, 1 encre,
+  tampon) ; 7 DOCX + PDF sans mentions légales ni site ; reçus A4/A5/journal
+  et enseigne régénérés ; `check_site.py` PASS, `check_i18n.mjs` PASS.
+
 ## Round 11 — Cachet officiel NOVAPUB & apposition sur les documents (2026-12-31)
 
 ### R11.1 Cachet (tampon) NOVAPUB

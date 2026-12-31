@@ -29,10 +29,6 @@ const puppeteer = require("puppeteer-core");
 const company = JSON.parse(fs.readFileSync(path.join(KIT, "company.json"), "utf8"));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const SITE_LABEL = company.website.replace(/^https?:\/\//, "").replace(/\/$/, "");
-const LEGAL_TEXT = [["ICE", "ice"], ["RC", "rc"], ["IF", "if"], ["Patente", "patente"]]
-  .map(([label, key]) => `${label} : ${String(company[key] || "").trim() || "............"}`)
-  .join("  ·  ");
 
 const CHROME = ["/usr/bin/google-chrome", "/usr/bin/chromium-browser", "/snap/bin/chromium"]
   .find((p) => fs.existsSync(p));
@@ -133,8 +129,8 @@ function receiptHtml(copy) {
   </div>
 
   <footer class="recipt-foot">
-    <span><b>NOVAPUB</b>&nbsp;&nbsp;·&nbsp;&nbsp;WhatsApp ${esc(company.phone)}&nbsp;&nbsp;·&nbsp;&nbsp;${esc(company.email)}&nbsp;&nbsp;·&nbsp;&nbsp;${esc(SITE_LABEL)}</span>
-    <span>${esc(LEGAL_TEXT)}</span>
+    <span><b>NOVAPUB</b>&nbsp;&nbsp;·&nbsp;&nbsp;WhatsApp ${esc(company.phone)}&nbsp;&nbsp;·&nbsp;&nbsp;${esc(company.email)}</span>
+    <span>${esc(company.city)}</span>
   </footer>
 </section>`;
 }
@@ -384,8 +380,8 @@ tfoot td.r { text-align:right; background:#f7f4ee; font-family:"Space Grotesk"; 
   </div>
 
   <div class="foot">
-    <span><b>NOVAPUB</b>&nbsp;&nbsp;·&nbsp;&nbsp;WhatsApp ${esc(company.phone)}&nbsp;&nbsp;·&nbsp;&nbsp;${esc(company.email)}&nbsp;&nbsp;·&nbsp;&nbsp;${esc(SITE_LABEL)}</span>
-    <span>${esc(LEGAL_TEXT)}</span>
+    <span><b>NOVAPUB</b>&nbsp;&nbsp;·&nbsp;&nbsp;WhatsApp ${esc(company.phone)}&nbsp;&nbsp;·&nbsp;&nbsp;${esc(company.email)}</span>
+    <span>${esc(company.city)}</span>
   </div>
 </div>
 </body>

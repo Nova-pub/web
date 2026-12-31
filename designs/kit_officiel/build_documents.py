@@ -28,7 +28,7 @@ from docx_kit import (  # noqa: E402
     INK2, LINE, LINE_SOFT, MUTED, ROOT, TOKEN, WHITE, add_field, add_p, add_rich,
     add_run, article_heading, body, body_regex_muted, build_furniture, cell_bg,
     cell_borders, cell_margins, cell_p, conditions_block, convert_pdf, finalize_docx,
-    items_table, legal_line, no_split, party_card, p_border, row_height, section_label,
+    items_table, no_split, party_card, p_border, row_height, section_label,
     setup_document, sidebar_total, signature_boxes, spacer, table_borders,
     table_cell_margins, table_fixed, kicker_text, title_block, two_cards, fmt_para,
 )
@@ -54,10 +54,8 @@ def emetteur_card(cell, kicker="ÉMETTEUR"):
         lines=[
             "Matériaux publicitaires & fournitures d'impression",
             "WhatsApp  " + COMPANY["phone"],
-            COMPANY["email"] + "   ·   " + COMPANY["website"].replace("https://", ""),
-            "[Adresse de l'entreprise — Fès]",
+            COMPANY["email"] + "   ·   " + COMPANY["city"],
         ],
-        footer_lines=legal_line(),
     )
 
 
@@ -67,7 +65,6 @@ def client_card(cell, kicker="CLIENT", extra_lines=None):
         ("Adresse", "[Adresse complète, ville]"),
         ("Téléphone", "[+212 …]"),
         ("E-mail", "[adresse@email]"),
-        ("ICE", "[ICE du client]"),
     ]
     if extra_lines:
         lines.extend(extra_lines)
@@ -487,9 +484,8 @@ def build_contrat_vente() -> Path:
                 "Matériaux publicitaires & fournitures d'impression",
                 ("Représenté par", "[Nom, qualité du représentant]"),
                 "WhatsApp  " + COMPANY["phone"] + "   ·   " + COMPANY["email"],
-                "[Adresse de l'entreprise — Fès]",
+                COMPANY["city"],
             ],
-            footer_lines=legal_line(),
         )
     def acheteur(c):
         party_card(
@@ -501,7 +497,6 @@ def build_contrat_vente() -> Path:
                 ("Adresse", "[Adresse complète, ville]"),
                 ("Téléphone", "[+212 …]"),
                 ("E-mail", "[adresse@email]"),
-                ("ICE", "[ICE du client]"),
             ],
         )
     two_cards(doc, vendeur, acheteur)
@@ -638,9 +633,8 @@ def build_contrat_prestation() -> Path:
                 "Matériaux publicitaires & fournitures d'impression",
                 ("Représenté par", "[Nom, qualité du représentant]"),
                 "WhatsApp  " + COMPANY["phone"] + "   ·   " + COMPANY["email"],
-                "[Adresse de l'entreprise — Fès]",
+                COMPANY["city"],
             ],
-            footer_lines=legal_line(),
         )
     def client(c):
         party_card(
@@ -652,7 +646,6 @@ def build_contrat_prestation() -> Path:
                 ("Adresse", "[Adresse complète, ville]"),
                 ("Téléphone", "[+212 …]"),
                 ("E-mail", "[adresse@email]"),
-                ("ICE", "[ICE du client]"),
             ],
         )
     two_cards(doc, prestataire, client)

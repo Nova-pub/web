@@ -17,7 +17,7 @@ Planche de présentation : `previews/kit_officiel_contact_sheet.png`.
 | `enseigne/previews/enseigne_mockup.png` | Simulation façade |
 
 Contenu : logo ruban « N », wordmark NOVA / PUB, tagline FR + AR, carte crème
-WhatsApp / e-mail / site, mention « Livraison partout au Maroc ».
+WhatsApp / e-mail / ville, mention « Livraison partout au Maroc ».
 Zone de sécurité : aucun élément à moins de 40 mm du bord de coupe.
 
 ## 2. Documents officiels A4 (DOCX éditables + PDF)
@@ -32,9 +32,11 @@ Zone de sécurité : aucun élément à moins de 40 mm du bord de coupe.
 | Contrat de prestation de services | `documents/novapub_contrat_prestation_modele.docx` | `documents/pdf/novapub_contrat_prestation_modele.pdf` | 2 |
 
 - Aperçus PNG de chaque page dans `documents/previews/`.
-- En-tête encre / ambre, logo et taglines FR + AR ; pied de page contact +
-  mentions légales + champ Word `PAGE / NUMPAGES` ; en-tête compact sur les
-  pages suivantes des contrats.
+- En-tête encre / ambre, logo et taglines FR + AR ; pied de page contact
+  (WhatsApp, e-mail, Fès, Maroc) + champ Word `PAGE / NUMPAGES` ; en-tête
+  compact sur les pages suivantes des contrats.
+- Aucun identifiant légal (ICE, RC, IF, Patente), aucune adresse précise et
+  aucun lien vers le site n'apparaissent dans les documents remis au client.
 - Styles Word réels (`Title`, `Heading 1`, `Heading 2`, `Normal`), tableaux
   natifs, cellules et blocs signatures.
 - Métadonnées propres : auteur / titre / sujet `NOVAPUB`, aucun nom de
@@ -54,54 +56,49 @@ Zone de sécurité : aucun élément à moins de 40 mm du bord de coupe.
 Chaque reçu comporte : n° de reçu, date, lieu, bénéficiaire, montant en
 chiffres (MAD) et en lettres, mode de paiement (espèces, chèque, virement,
 carte), objet / référence, signatures client et NOVAPUB, pied de page contact
-et mentions légales.
+(WhatsApp, e-mail, Fès, Maroc).
 
 ## 4. Cachet officiel NOVAPUB (tampon)
 
 | Fichier | Contenu |
 | --- | --- |
-| `cachet/cachet_novapub_50mm.svg` | Source vectorielle du cachet rond Ø 50 mm (texte converti en courbes) |
-| `cachet/cachet_novapub_50mm.pdf` | PDF 1:1 (50 × 50 mm) à fournir au fabricant de tampon ou à imprimer |
-| `cachet/cachet_novapub_50mm.png` | PNG 600 dpi, fond transparent, encre `#12141a` |
-| `cachet/cachet_novapub_50mm_stamp.png` | Même cachet avec rendu d'encre tamponnée (grain, densité) — utilisé dans les documents |
-| `cachet/cachet_novapub_50mm_ambre.svg` / `.pdf` / `.png` | Variante ambre (`#ef8c00`) pour écran, présentation ou papier |
-| `cachet/cachet_novapub_rect_70x30.svg` / `.pdf` / `.png` / `_stamp.png` | Cachet rectangulaire 70 × 30 mm (logo, tagline, contact, mentions légales) |
-| `cachet/previews/cachet_apercu.png` | Planche de présentation (rond encre, rond ambre, rectangulaire) |
+| `cachet/cachet_novapub_50mm.svg` / `.pdf` / `.png` | Cachet rond Ø 50 mm, **encre & ambre** — logo ruban N officiel, NOVAPUB en arc, FÈS · MAROC en arc inférieur, tagline au centre. PDF 1:1, PNG 600 dpi transparent |
+| `cachet/cachet_novapub_50mm_encre.svg` / `.pdf` / `.png` | Même cachet en **1 encre** (`#12141a`) : version à fournir au fabricant de tampon encreur |
+| `cachet/cachet_novapub_50mm_stamp.png` | Cachet couleur avec rendu d'encre tamponnée (grain, densité, fond transparent) — utilisé dans les documents |
+| `cachet/cachet_novapub_rect_70x30.svg` / `.pdf` / `.png` | Cachet rectangulaire 70 × 30 mm, encre & ambre : logo, NOVAPUB, tagline, WhatsApp / e-mail, FÈS · MAROC |
+| `cachet/cachet_novapub_rect_70x30_encre.svg` / `.pdf` / `.png` | Version rectangulaire 1 encre (tampon) |
+| `cachet/cachet_novapub_rect_70x30_stamp.png` | Rendu tamponné du rectangulaire |
+| `cachet/previews/cachet_apercu.png` | Planche de présentation (rond et rectangulaire, couleur et 1 encre) |
 
-Le cachet rond porte : **NOVAPUB** en arc supérieur, la tagline
-« Matériaux publicitaires & fournitures d'impression » en arc inférieur, le
-logo ruban N, **FÈS · MAROC** et les mentions légales (ICE, RC, IF, Patente)
-générées depuis `company.json`.
+Le cachet rond porte : **NOVAPUB** en arc supérieur (NOVA encre, PUB ambre),
+le logo ruban N officiel (tuile encre, N crème, pli ambre, repère de coupe),
+la tagline « Matériaux publicitaires & fournitures d'impression » sur deux
+lignes, et **FÈS · MAROC** en arc inférieur.
 
 - **Apposé dans les documents** : le cachet tamponné (`_stamp.png`, 29 mm)
   remplace le texte « Cachet et signature » dans le bloc **Pour NOVAPUB** des
   six modèles A4 (devis, facture, bon de commande, bon de livraison, contrats).
-  La facture et le devis l'affichent dans la case « Pour NOVAPUB ».
 - **Reçu de caisse** : le reçu est un formulaire vierge à remplir et signer à
   la main ; le cachet physique (PDF 1:1) s'appose au moment de la remise.
 - **Fabrication** : commander un tampon automatique rond Ø 50 mm (ou
-  rectangulaire 70 × 30 mm) à partir du PDF 1:1 correspondant.
-- **Mentions légales** : tant que `ice`, `rc`, `if`, `patente` sont vides dans
-  `company.json`, le cachet affiche `[ICE]`, `[RC]`, `[IF]`, `[Patente]`.
-  Renseigner les champs puis relancer `build_cachet.py` puis
-  `build_documents.py` : le cachet et tous les documents sont mis à jour.
+  rectangulaire 70 × 30 mm) à partir du PDF 1:1 correspondant — la version
+  « encre » (1 couleur) est celle à transmettre au fabricant.
+- **Contenu** : aucun identifiant légal (ICE, RC, IF, Patente) ni lien web.
+  Le cachet porte uniquement la marque, la tagline, la ville et les
+  coordonnées de contact (WhatsApp / e-mail sur le rectangulaire).
 
 ## 5. Données centrales & champs à compléter
 
-- `company.json` : marque, taglines, téléphone / WhatsApp, e-mail, site,
-  adresse, et champs légaux **vides** (`ice`, `rc`, `if`, `patente`, `cnss`,
-  `capital`, `bank`, `rib`).
-- Tant qu'un champ légal est vide, les documents affichent un placeholder
-  entre crochets `[ICE]`, `[RC]`, `[IF]`, `[Patente]`, `[Adresse de
-  l'entreprise — Fès]` (ou des pointillés sur le reçu / journal).
-  Dans les DOCX, les valeurs à saisir sont en couleur brune `#8A6A3B`.
-- **Pour activer les mentions légales** : renseigner `ice`, `rc`, `if`,
-  `patente` et `address` dans `company.json`, puis relancer les scripts
-  ci-dessous. Les pieds de page des documents et des reçus reprennent
-  automatiquement ces valeurs.
-- Les autres champs entre crochets des modèles (`[Raison sociale du client]`,
-  `[DEV-2026-0001]`, `[JJ/MM/AAAA]`, `[0,00]`, `[montant en lettres]`…) se
-  remplissent à l'usage dans le DOCX.
+- `company.json` : marque, taglines FR / AR, ville (`Fès, Maroc`), téléphone /
+  WhatsApp, e-mail, horaires de réponse. Aucun identifiant légal ni lien web
+  n'y figure.
+- Les documents remis au client ne portent **ni ICE, ni RC, ni IF, ni
+  Patente, ni adresse précise, ni lien vers le site** : uniquement NOVAPUB,
+  la ville, le WhatsApp et l'e-mail. Ne pas rajouter ces mentions.
+- Les champs entre crochets des modèles (`[Raison sociale du client]`,
+  `[DEV-2026-0001]`, `[JJ/MM/AAAA]`, `[0,00]`, `[montant en lettres]`,
+  `[RIB bancaire]`…) se remplissent à l'usage dans le DOCX ; ils sont en
+  couleur brune `#8A6A3B` pour les repérer.
 
 ## 6. Hypothèses & limites
 
@@ -110,13 +107,15 @@ générées depuis `company.json`.
 - Montants en dirhams marocains (MAD).
 - Les contrats sont des **modèles types** : ils ne remplacent pas une relecture
   juridique avant signature (droit applicable, clauses de résiliation, litiges).
-- Aucune information légale n'a été inventée : ICE, RC, IF, Patente et adresse
-  restent des champs à compléter.
+- Aucune mention légale (ICE, RC, IF, Patente) n'est imprimée : ces numéros
+  ne sont pas utilisés sur les documents, le cachet et les reçus.
 - Le cachet est un **cachet d'entreprise** (tampon) : il ne remplace pas la
   signature manuscrite du gérant, à apposer au-dessus ou à côté selon l'usage.
 - NOVAPUB est un intermédiaire : aucun nom, contact ou lien d'un fournisseur
   amont n'apparaît dans les fichiers ; seul le numéro WhatsApp
-  `+212 768 533 129` est utilisé.
+  `+212 768 533 129` est utilisé. Ce positionnement n'apparaît jamais dans
+  les documents clients (pas de mention de vente en ligne, de site web ou
+  d'intermédiation).
 
 ## 7. Reconstruire les fichiers
 
@@ -150,9 +149,9 @@ python3 designs/kit_officiel/make_contact_sheet.py
 
 ```
 designs/kit_officiel/
-├── company.json                 données marque & champs légaux
+├── company.json                 données marque & contact
 ├── assets/                      logo (crème sur encre, couleur, marque)
-├── cachet/                      cachet rond Ø 50 mm + rect. 70 × 30 mm (SVG, PDF, PNG)
+├── cachet/                      cachet rond Ø 50 mm + rect. 70 × 30 mm (couleur, 1 encre, tampon)
 │   └── previews/                planche de présentation du cachet
 ├── enseigne/                    PDF print + SVG + HTML + aperçus
 ├── documents/                   DOCX sources (dont reçu éditable)

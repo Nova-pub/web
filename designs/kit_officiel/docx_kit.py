@@ -28,14 +28,6 @@ ASSETS = KIT / "assets"
 COMPANY = json.loads((KIT / "company.json").read_text(encoding="utf-8"))
 
 
-def legal_line(sep="   ·   ", empty="[{label}]"):
-    """Mentions légales : valeurs de company.json si renseignées, sinon placeholder."""
-    parts = []
-    for label, key in (("ICE", "ice"), ("RC", "rc"), ("IF", "if"), ("Patente", "patente")):
-        val = str(COMPANY.get(key) or "").strip()
-        parts.append(f"{label} : {val if val else empty.format(label=label)}")
-    return sep.join(parts)
-
 # --- Tokens Ink & Amber ------------------------------------------------------
 INK = "12141A"
 INK2 = "3C4250"
@@ -539,29 +531,20 @@ def _compact_header(container, left_text, right_text):
     p1 = add_p(container, "", size=1, after=0, line=1.0)
 
 
-def _footer_content(container, *, hide_legal=False, extra_left=None):
+def _footer_content(container):
     p0 = container.paragraphs[0]
     for child in list(p0._p):
         if child.tag != qn("w:pPr"):
             p0._p.remove(child)
-    fmt_para(p0, tabs=[(CONTENT_W, "right")], after=1.2, line=1.05)
+    fmt_para(p0, tabs=[(CONTENT_W, "right")], after=0, line=1.05)
     add_run(p0, "NOVAPUB", font=DISPLAY, size=6.9, bold=True, color=INK)
-    contact = (f"   ·   WhatsApp {COMPANY['phone']}   ·   {COMPANY['email']}   ·   "
-               f"{COMPANY['website'].replace('https://', '')}")
+    contact = f"   ·   WhatsApp {COMPANY['phone']}   ·   {COMPANY['email']}   ·   {COMPANY['city']}"
     add_run(p0, contact, font=BODY, size=6.5, color=MUTED)
     add_run(p0, "\tPage ", font=BODY, size=6.5, color=MUTED)
     add_field(p0, "PAGE", "1", font=BODY, size=6.5, color=INK, bold=True)
     add_run(p0, " / ", font=BODY, size=6.5, color=MUTED)
     add_field(p0, "NUMPAGES", "1", font=BODY, size=6.5, color=INK, bold=True)
     p_border(p0, top=(0.75, LINE, 4))
-
-    p1 = add_p(container, None, after=0, line=1.05)
-    if extra_left:
-        add_run(p1, extra_left, font=BODY, size=6.2, color=MUTED)
-        add_run(p1, "   ·   ", font=BODY, size=6.2, color=MUTED)
-    if not hide_legal:
-        legal = (legal_line() + "   ·   " + str(COMPANY.get("address") or ""))
-        add_run(p1, legal, font=BODY, size=6.2, color=MUTED)
 
 
 def build_furniture(doc, *, doc_type, subtitle, compact_left, compact_right):

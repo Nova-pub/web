@@ -23,7 +23,7 @@ from docx.enum.table import WD_ALIGN_VERTICAL  # noqa: E402
 
 from docx_kit import (  # noqa: E402
     AMBER, ARABIC, BODY, COMPANY, CREAM, CREAM_ON_INK, DISPLAY, INK, INK2, LINE,
-    MUTED, OxmlElement, PPR_ORDER_Q, WHITE, add_run, cell_bg, cell_borders, legal_line,
+    MUTED, OxmlElement, PPR_ORDER_Q, WHITE, add_run, cell_bg, cell_borders,
     cell_margins, cell_p, convert_pdf, finalize_docx, fmt_para, insert_ordered,
     p_border, qn, row_height, setup_document, table_borders, table_cell_margins,
     table_fixed,
@@ -133,12 +133,11 @@ def recu_footer(doc):
     for child in list(p._p):
         if child.tag != qn("w:pPr"):
             p._p.remove(child)
-    fmt_para(p, tabs=[(CONTENT_W, "right")], before=1.6, after=1.6, line=1.0)
+    fmt_para(p, tabs=[(192.0, "right")], before=1.6, after=1.6, line=1.0)
     add_run(p, "NOVAPUB", font=DISPLAY, size=6.4, bold=True, color=INK)
-    contact = (f"   ·   WhatsApp {COMPANY['phone']}   ·   {COMPANY['email']}   ·   "
-               f"{COMPANY['website'].replace('https://', '')}")
+    contact = f"   ·   WhatsApp {COMPANY['phone']}   ·   {COMPANY['email']}"
     add_run(p, contact, font=BODY, size=5.7, color=MUTED)
-    add_run(p, "\t" + legal_line(empty="............"), font=BODY, size=5.7, color=MUTED)
+    add_run(p, "\t" + COMPANY["city"], font=BODY, size=5.7, color=MUTED)
     p_border(p, top=(0.5, LINE, 4))
     p_shading(p, CREAM)
 

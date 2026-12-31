@@ -32,7 +32,6 @@ if (!CHROME) throw new Error("Chrome executable not found");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const SITE_LABEL = company.website.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 /* Logo ruban N + repère de coupe — sans le carré encre (fond encre déjà présent). */
 const LOGO_PATHS = `
@@ -166,7 +165,7 @@ html, body { margin:0; padding:0; background:#12141a; -webkit-print-color-adjust
         <div class="pill">DEVIS SOUS 48 H</div>
         <div class="wa-label">WhatsApp</div>
         <div class="num">+212 768<br>533 129</div>
-        <div class="site">${esc(SITE_LABEL)}</div>
+        <div class="site">FÈS · MAROC</div>
         <div class="mail">${esc(company.email)}</div>
         <div class="rule"></div>
         <div class="ship">LIVRAISON PARTOUT AU MAROC</div>
