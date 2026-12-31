@@ -6,6 +6,30 @@ Gates to run before commit: `AGENTS.md §6`.
 
 ---
 
+## Round 11 — Cachet officiel NOVAPUB & apposition sur les documents (2026-12-31)
+
+### R11.1 Cachet (tampon) NOVAPUB
+- [x] Cachet rond Ø 50 mm « Ink & Amber » : logo ruban N, NOVAPUB en arc,
+      tagline en arc, FÈS · MAROC, mentions légales ICE/RC/IF/Patente depuis
+      `company.json` (placeholders entre crochets tant que vides).
+- [x] Déclinaisons : encre `#12141a` et ambre `#ef8c00` ; rectangulaire
+      70 × 30 mm ; SVG vectoriel (texte en courbes), PDF 1:1, PNG 600 dpi
+      transparent, PNG encre tamponnée.
+- **Accept** : PDF ronds 50 × 50 mm et rect. 70 × 30 mm, rendu contrôlé
+  (aucun texte coupé), placeholder lisible, planche `cachet/previews/cachet_apercu.png`.
+
+### R11.2 Apposition sur les documents
+- [x] Cachet tamponné (29 mm) dans le bloc « Pour NOVAPUB » des 6 modèles A4
+      (facture, devis, bon de commande, bon de livraison, contrats).
+- [x] Mise en page recalibrée pour tenir sur 1 page (facture, devis, bons) et
+      2 pages (contrats) sans débordement après ajout du cachet.
+- **Accept** : conversion LibreOffice 1 page / 2 pages conforme, aperçus
+  inspectés, pied de page et mentions légales intacts, métadonnées propres.
+
+- **Verified 2026-12-31**: cachet `designs/kit_officiel/cachet/` (11 fichiers +
+  aperçu) ; PDF 50 × 50 mm et 70 × 30 mm ; 6 DOCX/PDF régénérés avec cachet
+  (4 × 1 page, 2 contrats × 2 pages) ; `check_site.py` PASS, `check_i18n.mjs` PASS.
+
 ## Round 10 — Enseigne NOVAPUB + kit documents officiels & reçu de caisse (2026-12-31)
 
 ### R10.1 Enseigne de façade NOVAPUB (2000 × 600 mm)

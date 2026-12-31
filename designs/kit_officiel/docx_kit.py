@@ -753,23 +753,44 @@ def _blank(cell, *, borders=True, height_mm=None):
     pass
 
 
-def signature_boxes(doc, *, left_title, left_hint, right_title, right_hint, height=25.0):
+def signature_boxes(doc, *, left_title, left_hint, right_title, right_hint, height=25.0,
+                    left_stamp=None, right_stamp=None, stamp_mm=29.0):
+    """Deux cases signature ; un cachet PNG peut remplacer le texte d'aide d'une case."""
     t = doc.add_table(rows=1, cols=2)
     table_fixed(t, [89, 89], total_w=178)
     table_borders(t, {k: None for k in TBLBORDERS_ORDER})
     table_cell_margins(t, 0, 0, 0, 0)
     row = t.rows[0]
     no_split(row)
-    row_height(row, height)
-    for cell, title, hint in ((row.cells[0], left_title, left_hint),
-                             (row.cells[1], right_title, right_hint)):
-        cell_margins(cell, 2.8, 3.4, 2.8, 3.4)
+    if not (left_stamp or right_stamp):
+        row_height(row, height)
+    for cell, title, hint, stamp in (
+        (row.cells[0], left_title, left_hint, left_stamp),
+        (row.cells[1], right_title, right_hint, right_stamp),
+    ):
+        if stamp:
+            cell_margins(cell, 1.9, 3.4, 1.6, 3.4)
+        else:
+            cell_margins(cell, 2.8, 3.4, 2.8, 3.4)
         cell_borders(cell, {s: (0.5, LINE) for s in ("top", "left", "bottom", "right")})
         cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
-        p = cell_p(cell, first=True, line=1.0, after=1.5)
+        p = cell_p(cell, first=True, line=1.0, after=(0.6 if stamp else 1.5))
         kicker_text(p, title, color=AMBER_600)
-        p = cell_p(cell, line=1.05, after=0)
-        add_run(p, hint, font=BODY, size=6.6, color=MUTED)
+        if stamp:
+            pp = cell.add_paragraph()
+            fmt_para(pp, align="center", before=0.2, after=0, line=1.0)
+            pic_run = pp.add_run()
+            pic_run.add_picture(str(stamp), width=Mm(stamp_mm))
+            pic_run.font.size = Pt(1)
+            # marque de paragraphe en 1 pt pour ne pas ajouter de hauteur de ligne
+            pPr = pp._p.get_or_add_pPr()
+            rPr = OxmlElement("w:rPr")
+            sz = OxmlElement("w:sz"); sz.set(qn("w:val"), "2"); rPr.append(sz)
+            szcs = OxmlElement("w:szCs"); szcs.set(qn("w:val"), "2"); rPr.append(szcs)
+            pPr.append(rPr)
+        else:
+            p = cell_p(cell, line=1.05, after=0)
+            add_run(p, hint, font=BODY, size=6.6, color=MUTED)
     return t
 
 

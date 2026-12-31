@@ -37,6 +37,7 @@ from docx.enum.table import WD_ALIGN_VERTICAL  # noqa: E402
 DOCS = HERE / "documents"
 PDFS = DOCS / "pdf"
 PREVIEWS = DOCS / "previews"
+STAMP = HERE / "cachet" / "cachet_novapub_50mm_stamp.png"
 
 
 # ---------------------------------------------------------------------------
@@ -188,6 +189,8 @@ def build_devis() -> Path:
         left_hint="Nom, date et signature, précédés de la mention « Lu et approuvé, bon pour accord ».",
         right_title="Pour NOVAPUB",
         right_hint="Cachet et signature.",
+        height=36,
+        right_stamp=STAMP,
     )
     small_note(doc, "Devis valable 30 jours. Toute commande est soumise à confirmation écrite de NOVAPUB.")
 
@@ -259,6 +262,8 @@ def build_facture() -> Path:
         left_hint="Indiquer le numéro de facture sur l'avis de virement ou au dos du chèque.",
         right_title="Pour NOVAPUB",
         right_hint="Cachet et signature.",
+        height=36,
+        right_stamp=STAMP,
     )
     small_note(doc, "Facture émise en un original. Conservez ce document pour vos archives comptables.")
 
@@ -340,6 +345,8 @@ def build_bon_commande() -> Path:
         left_hint="Nom, date et signature.",
         right_title="Acceptation — Pour NOVAPUB",
         right_hint="Cachet et signature.",
+        height=36,
+        right_stamp=STAMP,
     )
     small_note(doc, "Toute modification de la commande doit faire l'objet d'un accord écrit entre les parties.")
 
@@ -380,12 +387,12 @@ def build_bon_livraison() -> Path:
         header=["N°", "Désignation", "Réf.", "Qté commandée", "Qté livrée", "Observations"],
         widths=[8, 72, 20, 24, 20, 38],
         rows=7,
-        row_mm=8.2,
+        row_mm=7.1,
         aligns=["center", "left", "left", "center", "center", "left"],
         label="Marchandises livrées",
     )
 
-    spacer(doc, 2.4)
+    spacer(doc, 2.0)
     def left_reception(c):
         conditions_block(
             c, "Conditions de réception",
@@ -417,13 +424,15 @@ def build_bon_livraison() -> Path:
     left_reception(lc)
     right_info(rc)
 
-    spacer(doc, 2.6)
+    spacer(doc, 2.2)
     signature_boxes(
         doc,
         left_title="Le destinataire",
         left_hint="Nom, date et signature — « Marchandise reçue en bon état apparent ».",
         right_title="Le livreur — NOVAPUB",
         right_hint="Nom, date et signature.",
+        height=36,
+        right_stamp=STAMP,
     )
     small_note(doc, "Un exemplaire signé est remis au livreur. La facture est adressée séparément.")
 
@@ -585,7 +594,8 @@ def build_contrat_vente() -> Path:
         left_hint="Cachet et signature.",
         right_title="L'acheteur",
         right_hint="Lu et approuvé, bon pour accord — nom, date et signature.",
-        height=29,
+        height=36,
+        left_stamp=STAMP,
     )
 
     path = DOCS / "novapub_contrat_vente_modele.docx"
@@ -752,7 +762,8 @@ def build_contrat_prestation() -> Path:
         left_hint="Cachet et signature.",
         right_title="Le client",
         right_hint="Lu et approuvé, bon pour accord — nom, date et signature.",
-        height=29,
+        height=36,
+        left_stamp=STAMP,
     )
 
     path = DOCS / "novapub_contrat_prestation_modele.docx"

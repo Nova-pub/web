@@ -56,7 +56,37 @@ chiffres (MAD) et en lettres, mode de paiement (espèces, chèque, virement,
 carte), objet / référence, signatures client et NOVAPUB, pied de page contact
 et mentions légales.
 
-## 4. Données centrales & champs à compléter
+## 4. Cachet officiel NOVAPUB (tampon)
+
+| Fichier | Contenu |
+| --- | --- |
+| `cachet/cachet_novapub_50mm.svg` | Source vectorielle du cachet rond Ø 50 mm (texte converti en courbes) |
+| `cachet/cachet_novapub_50mm.pdf` | PDF 1:1 (50 × 50 mm) à fournir au fabricant de tampon ou à imprimer |
+| `cachet/cachet_novapub_50mm.png` | PNG 600 dpi, fond transparent, encre `#12141a` |
+| `cachet/cachet_novapub_50mm_stamp.png` | Même cachet avec rendu d'encre tamponnée (grain, densité) — utilisé dans les documents |
+| `cachet/cachet_novapub_50mm_ambre.svg` / `.pdf` / `.png` | Variante ambre (`#ef8c00`) pour écran, présentation ou papier |
+| `cachet/cachet_novapub_rect_70x30.svg` / `.pdf` / `.png` / `_stamp.png` | Cachet rectangulaire 70 × 30 mm (logo, tagline, contact, mentions légales) |
+| `cachet/previews/cachet_apercu.png` | Planche de présentation (rond encre, rond ambre, rectangulaire) |
+
+Le cachet rond porte : **NOVAPUB** en arc supérieur, la tagline
+« Matériaux publicitaires & fournitures d'impression » en arc inférieur, le
+logo ruban N, **FÈS · MAROC** et les mentions légales (ICE, RC, IF, Patente)
+générées depuis `company.json`.
+
+- **Apposé dans les documents** : le cachet tamponné (`_stamp.png`, 29 mm)
+  remplace le texte « Cachet et signature » dans le bloc **Pour NOVAPUB** des
+  six modèles A4 (devis, facture, bon de commande, bon de livraison, contrats).
+  La facture et le devis l'affichent dans la case « Pour NOVAPUB ».
+- **Reçu de caisse** : le reçu est un formulaire vierge à remplir et signer à
+  la main ; le cachet physique (PDF 1:1) s'appose au moment de la remise.
+- **Fabrication** : commander un tampon automatique rond Ø 50 mm (ou
+  rectangulaire 70 × 30 mm) à partir du PDF 1:1 correspondant.
+- **Mentions légales** : tant que `ice`, `rc`, `if`, `patente` sont vides dans
+  `company.json`, le cachet affiche `[ICE]`, `[RC]`, `[IF]`, `[Patente]`.
+  Renseigner les champs puis relancer `build_cachet.py` puis
+  `build_documents.py` : le cachet et tous les documents sont mis à jour.
+
+## 5. Données centrales & champs à compléter
 
 - `company.json` : marque, taglines, téléphone / WhatsApp, e-mail, site,
   adresse, et champs légaux **vides** (`ice`, `rc`, `if`, `patente`, `cnss`,
@@ -73,7 +103,7 @@ et mentions légales.
   `[DEV-2026-0001]`, `[JJ/MM/AAAA]`, `[0,00]`, `[montant en lettres]`…) se
   remplissent à l'usage dans le DOCX.
 
-## 5. Hypothèses & limites
+## 6. Hypothèses & limites
 
 - **TVA 20 %** retenue dans les modèles (taux normal au Maroc) ; à confirmer
   avec la comptabilité avant usage.
@@ -82,11 +112,13 @@ et mentions légales.
   juridique avant signature (droit applicable, clauses de résiliation, litiges).
 - Aucune information légale n'a été inventée : ICE, RC, IF, Patente et adresse
   restent des champs à compléter.
+- Le cachet est un **cachet d'entreprise** (tampon) : il ne remplace pas la
+  signature manuscrite du gérant, à apposer au-dessus ou à côté selon l'usage.
 - NOVAPUB est un intermédiaire : aucun nom, contact ou lien d'un fournisseur
   amont n'apparaît dans les fichiers ; seul le numéro WhatsApp
   `+212 768 533 129` est utilisé.
 
-## 6. Reconstruire les fichiers
+## 7. Reconstruire les fichiers
 
 Prérequis : Node (puppeteer-core via `tools/e2e/node_modules`), Chrome,
 LibreOffice (`libreoffice --headless`), `pdftocairo`, Inkscape, Python 3 avec
@@ -96,6 +128,9 @@ LibreOffice (`libreoffice --headless`), `pdftocairo`, Inkscape, Python 3 avec
 # Enseigne (Chrome → PDF → retouches PDF/métadonnées → SVG + aperçus)
 node designs/kit_officiel/build_enseigne.mjs
 python3 designs/kit_officiel/finalize_enseigne.py
+
+# Cachet officiel (SVG → PDF/PNG Inkscape → encre tamponnée)
+python3 designs/kit_officiel/build_cachet.py
 
 # 6 modèles A4 (DOCX → PDF LibreOffice → aperçus PNG)
 python3 designs/kit_officiel/build_documents.py
@@ -111,12 +146,14 @@ python3 designs/kit_officiel/build_recu_docx.py
 python3 designs/kit_officiel/make_contact_sheet.py
 ```
 
-## 7. Arborescence
+## 8. Arborescence
 
 ```
 designs/kit_officiel/
 ├── company.json                 données marque & champs légaux
 ├── assets/                      logo (crème sur encre, couleur, marque)
+├── cachet/                      cachet rond Ø 50 mm + rect. 70 × 30 mm (SVG, PDF, PNG)
+│   └── previews/                planche de présentation du cachet
 ├── enseigne/                    PDF print + SVG + HTML + aperçus
 ├── documents/                   DOCX sources (dont reçu éditable)
 │   ├── pdf/                     PDF prêts à imprimer / partager
@@ -124,7 +161,7 @@ designs/kit_officiel/
 ├── recu/                        sources HTML des reçus et du journal
 ├── previews/                    planche contact du kit
 ├── build_enseigne.mjs, finalize_enseigne.py
-├── build_documents.py, docx_kit.py
+├── build_cachet.py, build_documents.py, docx_kit.py
 ├── build_recu.mjs, finalize_recu.py, build_recu_docx.py
 └── make_contact_sheet.py
 ```

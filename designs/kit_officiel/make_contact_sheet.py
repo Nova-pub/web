@@ -84,8 +84,12 @@ def main() -> None:
     d.text((MARGIN, y), "Enseigne, documents & reçu de caisse", font=f_title, fill=INK)
     y += 88
     d.text((MARGIN, y),
-           "Charte Ink & Amber — Space Grotesk / Inter / Tajawal — A4, A5 paysage, 2000 × 600 mm.",
+           "Charte Ink & Amber — Space Grotesk / Inter / Tajawal — A4, A5 paysage, cachet 50 mm, enseigne 2000 × 600 mm.",
            font=f_sub, fill=(60, 66, 80))
+    # Cachet officiel en médaillon (haut droite)
+    cst = Image.open(HERE / "cachet/cachet_novapub_50mm.png").convert("RGBA")
+    cst = cst.resize((196, 196), Image.LANCZOS)
+    sheet.paste(cst, (W - MARGIN - 196, 66), cst)
     y += 62
 
     # Enseigne
