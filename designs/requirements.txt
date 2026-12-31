@@ -1,0 +1,7 @@
+# Python packages used by the design scripts (designs/build_*.py).
+# System tools also required: LibreOffice, poppler (pdftoppm), Inkscape.
+python-pptx
+Pillow
+numpy
+qrcode
+PyMuPDF

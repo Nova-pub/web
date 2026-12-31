@@ -1,5 +1,6 @@
 tools/sync.log
 tools/.build/
+designs/.build/
 __pycache__/
 .DS_Store
 tools/e2e/node_modules/
