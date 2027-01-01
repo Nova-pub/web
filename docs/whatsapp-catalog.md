@@ -6,15 +6,18 @@ Contenu prêt à copier dans WhatsApp Business : **64 produits** répartis en **
 
 1. **Photo de profil professionnelle (640 × 640 px)** : téléverser `assets/img/wa/whatsapp-profile.png` (ou son URL une fois le site déployé : https://nova-pub.github.io/web/assets/img/wa/whatsapp-profile.png). Fond encre, ruban « N » crème et ambre, marge de sécurité circulaire respectée.
 
-2. **Profil professionnel** : nom `NOVAPUB`, catégorie `Fournisseur de matériaux publicitaires`, site `https://nova-pub.github.io/web/`, e-mail `novapub.ma@gmail.com`, Instagram `@nova_pub.ma`, WhatsApp `+212 768 533 129`. Horaires et zone de livraison (« Livraison partout au Maroc ») à compléter.
+2. **Photo de couverture / bannière (1211 × 681 px, format 16:9)** : téléverser `assets/img/wa/whatsapp-cover.png` (ou https://nova-pub.github.io/web/assets/img/wa/whatsapp-cover.png). Bannière riche : logo et nom NOVAPUB, 8 familles de produits illustrées, chiffres clés, WhatsApp, e-mail, Instagram, site, QR code catalogue et accroche devis. Le centre inférieur est volontairement laissé libre : WhatsApp y superpose la photo de profil ronde.
 
-3. **Catalogue** : créer un article par produit (nom = nom du produit, photo = fichier JPG, description = texte FR ou AR, lien = fiche produit). Laisser le champ prix vide si l'application l'autorise, ou indiquer « Sur devis » ; le prix ne doit pas être inventé.
+3. **Profil professionnel** : nom `NOVAPUB`, catégorie `Fournisseur de matériaux publicitaires`, site `https://nova-pub.github.io/web/`, e-mail `novapub.ma@gmail.com`, Instagram `@nova_pub.ma`, WhatsApp `+212 768 533 129`. Horaires et zone de livraison (« Livraison partout au Maroc ») à compléter.
 
-4. Les deux images alternatives de chaque fiche sont déjà en ligne : elles servent pour les messages et les relances dans la conversation (WhatsApp Business n'affiche qu'une photo par article). Le CSV `prospection/whatsapp_catalogue.csv` reprend tout le tableau (UTF-8, séparateur `;`).
+4. **Catalogue** : créer un article par produit (nom = nom du produit, photo = fichier JPG, description = texte FR ou AR, lien = fiche produit). Laisser le champ prix vide si l'application l'autorise, ou indiquer « Sur devis » ; le prix ne doit pas être inventé.
+
+5. Les deux images alternatives de chaque fiche sont déjà en ligne : elles servent pour les messages et les relances dans la conversation (WhatsApp Business n'affiche qu'une photo par article). Le CSV `prospection/whatsapp_catalogue.csv` reprend tout le tableau (UTF-8, séparateur `;`).
 
 ## Fichiers
 
 - `assets/img/wa/whatsapp-profile.png` — photo de profil 640 × 640
+- `assets/img/wa/whatsapp-cover.png` — bannière / photo de couverture 1211 × 681 (régénérable avec `node tools/build_wa_cover.mjs`)
 - `assets/img/wa/<catégorie>-01.jpg` … `-08.jpg` — 64 photos produit 800 × 800
 - `prospection/whatsapp_catalogue.csv` — tableau complet (catégorie, produit, FR, AR, liens, images)
 

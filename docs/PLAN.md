@@ -42,6 +42,21 @@ Gates to run before commit: `AGENTS.md §6`.
 - **Accept** : `check_site.py` PASS, `check_i18n.mjs` PASS, e2e 103/103,
   shots 20 + pied de page FR/AR/mobile contrôlés, catalogue PDF probe OK.
 
+### R16.3 Bannière (photo de couverture) WhatsApp Business
+- [x] `tools/build_wa_cover.mjs` rend la bannière 1211 × 681 px (16:9,
+      format conseillé WhatsApp Business) en 2× puis la réduit en 1211 × 681 →
+      `assets/img/wa/whatsapp-cover.png` (467 Ko, PNG).
+- [x] Contenu : logo + nom NOVAPUB, slogans FR/AR, 8 tuiles produit (une par
+      famille), chiffres clés (8 familles · 252 références · devis 48 h),
+      WhatsApp, e-mail, Instagram, site, QR code catalogue et accroche
+      « Envoyez votre liste. On s'occupe du reste. ».
+- [x] Zone centrale inférieure laissée libre pour la photo de profil ronde
+      superposée par WhatsApp (contacts à gauche, QR + CTA à droite).
+- [x] `docs/whatsapp-catalog.md` et `prospection/README.md` documentent la
+      bannière et la commande de régénération.
+- **Accept** : PNG 1211 × 681 lisible, logo/contacts/8 produits présents,
+  aucune donnée fournisseur, `check_site.py` PASS.
+
 - **Verified 2027-01-01** : 64 JPG 800 × 800 + profil 640 × 640 (12,7 Ko) ;
   CSV 64 lignes / 12 colonnes, 0 image ou URL manquante, descriptions max
   164 car. FR / 150 car. AR ; `check_site.py` PASS (12 pages + 42 assets +
@@ -50,7 +65,9 @@ Gates to run before commit: `AGENTS.md §6`.
   → 62 pages / 11,1 Mo, probe OK + leak scan clean ; `build_print_pro` +
   `finalize_print` → carte 85 Ko, brochure 8,2 Mo, QR décodés, leak scan clean ;
   xlsx 4 onglets, bloc contact + liens, métadonnées propres ; AI detect sur
-  la copie FR modifiée : **human / 0.054 / human_rate 0.907 / Turnitin 4,9 %**.
+  la copie FR modifiée : **human / 0.054 / human_rate 0.907 / Turnitin 4,9 %** ;
+  bannière `whatsapp-cover.png` 1211 × 681 (467 Ko), 8 familles + 4 contacts +
+  QR catalogue, zone basse centrale libre pour l'avatar.
 
 ---
 

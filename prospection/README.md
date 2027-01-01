@@ -19,7 +19,7 @@ Le bloc contact est repris dans l'onglet `Synthèse` du classeur.
 ## Catalogue WhatsApp Business
 
 - **`whatsapp_catalogue.csv`** : 64 produits (8 par catégorie) prêts à copier dans WhatsApp Business — nom, description FR et AR (≤ 256 caractères, « Prix sur devis. »), photo locale et URL, 2 images alternatives, lien fiche produit et lien catégorie. Séparateur `;`, encodage UTF-8 avec BOM (Excel / Google Sheets).
-- **Photos :** `../assets/img/wa/` — 64 photos produit 800 × 800 px + `whatsapp-profile.png` (640 × 640 px, photo de profil professionnelle).
+- **Photos :** `../assets/img/wa/` — 64 photos produit 800 × 800 px + `whatsapp-profile.png` (640 × 640 px, photo de profil professionnelle) + `whatsapp-cover.png` (1211 × 681 px, bannière de couverture avec logo, familles, contacts et QR catalogue).
 - **Guide complet :** `../docs/whatsapp-catalog.md` (mode d'emploi, textes à copier, liens directs).
 
 ## Ordre de visite (quartier par quartier)
