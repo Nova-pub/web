@@ -2,7 +2,7 @@
    configurator (color + all variants + qty) BEFORE command CTAs,
    buttons disabled until all required options are selected,
    WhatsApp CTAs, specs table, related products, JSON-LD.        */
-import { getCatalog, imgUrl, categoryTreeSlugs } from "../api.js";
+import { getProductBundle, imgUrl } from "../api.js";
 import { renderGrid, breadcrumbs, bindWa, bindShare, shareChip, productUrl, toast, icon, saleFor, syncDevisButtons } from "../ui.js";
 import { trackView } from "../history.js";
 import { t, isAr } from "../i18n.js";
@@ -13,9 +13,9 @@ import { CONFIG } from "../config.js";
 const $ = (id) => document.getElementById(id);
 
 export async function init() {
-  const catalog = await getCatalog();
   const slug = new URLSearchParams(location.search).get("slug");
-  const p = slug ? catalog.bySlug.get(slug) : null;
+  const bundle = await getProductBundle(slug);
+  const p = bundle && bundle.product;
 
   if (!p) {
     $("pd").innerHTML = `<div class="empty" style="grid-column:1/-1">
@@ -37,10 +37,18 @@ export async function init() {
   /* ---- gallery: thumbs + prev/next arrows + cursor zoom lens ---- */
   const imgs = p.images.length ? p.images : [""];
   const originals = imgs.map((u) => imgUrl(u, "original"));
+  const mids = imgs.map((u) => imgUrl(u, "md"));
+  const smalls = imgs.map((u) => imgUrl(u, "sm"));
+  const mainSizes = "(max-width: 720px) 92vw, 560px";
+  const mainSrcset = (i) => {
+    const sm = smalls[i], md = mids[i];
+    return sm && md && sm !== md ? `${esc(sm)} 400w, ${esc(md)} 600w` : "";
+  };
   const arrow = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   $("pdGallery").innerHTML = `
     <div class="pd-main" id="pdMain">
-      <img id="pdMainImg" src="${esc(originals[0])}" data-fallbacks='${esc(JSON.stringify(originals.slice(1)))}'
+      <img id="pdMainImg" src="${esc(mids[0])}"${mainSrcset(0) ? ` srcset="${mainSrcset(0)}" sizes="${mainSizes}"` : ""} width="600" height="600" fetchpriority="high"
+        data-fallbacks='${esc(JSON.stringify(mids.slice(1)))}'
         alt="${esc(p.name)}" decoding="async" onerror="window.imgFail&&imgFail(this)">
       ${imgs.length > 1 ? `
         <button class="pd-nav pd-prev" id="pdPrev" aria-label="${t("p.prev")}">${arrow("m14.5 5-7 7 7 7")}</button>
@@ -51,7 +59,7 @@ export async function init() {
     </div>
     ${imgs.length > 1 ? `<div class="pd-thumbs">${imgs.map((u, i) => `
       <button class="pd-thumb ${i === 0 ? "is-active" : ""}" data-i="${i}" aria-label="${t("p.gallery")} ${i + 1}">
-        <img src="${esc(imgUrl(u, "thumb"))}" alt="" loading="lazy" onerror="this.parentElement.style.display='none'">
+        <img src="${esc(imgUrl(u, "thumb"))}" width="150" height="150" alt="" loading="lazy" onerror="this.parentElement.style.display='none'">
       </button>`).join("")}</div>` : ""}`;
 
   let curIdx = 0;
@@ -99,7 +107,11 @@ export async function init() {
 
   const showImage = (i) => {
     curIdx = (i + imgs.length) % imgs.length;
-    $("pdMainImg").src = imgUrl(imgs[curIdx], "original");
+    const mainImg = $("pdMainImg");
+    mainImg.src = imgUrl(imgs[curIdx], "md");
+    const ss = mainSrcset(curIdx);
+    if (ss) { mainImg.setAttribute("srcset", ss); mainImg.setAttribute("sizes", mainSizes); }
+    else { mainImg.removeAttribute("srcset"); mainImg.removeAttribute("sizes"); }
     $("pdGallery").querySelectorAll(".pd-thumb").forEach((x, k) =>
       x.classList.toggle("is-active", k === curIdx));
     syncLb();
@@ -181,7 +193,7 @@ export async function init() {
       lens.style.height = `${L}px`;
       lens.style.left = `${lx - L / 2}px`;
       lens.style.top = `${ly - L / 2}px`;
-      lens.style.backgroundImage = `url("${pdImg.currentSrc || pdImg.src}")`;
+      lens.style.backgroundImage = `url("${imgUrl(imgs[curIdx], "original")}")`;
       lens.style.backgroundSize = `${dw * Z}px ${dh * Z}px`;
       lens.style.backgroundPosition = `${(at.x - (lx - L / 2)) - px * Z}px ${(at.y - (ly - L / 2)) - py * Z}px`;
       pdMain.classList.add("is-zooming");
@@ -246,7 +258,7 @@ export async function init() {
   const catLink = p.categorySlug ? `category.html?slug=${encodeURIComponent(p.categorySlug)}` : "products.html";
   const sale = saleFor(p.slug);
   const sku = cleanSku(p.sku);
-  const waCtx = { ...p, sku };
+  const waCtx = { slug: p.slug, name: p.name, brand: p.brand, sku };
 
   const groups = getVariantGroups(p);
   const requiredGroups = groups.filter((g) => !g.fixed);
@@ -389,9 +401,9 @@ export async function init() {
         ${shareChip(p, "is-lg")}
       </div>
     </div>
-    <h3 class="pd-h">${t("p.description")}</h3>
+    <h2 class="pd-h">${t("p.description")}</h2>
     <p class="pd-desc">${esc(p.description)}</p>
-    ${specsRows ? `<h3 class="pd-h">${t("p.specs")}</h3>
+    ${specsRows ? `<h2 class="pd-h">${t("p.specs")}</h2>
       <table class="pd-specs"><tbody>${specsRows}</tbody></table>` : ""}`;
 
   /* ---- configuration state, live progress & CTA locking ---- */
@@ -646,17 +658,10 @@ export async function init() {
     setTimeout(() => highlightMissing(), 180);
   }
 
-  /* ---- related: same category first, then co-viewed ---- */
-  const relSlugs = (p.related || []).filter((s) => catalog.bySlug.has(s) && s !== p.slug);
-  let related = relSlugs.map((s) => catalog.bySlug.get(s));
-  if (related.length < 4) {
-    const sameCat = catalog.products.filter((x) =>
-      x.slug !== p.slug && categoryTreeSlugs(catalog, p.categorySlug).includes(x.categorySlug) &&
-      !related.includes(x));
-    related = related.concat(sameCat).slice(0, 8);
-  }
+  /* ---- related: resolved by the sync into the product bundle ---- */
+  const related = (bundle.related || []).slice(0, 8);
   if (related.length) {
-    renderGrid($("relatedGrid"), related.slice(0, 8), {});
+    renderGrid($("relatedGrid"), related, {});
     $("relatedSection").hidden = false;
   }
   syncDevisButtons(document);

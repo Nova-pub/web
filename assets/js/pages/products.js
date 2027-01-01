@@ -4,7 +4,7 @@
    · "recommended for you" rail driven by the affinity engine
    · recent views rail · pagination by 24 · every card has a
      one-tap WhatsApp order button                                */
-import { getCatalog, categoryTreeSlugs, slugify } from "../api.js";
+import { getCatalog, getFullCatalog, categoryTreeSlugs, slugify } from "../api.js";
 import { buildIndex, search as runSearch, sortList, normalize } from "../search.js";
 import { recommend } from "../recommend.js";
 import { getHistory, clearHistory, trackSearch, trackView } from "../history.js";
@@ -13,7 +13,7 @@ import { applyI18n } from "../i18n.js";
 
 const PAGE = 24;
 let state = { q: "", cat: "", brand: "", stock: false, sort: "featured", shown: PAGE };
-let index, catalog;
+let index = null, indexPromise = null, catalog, filtersReady = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -41,7 +41,28 @@ function writeURL() {
   history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
 }
 
+/* The full search index tokenises every product description; the listing
+   boots from the light catalog, so the full catalog is fetched on demand
+   the first time a query (or search-driven recommendation) needs it. */
+function ensureIndex() {
+  if (index) return Promise.resolve(index);
+  if (!indexPromise) {
+    indexPromise = getFullCatalog()
+      .then((full) => buildIndex(full.products))
+      .catch(() => buildIndex(catalog.products))   // fallback: lite catalog
+      .then((ix) => { index = ix; return ix; });
+  }
+  return indexPromise;
+}
+
 function currentResults() {
+  if (!state.q.trim()) {
+    const all = catalog.products.filter((p) =>
+      (!state.cat || p.categorySlug === state.cat || (p.pathSlugs || []).includes(state.cat)) &&
+      (!state.brand || p.brand === state.brand) &&
+      (!state.stock || p.stock));
+    return sortList(all, state.sort).slice(0, 9999).map((p) => ({ product: p, score: 0 }));
+  }
   const opts = {
     category: state.cat, brand: state.brand, stockOnly: state.stock,
     sort: state.sort, limit: 9999,
@@ -135,6 +156,9 @@ function renderFilters() {
     }));
 
   syncFilterBadge();
+  /* the first render runs in a deferred task: reveal the facet cards only
+     once their content is in place (no CLS when they grow) */
+  $("filtersBody")?.classList.add("is-ready");
 }
 
 /* ------------------------------------------------------------ chips */
@@ -162,13 +186,14 @@ function renderChips() {
 }
 
 /* ------------------------------------------------------------ rails */
-function renderRails() {
+async function renderRails() {
   const hist = getHistory();
   const recSection = $("recSection");
   const recentSection = $("recentSection");
 
   if (hist.views.length || hist.searches.length) {
-    const recs = recommend(catalog, index, { limit: 10, exclude: [] });
+    if (hist.searches.length) await ensureIndex();
+    const recs = recommend(catalog, index || { docs: [], post: new Map() }, { limit: 10, exclude: [] });
     if (recs.length) {
       renderGrid($("recRail"), recs.slice(0, 10), {});
       recSection.hidden = false;
@@ -190,34 +215,33 @@ function renderRails() {
 /* ------------------------------------------------------------ main */
 function update() {
   writeURL();
+  if (state.q.trim() && !index) {
+    const count = $("resultCount");
+    if (count && !count.textContent) count.textContent = "…";
+    ensureIndex().then(update);
+    return;
+  }
   const res = currentResults();
   const total = res.length;
   const page = res.slice(0, state.shown);
 
   $("resultCount").innerHTML = `<strong>${total}</strong> ${t("cat.results")}${
     state.q ? ` ${t("search.in")} “${esc(state.q)}”` : ""}`;
-  renderGrid($("grid"), page, {});
+  renderGrid($("grid"), page, { eager: 4 });
   $("moreBtn").hidden = total <= state.shown;
   renderChips();
-  renderFilters();
+  if (filtersReady) renderFilters();
   bindWa($("grid"));
 }
 
 export async function init() {
   catalog = await getCatalog();
-  index = buildIndex(catalog.products);
   readURL();
 
-  /* search input injected above the toolbar (URL-driven, instant) */
-  const main = document.querySelector(".catalog-main");
-  const input = document.createElement("input");
-  input.type = "search";
-  input.id = "qInput";
-  input.style.cssText = "width:100%;padding:.8em 1em;border:1.5px solid var(--line);border-radius:999px;font-size:1rem;margin-bottom:1rem;font:inherit";
-  input.placeholder = t("search.placeholder");
+  /* static search input (URL-driven, instant) — present in HTML so the
+     toolbar never gets pushed down when the catalog finishes loading */
+  const input = $("qInput");
   input.value = state.q;
-  input.setAttribute("aria-label", t("search.placeholder"));
-  main.insertBefore(input, main.firstChild);
 
   let timer;
   input.addEventListener("input", () => {
@@ -256,6 +280,9 @@ export async function init() {
   applyI18n(document);
   renderRails();
   update();
+  /* sidebar facets render in the next task: the first paint (grid + LCP
+     images) gets a short main-thread chunk instead of one long task */
+  setTimeout(() => { filtersReady = true; renderFilters(); }, 0);
 
   // pre-select a product search coming from header (?q= already handled)
   // deep link support: /products.html?slug=… → jump to product

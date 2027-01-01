@@ -6,6 +6,95 @@ Gates to run before commit: `AGENTS.md §6`.
 
 ---
 
+## Round 15 — Correctifs CLS / accessibilité des pages secondaires + Google Tag Manager (2027-01-01)
+
+### R15.1 CLS & accessibilité (pages auditées après R14)
+- [x] `html { scrollbar-gutter: stable }` (plus de décalage de 7 px à l'apparition
+      de la barre de défilement) et `.filters-body` masqué jusqu'à `is-ready`
+      → cartes produits desktop : CLS 0.2552 → 0.
+- [x] `.content-pending` sur les blocs remplis depuis `content.json` (FAQ, À
+      propos, Tendances) : visibles seulement après le premier rendu → CLS 0
+      (0.19 / 0.61 / 0.34 auparavant). `content.json` (6 Ko gz) récupéré
+      immédiatement au lieu d'attendre la porte LCP.
+- [x] Hiérarchie des titres : colonnes de pied de page `h3` → `h2` (heading-order
+      FAQ/404) ; contrastes `.prose a.btn`, `404` en `--amber-600` ; hauteur
+      réservée pour `#pdfMeta` (catalogues : CLS 0.0119 → 0).
+- **Accept** : CLS 0 sur home, product, products, category, about, faq,
+  tendances, catalogues ; accessibilité 100 sur les 12 pages ; 404 SEO 66
+  attendu (`noindex, follow`).
+
+### R15.2 Google Tag Manager `GTM-NLGVSWS2`
+- [x] `tools/seo_head.py` injecte de façon idempotente le bloc GTM dans le
+      `<head>` + le `<noscript>` après `<body>` sur les 12 pages HTML (hors
+      fichiers de vérification `google*.html`).
+- [x] Bootstrap `dataLayer` / `gtag` inline ; `gtm.js` chargé après l'événement
+      `load` (+ 3 s) ou au premier `pointerdown` / `keydown` / `touchstart`
+      pour ne pas concurrencer le LCP mobile ; push `gtm.start` + `event:
+      'gtm.js'` avant insertion du script. Le conteneur contient le tag Google
+      `G-V02H0Q3LVD`.
+- [x] Workflow : staging `_site` ne publie que le site client (`*.html` +
+      `*.txt` — clé IndexNow et vérifications Google incluses —, favicon,
+      sitemap, catalogue.pdf, og-cover, `.nojekyll`, `assets/`) ; installation
+      de Pillow pour les variantes `_sm.webp`.
+- **Accept** : `gtm.js?id=GTM-NLGVSWS2` demandé une fois (test navigateur),
+  `dataLayer` initialisé, aucune requête GTM dans la fenêtre Lighthouse,
+  `check_site.py` PASS, `check_i18n.mjs` PASS, e2e 103/103.
+
+- **Verified 2027-01-01** : Lighthouse mobile r19/r20/r22 (serveur gzip local) —
+  home 95–97, product 97, products 92–93, category 96, about 99, faq 99,
+  tendances 98, 404 100 (SEO 66 attendu), contact 99, catalogues 97–99, quote 99,
+  finder 100 ; accessibilité / bonnes pratiques 100 partout, CLS 0 (0.002 sur
+  404). Les runs r19–r22 ont été faits sur une machine ~2,4× plus lente que
+  r15 (`benchmarkIndex` 910 vs 2195) ; r15 mobile : home 100, product 97,
+  products 96, category 96 ; desktop : home/product/products/category/contact
+  100. Crawl réel : 428 pages (12 statiques + 165 catégories + 252 produits),
+  0 erreur, 0 requête en échec, 165/165 produits à options rendus ; bundles
+  252/252 identiques à `catalog.json`, 0 image manquante ; `node tools/shots.mjs`
+  20 captures ; `catalogue.pdf` 62 pages, probe OK.
+
+---
+
+## Round 14 — Performance PSI mobile/desktop, catalogue allégé & bundles produit (2027-01-01)
+
+### R14.1 Chemin critique, polices et en-tête/pied de page
+- [x] Polices Inter + Space Grotesk auto-hébergées (`assets/fonts/*.woff2`,
+      preload, `font-display: swap`), suppression du CSS Google Fonts et des
+      preconnect externes.
+- [x] `app.js` importé après le premier rendu (`requestAnimationFrame`),
+      header/footer montés de façon différée ; `afterFirstLcp()` retarde les
+      JSON de données ; images `srcset` `_sm` / `_md`, `fetchpriority="high"`
+      sur la photo produit ; préremplissage FR statique (`tools/prefill_i18n.mjs`) ;
+      contrastes, ordre des titres, tailles ≥ 12 px, hauteur réservée du header
+      (96 px / 91 px) ; page contact statique.
+- **Accept** : LCP < 2,5 s mobile, TBT ~0, CLS 0, scores ≥ 95.
+
+### R14.2 Catalogue lite + bundles produit (252)
+- [x] `tools/sync_catalog.py` émet `assets/data/catalog.lite.json` (sans
+      `description`, `specs`, `attributes`, `url`, avec `related`, `rank`,
+      `path`, `pathSlugs`, `variants`) et `assets/data/p/<slug>.json`
+      (`{ product, related: [≤ 8 lite] }`) ; purge des bundles obsolètes,
+      mise à jour dans tous les modes de sync.
+- [x] `api.js` : `getCatalog()` charge le lite sur products/category/product/
+      about/catalogues/quote/finder ; `getFullCatalog()` pour l'index de
+      recherche ; `getProductBundle(slug)` pour la fiche produit.
+- [x] `products.js` construit l'index complet à la demande ; `product.js`
+      lit le bundle au lieu de `catalog.json` ; `ui.js` (getIndex) utilise le
+      catalogue complet.
+- [x] `tools/check_site.py` vérifie aussi `catalog.lite.json` et les 252
+      bundles (mêmes slugs, nombre de produits).
+- **Accept** : 252 bundles valides, aucun écart avec `catalog.json`, tous les
+  choix produit toujours rendus, gates PASS.
+
+- **Verified 2027-01-01** : `catalog.lite.json` 226 Ko (37 Ko gz) ; 252 bundles
+  (615 o–2,6 Ko gz, médiane 1,35 Ko gz) identiques à `catalog.json` ;
+  165 produits avec options, 236 groupes, 918 valeurs ; 252 × 4 images
+  (`_original`, `_md`, `_sm`, `_thumb`) présentes ; e2e 103/103 ; Lighthouse
+  mobile r15 : home 100, product 97, products 96, category 96, contact 100,
+  catalogues 100, quote 100, finder 100 ; desktop : 100 partout ; `check_site.py`
+  PASS ; `check_i18n.mjs` PASS.
+
+---
+
 ## Round 13 — Catalogue : toutes les déclinaisons produit (couleurs, dimensions, …) (2026-12-31)
 
 ### R13.1 Parseur des variantes Forbest (défaut signalé par l'utilisateur)

@@ -13,8 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://nova-pub.github.io/web"
 BRAND = "NOVAPUB"
-FONTS = ('<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700'
-         '&family=Space+Grotesk:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">')
+FONTS = ('<link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>\n'
+         '  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>')
 
 PAGES = {
     "products.html": dict(
@@ -91,6 +91,57 @@ def seo_block(cfg: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+# Google Tag Manager. The container script is heavy (~186 KB gz) and would
+# otherwise fight the LCP image/CSS on mobile, so the bootstrap stays inline
+# (dataLayer + gtag stub) and gtm.js is injected after the load event (or on
+# the visitor's first interaction) — analytics still records every visit.
+GTM_ID = "GTM-NLGVSWS2"
+GTM_HEAD = f"""  <!-- Google Tag Manager (loaded after load / first interaction) -->
+  <script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){{dataLayer.push(arguments);}}
+  gtag('js', new Date());
+  (function(){{
+    var loaded = false;
+    function loadGtm() {{
+      if (loaded) return; loaded = true;
+      dataLayer.push({{ 'gtm.start': new Date().getTime(), event: 'gtm.js' }});
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id={GTM_ID}';
+      document.head.appendChild(s);
+    }}
+    function schedule() {{ setTimeout(loadGtm, 3000); }}
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, {{ once: true }});
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) {{
+      window.addEventListener(e, loadGtm, {{ once: true, passive: true }});
+    }});
+  }})();
+  </script>
+  <!-- End Google Tag Manager -->
+"""
+GTM_NOSCRIPT = f"""  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={GTM_ID}"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+"""
+
+
+def ensure_gtm(path: Path) -> bool:
+    html = path.read_text(encoding="utf-8")
+    if GTM_ID in html:
+        return False
+    if "</head>" not in html:
+        return False
+    html = html.replace("</head>", GTM_HEAD + "</head>", 1)
+    m = re.search(r"<body[^>]*>", html)
+    if m:
+        html = html[:m.end()] + "\n" + GTM_NOSCRIPT + html[m.end():]
+    path.write_text(html, encoding="utf-8")
+    return True
+
+
 def process(path: Path, cfg: dict) -> bool:
     html = path.read_text(encoding="utf-8")
     orig = html
@@ -100,9 +151,10 @@ def process(path: Path, cfg: dict) -> bool:
                   f'<meta name="description" content="{cfg["desc"]}">', html)
     html = re.sub(r'<meta name="theme-color" content="[^"]*">',
                   '<meta name="theme-color" content="#12141a">', html)
-    # font stylesheet → Space Grotesk + Inter + Tajawal
+    # legacy Google Fonts stylesheet → self-hosted preloads (idempotent)
     html = re.sub(r'<link href="https://fonts\.googleapis\.com/css2\?[^"]*" rel="stylesheet">',
                   FONTS, html)
+    html = re.sub(r'  <link rel="preconnect" href="https://fonts\.(?:googleapis|gstatic)\.com"[^>]*>\n', '', html)
     if 'rel="canonical"' not in html:
         html = html.replace("</head>", seo_block(cfg) + "</head>", 1)
 
@@ -122,7 +174,13 @@ def main() -> int:
         if process(p, cfg):
             changed += 1
             print(f"  updated {name}")
-    print(f"{changed}/{len(PAGES)} pages touched")
+    gtm_changed = 0
+    for p in sorted(ROOT.glob("*.html")):
+        if re.match(r"^google[0-9a-f]{16,}\.html$", p.name, re.I):
+            continue
+        if ensure_gtm(p):
+            gtm_changed += 1
+    print(f"{changed}/{len(PAGES)} pages touched, {gtm_changed} page(s) got GTM")
     return 0
 
 

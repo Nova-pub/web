@@ -30,13 +30,14 @@ const PAGES = {
 async function boot() {
   initI18n();
   applyI18n(document);          // static [data-i18n] strings first (no flash)
+  document.documentElement.classList.remove("i18n-loading");
   paintIcons(document);
   document.body.classList.add("is-ready");
 
   const page = document.body.dataset.page || "home";
 
   try {
-    await Promise.all([mountHeader(), mountFooter()]);
+    await mountHeader();
   } catch (err) {
     console.error("chrome failed:", err);
   }
@@ -63,6 +64,15 @@ async function boot() {
         <a class="btn btn-primary" href="javascript:location.reload()">${t("u.retry")}</a>
       </div></div>`;
     }
+  }
+
+  // Footer goes in after the page has its content height; inserting it
+  // earlier put it in the viewport and the page content then pushed it
+  // down (the product page's largest layout shift).
+  try {
+    await mountFooter();
+  } catch (err) {
+    console.error("footer failed:", err);
   }
 
   // mark active nav link

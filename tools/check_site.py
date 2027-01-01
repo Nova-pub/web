@@ -209,6 +209,36 @@ def main() -> int:
             if "http" in m.group(2):
                 fail(f"catalog.json: absolute {m.group(1)} → {m.group(2)}")
 
+    # derived catalog payloads (listing lite index + per-product bundles):
+    # same broker rules, and they must cover the full catalog
+    lite = ROOT / "assets" / "data" / "catalog.lite.json"
+    pdir = ROOT / "assets" / "data" / "p"
+    if not lite.exists():
+        fail("catalog.lite.json: missing (run tools/sync_catalog.py)")
+    else:
+        lraw = lite.read_text(encoding="utf-8")
+        check_leaks(lite, lraw)
+        if cat.exists():
+            try:
+                if len(json.loads(lraw).get("products", [])) != len(json.loads(raw).get("products", [])):
+                    fail("catalog.lite.json: product count differs from catalog.json")
+            except ValueError:
+                fail("catalog.lite.json: invalid JSON")
+    if not pdir.is_dir():
+        fail("assets/data/p: missing (run tools/sync_catalog.py)")
+    else:
+        pfiles = sorted(pdir.glob("*.json"))
+        if cat.exists():
+            try:
+                slugs = {p["slug"] for p in json.loads(raw).get("products", [])}
+                missing = slugs - {f.stem for f in pfiles}
+                if missing:
+                    fail(f"assets/data/p: {len(missing)} product bundle(s) missing (e.g. {sorted(missing)[0]})")
+            except ValueError:
+                pass
+        for f in pfiles:
+            check_leaks(f, f.read_text(encoding="utf-8", errors="replace"))
+
     # shipped PDF: same broker-leak scan on its extracted text
     pdf = ROOT / "catalogue.pdf"
     if pdf.exists():

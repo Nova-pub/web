@@ -7,11 +7,10 @@
   <meta name="description" content="Une seule adresse pour nous joindre : WhatsApp. Réponse rapide, devis sous 48 h, livraison partout au Maroc.">
   <meta name="theme-color" content="#12141a">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/main.css">
-  <script>(function(){var d=document.documentElement,s="";try{s=localStorage.getItem("np_lang")||"";}catch(e){}var l=(s==="ar"||s==="fr")?s:(((navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase().indexOf("ar")===0)?"ar":"fr");if(l==="ar"){d.lang="ar";d.dir="rtl";}})();</script>
+  <script>(function(){var d=document.documentElement,s="";try{s=localStorage.getItem("np_lang")||"";}catch(e){}var l=(s==="ar"||s==="fr")?s:(((navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase().indexOf("ar")===0)?"ar":"fr");if(l==="ar"){d.lang="ar";d.dir="rtl";d.classList.add("i18n-loading");}})();</script>
   <link rel="canonical" href="https://nova-pub.github.io/web/contact.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="author" content="NOVAPUB">
@@ -27,44 +26,108 @@
   <meta name="twitter:title" content="CONTACT — WhatsApp, réponse en moins d'une heure | NOVAPUB">
   <meta name="twitter:description" content="Une seule adresse pour nous joindre : WhatsApp. Réponse rapide, devis sous 48 h, livraison partout au Maroc.">
   <meta name="twitter:image" content="https://nova-pub.github.io/web/og-cover.png">
+  <!-- Google Tag Manager (loaded after load / first interaction) -->
+  <script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(){
+    var loaded = false;
+    function loadGtm() {
+      if (loaded) return; loaded = true;
+      dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NLGVSWS2';
+      document.head.appendChild(s);
+    }
+    function schedule() { setTimeout(loadGtm, 3000); }
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) {
+      window.addEventListener(e, loadGtm, { once: true, passive: true });
+    });
+  })();
+  </script>
+  <!-- End Google Tag Manager -->
 </head>
 <body data-page="contact">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NLGVSWS2"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+
   <div id="site-header"></div>
 
   <main id="main">
     <section class="page-hero">
       <div class="container">
-        <span class="kicker" data-i18n="c.kicker"></span>
-        <h1 data-i18n="c.title"></h1>
-        <p data-i18n="c.sub"></p>
+        <span class="kicker" data-i18n="c.kicker">Contact</span>
+        <h1 data-i18n="c.title">Parlons de votre projet</h1>
+        <p data-i18n="c.sub">La réponse la plus rapide passe par WhatsApp.</p>
       </div>
     </section>
 
     <div class="container section">
-      <div class="grid" id="agencyGrid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))"></div>
+      <div class="grid" id="agencyGrid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">
+        <div class="form-card wa-card" style="padding:1.7rem">
+          <span class="kicker">WHATSAPP</span>
+          <h2 style="font-size:1.3rem;margin:.4rem 0 .3rem" data-i18n="c.oneLine">Un seul numéro, une seule adresse : WhatsApp</h2>
+          <p class="meta-line" style="margin-bottom:1rem" data-i18n="c.answer">Réponse en moins d'une heure, du samedi au vendredi</p>
+          <p class="wa-number"><bdi dir="ltr">+212 768 533 129</bdi></p>
+          <div style="display:grid;gap:.5rem;margin-top:1rem">
+            <a class="btn btn-wa btn-lg" href="https://wa.me/212768533129?text=Bonjour%2C%20je%20souhaite%20avoir%20des%20informations%20sur%20vos%20produits.%0AJe%20vous%20%C3%A9cris%20depuis%20%3A%20contact%0A%0A%E2%80%94%20NOVAPUB%20%28%2B212%20768%20533%20129%29" target="_blank" rel="noopener"
+               data-wa="general" data-source="contact"><span data-icon="chat"></span> <span data-i18n="c.waCta">Écrire sur WhatsApp</span></a>
+            <a class="btn btn-ghost" href="quote.html" data-i18n="c.orderTitle">Commander ou demander un prix</a>
+          </div>
+        </div>
+
+        <div class="form-card" style="padding:1.7rem">
+          <span class="kicker" data-i18n="c.orderTitle">Commander ou demander un prix</span>
+          <h2 style="font-size:1.15rem;margin:.4rem 0 .5rem" data-i18n="c.orderSub">Envoyez la référence, la quantité et les dimensions : nous confirmons la disponibilité et le prix.</h2>
+          <ul class="check-list">
+            <li><span data-icon="check"></span> <span data-i18n="c.listAvail">Disponibilité et délai</span></li>
+            <li><span data-icon="tag"></span> <span data-i18n="c.listPrice">Prix selon les quantités</span></li>
+            <li><span data-icon="truck"></span> <span data-i18n="top.delivery">Livraison partout au Maroc</span></li>
+            <li><span data-icon="receipt"></span> <span data-i18n="c.listInvoice">Facture sur chaque commande</span></li>
+          </ul>
+          <a class="btn btn-primary btn-block" style="margin-top:1rem" href="https://wa.me/212768533129?text=Bonjour%2C%20je%20souhaite%20avoir%20des%20informations%20sur%20vos%20produits.%0AJe%20vous%20%C3%A9cris%20depuis%20%3A%20contact%0A%0A%E2%80%94%20NOVAPUB%20%28%2B212%20768%20533%20129%29" target="_blank"
+             rel="noopener" data-wa="general" data-source="contact-price"><span data-icon="bolt"></span> <span data-i18n="nav.quote">Demande de devis</span></a>
+        </div>
+
+        <div class="form-card" style="padding:1.7rem">
+          <span class="kicker">PDF</span>
+          <h2 style="font-size:1.15rem;margin:.4rem 0 .5rem" data-i18n="c.docsTitle">Besoin d'un catalogue ou d'une fiche technique ?</h2>
+          <p class="meta-line" data-i18n="c.docsSub">Toute la documentation produit est disponible en PDF sur le site.</p>
+          <div style="display:grid;gap:.5rem;margin-top:1rem">
+            <a class="btn btn-ghost btn-block" href="catalogues.html"><span data-icon="doc"></span> <span data-i18n="catl.title">Le catalogue complet</span></a>
+            <a class="btn btn-ghost btn-block" href="faq.html"><span data-icon="help"></span> <span data-i18n="nav.faq">FAQ</span></a>
+          </div>
+        </div>
+      </div>
 
       <div class="form-card" style="margin-top:2rem;max-width:820px">
-        <h2 data-i18n="c.formTitle"></h2>
+        <h2 data-i18n="c.formTitle">Ou écrivez-nous directement</h2>
         <form id="quickForm" novalidate>
           <div class="form-grid cols-2">
             <div class="field">
-              <label for="c_name"><span data-i18n="q.name"></span> *</label>
+              <label for="c_name"><span data-i18n="q.name">Nom complet</span> *</label>
               <input id="c_name" autocomplete="name" required>
-              <span class="err" data-i18n="q.errName"></span>
+              <span class="err" data-i18n="q.errName">Merci d'indiquer votre nom.</span>
             </div>
             <div class="field">
-              <label for="c_phone"><span data-i18n="q.phone"></span> *</label>
+              <label for="c_phone"><span data-i18n="q.phone">Téléphone</span> *</label>
               <input id="c_phone" type="tel" inputmode="tel" placeholder="06XXXXXXXX" autocomplete="tel" required>
-              <span class="err" data-i18n="q.errPhone"></span>
+              <span class="err" data-i18n="q.errPhone">Merci d'indiquer un téléphone valide (ex: 06XXXXXXXX).</span>
             </div>
           </div>
           <div class="field" style="margin-top:1rem">
-            <label for="c_msg"><span data-i18n="q.message"></span></label>
+            <label for="c_msg"><span data-i18n="q.message">Détails du projet</span></label>
             <textarea id="c_msg"></textarea>
           </div>
           <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.2rem">
-            <button class="btn btn-wa btn-lg" type="submit"><span data-icon="chat"></span><span data-i18n="c.waCta"></span></button>
-            <a class="btn btn-ghost btn-lg" href="quote.html" data-i18n="q.title"></a>
+            <button class="btn btn-wa btn-lg" type="submit"><span data-icon="chat"></span><span data-i18n="c.waCta">Écrire sur WhatsApp</span></button>
+            <a class="btn btn-ghost btn-lg" href="quote.html" data-i18n="q.title">Demande de devis</a>
           </div>
         </form>
       </div>
@@ -72,6 +135,9 @@
   </main>
 
   <div id="site-footer"></div>
-  <script type="module" src="assets/js/app.js"></script>
+  <script type="module">
+  // Let the static hero paint before the dynamic chrome hydrates (LCP/FCP).
+  requestAnimationFrame(() => setTimeout(() => import("./assets/js/app.js"), 0));
+</script>
 </body>
 </html>

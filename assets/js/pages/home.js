@@ -43,11 +43,15 @@ export async function init() {
         if (p.images.length && !picks.includes(p)) picks.push(p);
       }
     }
-    mosaic.innerHTML = picks.map((p) =>
-      `<a class="hm-tile" href="product.html?slug=${encodeURIComponent(p.slug)}" title="${esc(p.name)}">
-        <img src="${imgUrl(p.images[0], "md")}" alt="${esc(p.name)}" loading="eager" decoding="async"
+    mosaic.innerHTML = picks.map((p) => {
+      const sm = imgUrl(p.images[0], "sm");
+      const md = imgUrl(p.images[0], "md");
+      return `<a class="hm-tile" href="product.html?slug=${encodeURIComponent(p.slug)}" title="${esc(p.name)}">
+        <img src="${esc(sm)}"${sm !== md ? ` srcset="${esc(sm)} 400w, ${esc(md)} 600w"` : ""} sizes="(max-width: 980px) 31vw, 160px"
+             width="400" height="400" alt="${esc(p.name)}" loading="eager" decoding="async"
              onerror="this.parentElement.style.display='none'">
-      </a>`).join("");
+      </a>`;
+    }).join("");
   }
 
   /* ---- stats strip (hero) ---- */

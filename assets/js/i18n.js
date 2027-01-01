@@ -236,6 +236,9 @@ const STR = {
   "c.orderSub": ["Envoyez la référence, la quantité et les dimensions : nous confirmons la disponibilité et le prix.", "أرسل المرجع والكمية والأبعاد: نؤكد التوفر والثمن."],
   "c.docsTitle": ["Besoin d'un catalogue ou d'une fiche technique ?", "هل تحتاج كتالوج أو ورقة تقنية؟"],
   "c.docsSub": ["Toute la documentation produit est disponible en PDF sur le site.", "كل الوثائق التقنية متوفرة PDF في الموقع."],
+  "c.listAvail": ["Disponibilité et délai", "التوفر والأجل"],
+  "c.listPrice": ["Prix selon les quantités", "الثمن حسب الكمية"],
+  "c.listInvoice": ["Facture sur chaque commande", "فاتورة لكل طلب"],
 
   /* ---------------- faq ---------------- */
   "faq.kicker": ["FAQ", "الأسئلة الشائعة"],
@@ -372,13 +375,19 @@ export function t(key) {
 /** Fill every [data-i18n] element in the document. */
 export function applyI18n(root = document) {
   root.querySelectorAll("[data-i18n]").forEach((el) => {
-    el.textContent = t(el.getAttribute("data-i18n"));
+    // Skip no-op writes: the French copy is baked into the HTML, and
+    // reassigning identical textContent forces a re-paint of the hero H1
+    // (which the browser counts as a new LCP candidate after boot).
+    const next = t(el.getAttribute("data-i18n"));
+    if (el.textContent !== next) el.textContent = next;
   });
   root.querySelectorAll("[data-i18n-attr]").forEach((el) => {
     // format: "attr:key,attr:key"
     el.getAttribute("data-i18n-attr").split(",").forEach((pair) => {
       const [attr, key] = pair.split(":");
-      if (attr && key) el.setAttribute(attr.trim(), t(key.trim()));
+      if (!attr || !key) return;
+      const a = attr.trim(), next = t(key.trim());
+      if (el.getAttribute(a) !== next) el.setAttribute(a, next);
     });
   });
 }

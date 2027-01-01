@@ -7,11 +7,10 @@
   <meta name="description" content="Tous les produits de la catégorie : références, images, disponibilité et demande de prix sur WhatsApp.">
   <meta name="theme-color" content="#12141a">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/main.css">
-  <script>(function(){var d=document.documentElement,s="";try{s=localStorage.getItem("np_lang")||"";}catch(e){}var l=(s==="ar"||s==="fr")?s:(((navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase().indexOf("ar")===0)?"ar":"fr");if(l==="ar"){d.lang="ar";d.dir="rtl";}})();</script>
+  <script>(function(){var d=document.documentElement,s="";try{s=localStorage.getItem("np_lang")||"";}catch(e){}var l=(s==="ar"||s==="fr")?s:(((navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase().indexOf("ar")===0)?"ar":"fr");if(l==="ar"){d.lang="ar";d.dir="rtl";d.classList.add("i18n-loading");}})();</script>
   <link rel="canonical" href="https://nova-pub.github.io/web/category.html">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="author" content="NOVAPUB">
@@ -27,15 +26,44 @@
   <meta name="twitter:title" content="CATÉGORIE — tous les produits | NOVAPUB">
   <meta name="twitter:description" content="Tous les produits de la catégorie : références, images, disponibilité et demande de prix sur WhatsApp.">
   <meta name="twitter:image" content="https://nova-pub.github.io/web/og-cover.png">
+  <!-- Google Tag Manager (loaded after load / first interaction) -->
+  <script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(){
+    var loaded = false;
+    function loadGtm() {
+      if (loaded) return; loaded = true;
+      dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NLGVSWS2';
+      document.head.appendChild(s);
+    }
+    function schedule() { setTimeout(loadGtm, 3000); }
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) {
+      window.addEventListener(e, loadGtm, { once: true, passive: true });
+    });
+  })();
+  </script>
+  <!-- End Google Tag Manager -->
 </head>
 <body data-page="category">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NLGVSWS2"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+
   <div id="site-header"></div>
 
   <main id="main">
     <section class="page-hero">
       <div class="container">
         <nav class="breadcrumbs" id="crumbs" aria-label="breadcrumb" style="color:var(--muted);padding-top:0"></nav>
-        <span class="kicker" data-i18n="nav.categories"></span>
+        <span class="kicker" data-i18n="nav.categories">Catégories</span>
         <h1 id="catTitle">…</h1>
         <p id="catDesc"></p>
       </div>
@@ -46,18 +74,21 @@
       <div class="toolbar">
         <span class="count" id="resultCount"></span>
         <select class="select" id="sortSel" style="width:auto" aria-label="sort">
-          <option value="featured" data-i18n="cat.sortFeatured"></option>
-          <option value="name" data-i18n="cat.sortName"></option>
-          <option value="nameDesc" data-i18n="cat.sortNameDesc"></option>
-          <option value="stock" data-i18n="cat.inStockOnly"></option>
+          <option value="featured" data-i18n="cat.sortFeatured">Recommandés</option>
+          <option value="name" data-i18n="cat.sortName">Nom A→Z</option>
+          <option value="nameDesc" data-i18n="cat.sortNameDesc">Nom Z→A</option>
+          <option value="stock" data-i18n="cat.inStockOnly">En stock uniquement</option>
         </select>
       </div>
       <div class="grid grid-cards" id="grid"></div>
-      <div class="pager"><button class="btn btn-ghost" id="moreBtn" data-i18n="cat.perPage" hidden></button></div>
+      <div class="pager"><button class="btn btn-ghost" id="moreBtn" data-i18n="cat.perPage" hidden>Voir plus de produits</button></div>
     </div>
   </main>
 
   <div id="site-footer"></div>
-  <script type="module" src="assets/js/app.js"></script>
+  <script type="module">
+  // Let the static hero paint before the dynamic chrome hydrates (LCP/FCP).
+  requestAnimationFrame(() => setTimeout(() => import("./assets/js/app.js"), 0));
+</script>
 </body>
 </html>

@@ -90,7 +90,7 @@ export async function init() {
 function render() {
   const sorted = sortList(list, sort);
   $("resultCount").innerHTML = `<strong>${sorted.length}</strong> ${t("cat.results")}`;
-  renderGrid($("grid"), sorted.slice(0, shown), {});
+  renderGrid($("grid"), sorted.slice(0, shown), { eager: 4 });
   $("moreBtn").hidden = sorted.length <= shown;
 }
 

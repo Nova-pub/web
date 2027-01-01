@@ -6,7 +6,7 @@
    ============================================================ */
 import { CONFIG } from "./config.js";
 import { t, isAr, setLocale, applyI18n, LOCALE, CATEGORY_AR } from "./i18n.js";
-import { getCatalog, imgUrl, getContent } from "./api.js";
+import { getCatalog, getFullCatalog, imgUrl, getContent } from "./api.js";
 import { suggest } from "./search.js";
 import { bindWa, openWa, msgGeneral, waLink, msgCart } from "./whatsapp.js";
 import { getCart, getCartLines, hasSlugInCart, cartCount, addToCart, setQty, removeFromCart, clearCart, onCartChange } from "./cart.js";
@@ -107,36 +107,17 @@ export function icon(name) {
 }
 
 export async function mountHeader() {
-  const catalog = await getCatalog();
-  const roots = catalog.roots;
+  /* Paint the chrome immediately (static shell); the catalog-dependent
+     mega menu / category accordion fill in as soon as the data is ready.
+     Waiting for the 450 KB catalog before showing the header delayed the
+     nav and shifted the whole page down. */
+  const catalogPromise = getCatalog();
+  let catalog = null;
 
   const mega = `
     <div class="mega" id="mega" hidden>
-      <div class="container mega-grid">
-        ${roots.map((c) => `
-          <div class="mega-col">
-            <a class="mega-title" href="category.html?slug=${encodeURIComponent(c.slug)}">${esc(catName(c))}</a>
-            <ul class="mega-list">
-              ${(catalog.children.get(c.slug) || []).slice(0, 7).map((s) =>
-                `<li><a href="category.html?slug=${encodeURIComponent(s.slug)}">${esc(s.name)}</a></li>`).join("")}
-            </ul>
-          </div>`).join("")}
-        <div class="mega-col mega-all">
-          <a class="btn btn-primary" href="products.html">${t("nav.allCategories")} <span class="dir-arrow" aria-hidden="true">→</span></a>
-          <a class="btn btn-ghost" href="finder.html">${t("nav.finder")}</a>
-        </div>
-      </div>
+      <div class="container mega-grid" id="megaGrid"></div>
     </div>`;
-
-  const catAccordion = roots.map((c) => `
-    <details class="drawer-cat">
-      <summary>${esc(catName(c))}</summary>
-      <div class="drawer-cat-list">
-        <a href="category.html?slug=${encodeURIComponent(c.slug)}">${t("cat.allProducts")} — ${esc(catName(c))}</a>
-        ${(catalog.children.get(c.slug) || []).slice(0, 8).map((s) =>
-          `<a href="category.html?slug=${encodeURIComponent(s.slug)}">${esc(s.name)}</a>`).join("")}
-      </div>
-    </details>`).join("");
 
   const el = document.getElementById("site-header");
   if (!el) return;
@@ -176,14 +157,14 @@ export async function mountHeader() {
           ${navLink("faq.html", "nav.faq", "faq")}
         </nav>
         <div class="nav-actions">
-          <button class="icon-btn lang-btn" id="langToggle" type="button" aria-label="${t("u.langSwitch")}" title="${t("u.langSwitch")}">${t("u.langCode")}</button>
+          <button class="icon-btn lang-btn" id="langToggle" type="button" aria-label="${t("u.langCode")} — ${t("u.langSwitch")}" title="${t("u.langSwitch")}">${t("u.langCode")}</button>
           <button class="icon-btn cart-btn" id="cartBtn" aria-label="${t("cart.title")}" aria-expanded="false" aria-controls="cartDrawer">
             ${icon("cart")}<span class="cart-badge" id="cartBadge" hidden>0</span>
           </button>
           <button class="icon-btn" id="searchBtn" aria-label="${t("search.placeholder")}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </button>
-          <a class="btn btn-wa btn-sm" href="${waLink(msgGeneral(""))}" target="_blank" rel="noopener" data-wa="general" data-source="header">
+          <a class="btn btn-wa btn-sm" href="${waLink(msgGeneral(""))}" target="_blank" rel="noopener" data-wa="general" data-source="header" aria-label="${t("u.whatsapp")}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.13c-.25.7-1.44 1.33-1.99 1.41-.53.08-1.19.11-1.92-.12-.44-.14-1.01-.33-1.74-.64-3.08-1.33-5.09-4.44-5.24-4.64-.16-.2-1.27-1.69-1.27-3.22 0-1.53.8-2.28 1.09-2.59.29-.31.63-.38.84-.38h.6c.19 0 .46-.07.72.55.27.64.91 2.22.99 2.38.08.16.13.35.03.55-.11.21-.16.34-.31.52-.16.18-.33.4-.47.53-.16.16-.32.33-.14.63.18.31.81 1.34 1.74 2.17 1.19 1.07 2.2 1.4 2.51 1.56.31.16.49.13.67-.08.18-.21.77-.9.98-1.21.21-.31.42-.26.7-.15.29.11 1.81.86 2.12 1.01.31.16.52.23.6.36.07.13.07.76-.18 1.46z"/></svg>
             <span class="btn-wa-txt">${t("u.whatsapp")}</span>
           </a>
@@ -217,7 +198,7 @@ export async function mountHeader() {
           ${navLink("contact.html", "nav.contact", "contact")}
           ${navLink("quote.html", "nav.quote", "quote")}
         </nav>
-        <div class="drawer-cats">${catAccordion}</div>
+        <div class="drawer-cats" id="drawerCats"></div>
         <a class="btn btn-wa btn-block" href="${waLink(msgGeneral(""))}" target="_blank" rel="noopener" data-wa="general" data-source="drawer">${icon("chat")} ${t("c.waCta")}</a>
       </div>
       <div class="drawer-scrim" id="drawerScrim"></div>
@@ -240,6 +221,39 @@ export async function mountHeader() {
   </header>`;
 
   applyI18n(el);
+
+  /* Fill the catalog-driven menus without blocking the first paint. */
+  catalogPromise.then((c) => {
+    catalog = c;
+    const roots = c.roots;
+    const megaGrid = el.querySelector("#megaGrid");
+    if (megaGrid) {
+      megaGrid.innerHTML = roots.map((cat) => `
+        <div class="mega-col">
+          <a class="mega-title" href="category.html?slug=${encodeURIComponent(cat.slug)}">${esc(catName(cat))}</a>
+          <ul class="mega-list">
+            ${(c.children.get(cat.slug) || []).slice(0, 7).map((sub) =>
+              `<li><a href="category.html?slug=${encodeURIComponent(sub.slug)}">${esc(sub.name)}</a></li>`).join("")}
+          </ul>
+        </div>`).join("") + `
+        <div class="mega-col mega-all">
+          <a class="btn btn-primary" href="products.html">${t("nav.allCategories")} <span class="dir-arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="finder.html">${t("nav.finder")}</a>
+        </div>`;
+    }
+    const drawerCats = el.querySelector("#drawerCats");
+    if (drawerCats) {
+      drawerCats.innerHTML = roots.map((cat) => `
+        <details class="drawer-cat">
+          <summary>${esc(catName(cat))}</summary>
+          <div class="drawer-cat-list">
+            <a href="category.html?slug=${encodeURIComponent(cat.slug)}">${t("cat.allProducts")} — ${esc(catName(cat))}</a>
+            ${(c.children.get(cat.slug) || []).slice(0, 8).map((sub) =>
+              `<a href="category.html?slug=${encodeURIComponent(sub.slug)}">${esc(sub.name)}</a>`).join("")}
+          </div>
+        </details>`).join("");
+    }
+  }).catch((err) => console.error("header menu failed:", err));
 
   /* --- compact language toggle (persists in localStorage["np_lang"]) --- */
   el.querySelector("#langToggle")?.addEventListener("click", () => {
@@ -287,11 +301,14 @@ export async function mountHeader() {
   el.querySelector("#searchBtn").addEventListener("click", () => openSearch(panel.hidden));
   el.querySelector("#searchClose").addEventListener("click", () => openSearch(false));
 
-  let idx = null;
+  let idx = null, idxCat = null;
   const getIndex = async () => {
     if (!idx) {
       const { buildIndex } = await import("./search.js");
-      idx = buildIndex(catalog.products);
+      /* search ranks descriptions too: load the full catalog on demand
+         (listing pages boot from the lighter catalog.lite.json) */
+      idxCat = await getFullCatalog();
+      idx = buildIndex(idxCat.products);
     }
     return idx;
   };
@@ -299,7 +316,8 @@ export async function mountHeader() {
     const q = input.value.trim();
     if (q.length < 2) { drop.hidden = true; return; }
     const index = await getIndex();
-    const rows = suggest(index, catalog, q, CONFIG.SEARCH_SUGGESTIONS);
+    const cat = idxCat || catalog || await catalogPromise;
+    const rows = suggest(index, cat, q, CONFIG.SEARCH_SUGGESTIONS);
     if (!rows.length) {
       drop.innerHTML = `<div class="search-empty">${t("search.noResult")} “${esc(q)}”</div>`;
       drop.hidden = false;
@@ -358,9 +376,10 @@ export async function mountHeader() {
     cartBtnEl.classList.toggle("is-empty", n === 0);
   };
 
-  const renderCart = () => {
+  const renderCart = async () => {
+    const cat = catalog || await catalogPromise;
     const lines = getCartLines()
-      .map((l) => ({ ...l, p: catalog.bySlug.get(l.slug) }))
+      .map((l) => ({ ...l, p: cat.bySlug.get(l.slug) }))
       .filter((l) => l.p);
     if (!lines.length) {
       cartBody.innerHTML = `<div class="cart-empty">
@@ -499,7 +518,7 @@ export async function mountFooter() {
         <p class="footer-tag">${t("ftr.aboutShort")}</p>
       </div>
       <div class="footer-col">
-        <h4>${t("ftr.menu")}</h4>
+        <h2>${t("ftr.menu")}</h2>
         <a href="index.html">${t("nav.home")}</a>
         <a href="products.html">${t("nav.products")}</a>
         <a href="finder.html">${t("nav.finder")}</a>
@@ -512,11 +531,11 @@ export async function mountFooter() {
         <a href="contact.html">${t("nav.contact")}</a>
       </div>
       <div class="footer-col">
-        <h4>${t("ftr.categories")}</h4>
+        <h2>${t("ftr.categories")}</h2>
         ${roots.slice(0, 8).map((c) => `<a href="category.html?slug=${encodeURIComponent(c.slug)}">${esc(catName(c))}</a>`).join("")}
       </div>
       <div class="footer-col footer-contact">
-        <h4>${t("ftr.contact")}</h4>
+        <h2>${t("ftr.contact")}</h2>
         <p class="footer-tag" style="margin-top:0">${t("ftr.waOnly")}</p>
         <div class="footer-cta-list">
           <a class="btn btn-wa btn-sm" href="${waHref}" target="_blank" rel="noopener" data-wa="general" data-source="footer">${icon("chat")} ${t("c.waCta")}</a>
@@ -545,7 +564,17 @@ export async function mountFooter() {
 
 /** Product card. opts: {badge, reason, lazy=true} */
 export function productCard(p, opts = {}) {
+  const eager = !!opts.eager;
+  const priority = !!opts.priority;
+  const imgLoad = `${eager ? 'loading="eager"' : 'loading="lazy"'}${priority ? ' fetchpriority="high"' : ""}`;
   const variants = (p.images || []).map((u) => imgUrl(u, "md")).filter(Boolean);
+  const firstRaw = (p.images || [])[0] || "";
+  const imgSm = firstRaw ? imgUrl(firstRaw, "sm") : "";
+  const imgMd = firstRaw ? imgUrl(firstRaw, "md") : "";
+  const responsive = imgSm && imgMd && imgSm !== imgMd;
+  const cardSizes = opts.rail
+    ? "(max-width: 720px) 78vw, 320px"
+    : "(max-width: 720px) 46vw, (max-width: 1080px) 31vw, 300px";
   const alt = p.name;
   const badge = opts.badge || saleFor(p.slug);
   const sale = badge && badge.off ? `<span class="badge badge-sale">−${badge.off}%</span>` : "";
@@ -574,10 +603,11 @@ export function productCard(p, opts = {}) {
     : (p.category ? `<span class="p-card-cat">${esc(p.category)}</span>` : "");
   return `
   <article class="p-card" data-slug="${esc(p.slug)}">
-    <a class="p-card-link" href="product.html?slug=${encodeURIComponent(p.slug)}" aria-label="${esc(p.name)}">
+    <a class="p-card-link" href="product.html?slug=${encodeURIComponent(p.slug)}">
       <div class="p-card-media">
-        <img src="${esc(variants[0] || "")}" data-fallbacks='${esc(JSON.stringify(variants.slice(1)))}'
-             alt="${esc(alt)}" loading="lazy" decoding="async" onerror="window.imgFail&&imgFail(this)">
+        <img src="${esc(imgSm || variants[0] || "")}"${responsive ? ` srcset="${esc(imgSm)} 400w, ${esc(imgMd)} 600w" sizes="${cardSizes}"` : ""}
+             width="600" height="600" data-fallbacks='${esc(JSON.stringify(variants.slice(1)))}'
+             alt="${esc(alt)}" ${imgLoad} decoding="async" onerror="window.imgFail&&imgFail(this)">
         ${sale}
         <span class="p-card-share-slot">${shareChip(p, "share-overlay")}</span>
         ${stock}
@@ -585,7 +615,7 @@ export function productCard(p, opts = {}) {
       <div class="p-card-body">
         <div class="p-card-head">
           ${headTag}
-          <h3 class="p-card-name">${esc(p.name)}</h3>
+          <h2 class="p-card-name">${esc(p.name)}</h2>
         </div>
         ${(sku || (p.brand && p.category)) ? `<div class="p-card-meta">${
           sku ? `<bdi dir="ltr">${esc(sku)}</bdi>` : ""}${
@@ -599,7 +629,7 @@ export function productCard(p, opts = {}) {
       <div class="p-card-row">
         <span class="price-chip" title="${t("p.askPrice")}">${t("p.askPrice")}</span>
         <button class="wa-chip" data-wa="product" data-intent="order"
-          data-ctx='${esc(JSON.stringify(p))}' aria-label="${t("p.orderWa")}">
+          data-ctx='${esc(JSON.stringify({ slug: p.slug, name: p.name, brand: p.brand, sku: cleanSku(p.sku) }))}' aria-label="${t("p.orderWa")}">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>
           <span class="wa-label">${t("u.whatsapp")}</span>
         </button>
@@ -730,6 +760,8 @@ function reasonText(r) {
 
 /** Image fallback chain: next variant → friendly placeholder. */
 export function imgFail(img) {
+  img.removeAttribute("srcset");
+  img.removeAttribute("sizes");
   try {
     const fb = JSON.parse(img.dataset.fallbacks || "[]");
     if (fb.length) {
@@ -748,9 +780,15 @@ export function renderGrid(container, products, opts = {}) {
     container.innerHTML = `<div class="empty">${opts.emptyHtml || `<p>${t("cat.empty")}</p>`}</div>`;
     return;
   }
-  container.innerHTML = products.map((x) => {
+  const isRail = !!container.classList?.contains("rail");
+  const eagerCount = opts.eager || 0;
+  container.innerHTML = products.map((x, i) => {
     const p = x.product || x;
-    return productCard(p, { reason: x.reason, badge: opts.badges?.[p.slug] });
+    const eager = i < eagerCount;
+    return productCard(p, {
+      reason: x.reason, badge: opts.badges?.[p.slug], rail: isRail,
+      eager, priority: eager && i === 0,
+    });
   }).join("");
   bindWa(container);
   bindShare(container);
@@ -814,7 +852,7 @@ export function mountFab() {
   a.href = waLink(msgGeneral(document.title));
   a.target = "_blank";
   a.rel = "noopener";
-  a.setAttribute("aria-label", "WhatsApp");
+  a.setAttribute("aria-label", isAr() ? "WhatsApp — راسلنا الآن" : "WhatsApp — Écrivez-nous");
   a.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.13c-.25.7-1.44 1.33-1.99 1.41-.53.08-1.19.11-1.92-.12-.44-.14-1.01-.33-1.74-.64-3.08-1.33-5.09-4.44-5.24-4.64-.16-.2-1.27-1.69-1.27-3.22 0-1.53.8-2.28 1.09-2.59.29-.31.63-.38.84-.38h.6c.19 0 .46-.07.72.55.27.64.91 2.22.99 2.38.08.16.13.35.03.55-.11.21-.16.34-.31.52-.16.18-.33.4-.47.53-.16.16-.32.33-.14.63.18.31.81 1.34 1.74 2.17 1.19 1.07 2.2 1.4 2.51 1.56.31.16.49.13.67-.08.18-.21.77-.9.98-1.21.21-.31.42-.26.7-.15.29.11 1.81.86 2.12 1.01.31.16.52.23.6.36.07.13.07.76-.18 1.46z"/></svg>
     <span class="wa-fab-txt">${isAr() ? "راسلنا الآن" : "Écrivez-nous"}</span>`;
   a.setAttribute("data-wa", "general");

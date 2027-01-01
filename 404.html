@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page introuvable | NOVAPUB</title>
-  <meta name="description" content="Cette page n'existe pas. Retrouvez le catalogue complet des produits NOVAPUB.">
+  <meta name="description" content="Cette page n'existe pas. Retrouvez le catalogue complet des produits.">
   <meta name="robots" content="noindex, follow">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/main.css">
-  <script>(function(){var d=document.documentElement,s="";try{s=localStorage.getItem("np_lang")||"";}catch(e){}var l=(s==="ar"||s==="fr")?s:(((navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase().indexOf("ar")===0)?"ar":"fr");if(l==="ar"){d.lang="ar";d.dir="rtl";}})();</script>
+  <script>(function(){var d=document.documentElement,s="";try{s=localStorage.getItem("np_lang")||"";}catch(e){}var l=(s==="ar"||s==="fr")?s:(((navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase().indexOf("ar")===0)?"ar":"fr");if(l==="ar"){d.lang="ar";d.dir="rtl";d.classList.add("i18n-loading");}})();</script>
   <link rel="canonical" href="https://nova-pub.github.io/web/404.html">
   <meta name="author" content="NOVAPUB">
   <meta property="og:type" content="website">
@@ -23,12 +23,41 @@
   <meta name="twitter:title" content="Page introuvable | NOVAPUB">
   <meta name="twitter:description" content="Cette page n'existe pas. Retrouvez le catalogue complet des produits.">
   <meta name="twitter:image" content="https://nova-pub.github.io/web/og-cover.png">
+  <!-- Google Tag Manager (loaded after load / first interaction) -->
+  <script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(){
+    var loaded = false;
+    function loadGtm() {
+      if (loaded) return; loaded = true;
+      dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NLGVSWS2';
+      document.head.appendChild(s);
+    }
+    function schedule() { setTimeout(loadGtm, 3000); }
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) {
+      window.addEventListener(e, loadGtm, { once: true, passive: true });
+    });
+  })();
+  </script>
+  <!-- End Google Tag Manager -->
 </head>
 <body data-page="home">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NLGVSWS2"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+
   <div id="site-header"></div>
   <main id="main">
     <div class="container section" style="text-align:center;padding-block:5rem">
-      <div style="font-size:4rem;font-weight:800;color:var(--amber)">404</div>
+      <div style="font-size:4rem;font-weight:800;color:var(--amber-600)">404</div>
       <h1>Page introuvable / الصفحة غير موجودة</h1>
       <p style="color:var(--muted)">Le lien est peut-être obsolète. Parcourez le catalogue.</p>
       <div style="display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin-top:1.4rem">
@@ -38,6 +67,9 @@
     </div>
   </main>
   <div id="site-footer"></div>
-  <script type="module" src="assets/js/app.js"></script>
+  <script type="module">
+  // Let the static hero paint before the dynamic chrome hydrates (LCP/FCP).
+  requestAnimationFrame(() => setTimeout(() => import("./assets/js/app.js"), 0));
+</script>
 </body>
 </html>

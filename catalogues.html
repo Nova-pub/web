@@ -11,9 +11,8 @@
   <meta name="theme-color" content="#12141a">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/main.css">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NOVAPUB">
@@ -27,17 +26,46 @@
   <meta name="twitter:title" content="Catalogue produits NOVAPUB (PDF)">
   <meta name="twitter:description" content="Toute la gamme classée par catégorie : un PDF, images et liens actifs.">
   <meta name="twitter:image" content="https://nova-pub.github.io/web/og-cover.png">
-  <script>(function(){var d=document.documentElement,s="";try{s=localStorage.getItem("np_lang")||"";}catch(e){}var l=(s==="ar"||s==="fr")?s:(((navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase().indexOf("ar")===0)?"ar":"fr");if(l==="ar"){d.lang="ar";d.dir="rtl";}})();</script>
+  <script>(function(){var d=document.documentElement,s="";try{s=localStorage.getItem("np_lang")||"";}catch(e){}var l=(s==="ar"||s==="fr")?s:(((navigator.languages&&navigator.languages[0]||navigator.language||"").toLowerCase().indexOf("ar")===0)?"ar":"fr");if(l==="ar"){d.lang="ar";d.dir="rtl";d.classList.add("i18n-loading");}})();</script>
+  <!-- Google Tag Manager (loaded after load / first interaction) -->
+  <script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  (function(){
+    var loaded = false;
+    function loadGtm() {
+      if (loaded) return; loaded = true;
+      dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-NLGVSWS2';
+      document.head.appendChild(s);
+    }
+    function schedule() { setTimeout(loadGtm, 3000); }
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) {
+      window.addEventListener(e, loadGtm, { once: true, passive: true });
+    });
+  })();
+  </script>
+  <!-- End Google Tag Manager -->
 </head>
 <body data-page="catalogues">
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NLGVSWS2"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+
   <div id="site-header"></div>
 
   <main id="main">
     <section class="page-hero">
       <div class="container">
-        <span class="kicker" data-i18n="catl.kicker"></span>
-        <h1 data-i18n="catl.title"></h1>
-        <p data-i18n="catl.sub"></p>
+        <span class="kicker" data-i18n="catl.kicker">Catalogue produits</span>
+        <h1 data-i18n="catl.title">Le catalogue complet</h1>
+        <p data-i18n="catl.sub">Toute la gamme, classée par catégorie puis par usage professionnel. Un seul PDF — chaque image et chaque lien y renvoie vers le site.</p>
       </div>
     </section>
 
@@ -46,22 +74,22 @@
       <div class="form-card pdf-card" id="pdfCard">
         <div class="pdf-ico" aria-hidden="true">PDF</div>
         <div class="pdf-info">
-          <span class="kicker" data-i18n="catl.byCat"></span>
-          <h2 data-i18n="catl.title"></h2>
+          <span class="kicker" data-i18n="catl.byCat">Classé par catégorie</span>
+          <h2 data-i18n="catl.title">Le catalogue complet</h2>
           <p class="meta-line" id="pdfMeta"></p>
         </div>
         <div class="pdf-actions">
-          <a class="btn btn-primary btn-lg" id="pdfDl" href="catalogue.pdf" download><span data-icon="download"></span><span data-i18n="catl.download"></span></a>
-          <a class="btn btn-ghost btn-lg" id="pdfOpen" href="catalogue.pdf" target="_blank" rel="noopener"><span data-icon="external"></span><span data-i18n="catl.open"></span></a>
+          <a class="btn btn-primary btn-lg" id="pdfDl" href="catalogue.pdf" download><span data-icon="download"></span><span data-i18n="catl.download">Télécharger le PDF</span></a>
+          <a class="btn btn-ghost btn-lg" id="pdfOpen" href="catalogue.pdf" target="_blank" rel="noopener"><span data-icon="external"></span><span data-i18n="catl.open">Ouvrir le PDF</span></a>
         </div>
       </div>
 
       <!-- interactive color charts -->
       <div class="section-head" style="margin-top:2.5rem">
         <div>
-          <span class="kicker" data-i18n="p.colors"></span>
-          <h2 data-i18n="catl.nuanciers"></h2>
-          <p class="section-sub" data-i18n="catl.nuanciersSub"></p>
+          <span class="kicker" data-i18n="p.colors">Nuancier &amp; couleurs</span>
+          <h2 data-i18n="catl.nuanciers">Nuanciers couleurs &amp; finitions</h2>
+          <p class="section-sub" data-i18n="catl.nuanciersSub">Consultez nos nuanciers interactifs en ligne et retrouvez les planches couleurs complètes dans le PDF.</p>
         </div>
       </div>
       <div class="nuancier-grid" id="nuancierGrid"></div>
@@ -69,9 +97,9 @@
       <!-- essentials -->
       <div class="section-head" style="margin-top:2.5rem">
         <div>
-          <span class="kicker" data-i18n="catl.essentials"></span>
-          <h2 data-i18n="sec.essTitle"></h2>
-          <p class="section-sub" data-i18n="catl.essentialsSub"></p>
+          <span class="kicker" data-i18n="catl.essentials">Les essentiels des enseignes</span>
+          <h2 data-i18n="sec.essTitle">Ce que les enseignes rachètent sans réfléchir</h2>
+          <p class="section-sub" data-i18n="catl.essentialsSub">Les références les plus achetées par les ateliers de signalétique et d'impression.</p>
         </div>
       </div>
       <div class="grid grid-cards" id="essGrid"></div>
@@ -79,24 +107,27 @@
       <!-- every category, ordered, with counts -->
       <div class="section-head" style="margin-top:2.5rem">
         <div>
-          <span class="kicker" data-i18n="catl.kicker"></span>
-          <h2 data-i18n="catl.byCat"></h2>
+          <span class="kicker" data-i18n="catl.kicker">Catalogue produits</span>
+          <h2 data-i18n="catl.byCat">Classé par catégorie</h2>
         </div>
-        <a class="head-link" href="products.html" data-i18n="sec.seeProducts"></a>
+        <a class="head-link" href="products.html" data-i18n="sec.seeProducts">Voir les produits</a>
       </div>
       <div class="grid" id="catlCats" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))"></div>
 
       <div class="cta-band" style="margin-top:2rem">
         <div>
-          <h2 data-i18n="sec.quoteTitle"></h2>
-          <p data-i18n="sec.quoteSub"></p>
+          <h2 data-i18n="sec.quoteTitle">Demandez un devis personnalisé</h2>
+          <p data-i18n="sec.quoteSub">Vous avez des besoins spécifiques ? Notre équipe étudie votre demande et vous transmet une offre adaptée sous 48 heures.</p>
         </div>
-        <a class="btn btn-light btn-lg" href="quote.html" data-i18n="sec.quoteCta"></a>
+        <a class="btn btn-light btn-lg" href="quote.html" data-i18n="sec.quoteCta">Faire une demande de devis</a>
       </div>
     </div>
   </main>
 
   <div id="site-footer"></div>
-  <script type="module" src="assets/js/app.js"></script>
+  <script type="module">
+  // Let the static hero paint before the dynamic chrome hydrates (LCP/FCP).
+  requestAnimationFrame(() => setTimeout(() => import("./assets/js/app.js"), 0));
+</script>
 </body>
 </html>

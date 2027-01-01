@@ -8,6 +8,58 @@
    competitor's visual identity.
    ============================================================ */
 
+/* ---------------------------------------------------- fonts (self-hosted)
+   Latin subsets for FR; Tajawal loads only when Arabic text is rendered
+   (unicode-range), so English/French pages never download it. */
+@font-face {
+  font-family: "Inter"; font-style: normal; font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Space Grotesk"; font-style: normal; font-weight: 500 700;
+  font-display: swap;
+  src: url("../fonts/space-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Tajawal"; font-style: normal; font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/tajawal-400-arabic.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088F, U+0890-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC, U+1EE00-1EEFF;
+}
+@font-face {
+  font-family: "Tajawal"; font-style: normal; font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/tajawal-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Tajawal"; font-style: normal; font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/tajawal-500-arabic.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088F, U+0890-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC, U+1EE00-1EEFF;
+}
+@font-face {
+  font-family: "Tajawal"; font-style: normal; font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/tajawal-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Tajawal"; font-style: normal; font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/tajawal-700-arabic.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088F, U+0890-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC, U+1EE00-1EEFF;
+}
+@font-face {
+  font-family: "Tajawal"; font-style: normal; font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/tajawal-700-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ---------------------------------------------------- tokens */
 :root {
   /* brand */
@@ -15,7 +67,7 @@
   --ink-2:      #1a1d26;
   --ink-3:      #262a36;
   --body:       #3c4250;
-  --muted:      #7a8090;
+  --muted:      #5f6573;
   --bg:         #f7f4ee;   /* warm cream page */
   --bg-2:       #efe9df;   /* alternating band */
   --surface:    #ffffff;
@@ -23,14 +75,14 @@
   --line-2:     #d8d0c2;
 
   --amber:      #ff9f1c;
-  --amber-600:  #ef8c00;
+  --amber-600:  #9a5400;
   --amber-100:  #fff2dd;
-  --amber-ink:  #7a4a00;
+  --amber-ink:  #5e3600;
 
-  --wa:         #1ea855;   /* WhatsApp (functional) */
-  --wa-600:     #178f48;
-  --sale:       #e5484d;
-  --ok:         #1a7f4b;
+  --wa:         #158046;   /* WhatsApp (functional) */
+  --wa-600:     #12753f;
+  --sale:       #c93036;
+  --ok:         #157343;
 
   /* shape */
   --r-sm: 10px;
@@ -61,7 +113,7 @@ html[lang="ar"] {
 /* ---------------------------------------------------- reset */
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 104px; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 104px; scrollbar-gutter: stable; }
 body {
   font-family: var(--font-body);
   font-size: 16px; line-height: 1.65;
@@ -84,6 +136,15 @@ p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
 ::selection { background: var(--amber); color: var(--ink); }
 [hidden] { display: none !important; }
+html.i18n-loading [data-i18n] { visibility: hidden; }
+html.i18n-loading #heroStats { visibility: hidden; }
+/* reserve the icon box before app.js paints the inline SVG (no shift) */
+[data-icon] { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 0; width: 1.08em; height: 1.08em; }
+[data-icon] svg { width: 100%; height: 100%; }
+
+/* blocks whose content is filled from the synced JSON stay hidden until
+   their first render so they never grow after the first paint (CLS) */
+.content-pending { visibility: hidden; }
 
 /* ---------------------------------------------------- layout utils */
 .container { width: min(var(--container), 100% - 2.4rem); margin-inline: auto; }
@@ -133,6 +194,8 @@ html[lang="ar"] .kicker { letter-spacing: 0; }
 .prose { max-width: 72ch; }
 .prose p { margin-bottom: 1.1em; }
 .prose a { color: var(--amber-600); text-decoration: underline; text-underline-offset: 3px; }
+.prose a.btn { color: var(--ink); text-decoration: none; }
+.prose a.btn-wa { color: #fff; }
 
 /* ---------------------------------------------------- buttons */
 .btn {
@@ -148,7 +211,7 @@ html[lang="ar"] .kicker { letter-spacing: 0; }
 .btn-block { width: 100%; }
 
 .btn-primary { background: var(--amber); color: var(--ink); box-shadow: 0 6px 18px rgba(255, 159, 28, .32); }
-.btn-primary:hover { background: var(--amber-600); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(255, 159, 28, .38); }
+.btn-primary:hover { background: var(--amber-600); color: #fff; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(255, 159, 28, .38); }
 
 .btn-ghost { border-color: var(--ink); color: var(--ink); background: transparent; }
 .btn-ghost:hover { background: var(--ink); color: #fff; transform: translateY(-2px); }
@@ -181,7 +244,7 @@ html[lang="ar"] .kicker { letter-spacing: 0; }
 .chips-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 
 .price-chip {
-  font-family: var(--font-display); font-size: .72rem; font-weight: 700;
+  font-family: var(--font-display); font-size: .75rem; font-weight: 700;
   color: var(--amber-ink); background: var(--amber-100);
   padding: .38em .8em; border-radius: var(--pill); white-space: nowrap;
 }
@@ -193,7 +256,7 @@ html[lang="ar"] .kicker { letter-spacing: 0; }
 .sale-tag {
   position: absolute; inset-inline-end: .7rem; top: .7rem; z-index: 2;
   background: var(--amber); color: var(--ink);
-  font-family: var(--font-display); font-weight: 700; font-size: .74rem;
+  font-family: var(--font-display); font-weight: 700; font-size: .75rem;
   padding: .3em .7em; border-radius: var(--pill);
 }
 .sale-hot { background: #d92b1f; color: #fff; font-size: 1rem; padding: .35em .85em; }
@@ -218,7 +281,7 @@ html[lang="ar"] .kicker { letter-spacing: 0; }
    <header> is exactly as tall as its wrapper, so sticky on it had no room
    to travel and the nav scrolled away. Pin flush at the top — the page-top
    gap is body padding, so no transparent band can appear above the pin. */
-#site-header { position: sticky; top: 0; z-index: 120; }
+#site-header { position: sticky; top: 0; z-index: 120; min-height: 96px; }
 .site-header { padding-inline: 1.2rem; }
 .nav-bar {
   max-width: var(--container); margin-inline: auto;
@@ -248,6 +311,7 @@ html[lang="ar"] .kicker { letter-spacing: 0; }
 .logo-txt strong em { font-style: normal; color: var(--amber-600); }
 .site-footer .logo-txt strong em { color: var(--amber); }
 .logo-txt small { font-size: .6rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.site-footer .logo-txt small { color: #8f96a6; }
 html[lang="ar"] .logo-txt small { letter-spacing: 0; }
 
 /* min-width:0 + clip: if a locale ever runs wider, the nav yields instead of
@@ -457,7 +521,8 @@ html[lang="ar"] .hero-kicker { letter-spacing: 0; }
 
 /* hero mosaic — balanced studio showcase of curated product photography */
 .hero-mosaic {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem;
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr);
+  gap: .75rem; aspect-ratio: 3 / 2;
 }
 .hm-tile {
   position: relative; display: block; aspect-ratio: 1;
@@ -512,6 +577,7 @@ html[lang="ar"] .cat-card h3 { text-transform: none; letter-spacing: 0; }
 /* bento hero tiles */
 .bento .cat-card:nth-child(1) { background: var(--ink); border-color: var(--ink); }
 .bento .cat-card:nth-child(1) h3 { color: #fff; font-size: 1.35rem; }
+.bento .cat-card:nth-child(1) .cat-count { color: var(--amber); }
 .bento .cat-card:nth-child(1) p { color: #aeb4c2; }
 .bento .cat-card:nth-child(1)::after { color: rgba(255, 255, 255, .3); font-size: .9rem; }
 .bento .cat-card:nth-child(1) .cat-card-ico { background: rgba(255, 159, 28, .18); }
@@ -546,14 +612,14 @@ html[lang="ar"] .cat-card h3 { text-transform: none; letter-spacing: 0; }
 }
 .p-card-brand {
   justify-self: start;
-  font-family: var(--font-display); font-size: .64rem; font-weight: 700;
+  font-family: var(--font-display); font-size: .75rem; font-weight: 700;
   letter-spacing: .12em; text-transform: uppercase; color: var(--amber-ink);
   background: var(--amber-100); border: 1px solid rgba(239, 140, 0, .3);
   padding: .26em .68em; border-radius: var(--pill);
 }
 .p-card-cat {
   justify-self: start;
-  font-size: .64rem; font-weight: 700; letter-spacing: .06em;
+  font-size: .75rem; font-weight: 700; letter-spacing: .06em;
   text-transform: uppercase; color: var(--muted);
 }
 html[lang="ar"] .p-card-brand, html[lang="ar"] .p-card-cat { letter-spacing: 0; }
@@ -570,9 +636,9 @@ html[lang="ar"] .p-card-brand, html[lang="ar"] .p-card-cat { letter-spacing: 0; 
   width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0;
   border: 1px solid rgba(18, 20, 26, .2); display: inline-block;
 }
-.sw-more { font-size: .72rem; font-weight: 700; color: var(--ink-2); margin-inline-start: auto; white-space: nowrap; }
+.sw-more { font-size: .75rem; font-weight: 700; color: var(--ink-2); margin-inline-start: auto; white-space: nowrap; }
 .p-reason {
-  font-size: .74rem; font-weight: 600; color: var(--ok);
+  font-size: .75rem; font-weight: 600; color: var(--ok);
   background: rgba(26, 127, 75, .09); padding: .3em .7em; border-radius: var(--pill);
 }
 
@@ -588,7 +654,7 @@ html[lang="ar"] .p-card-brand, html[lang="ar"] .p-card-cat { letter-spacing: 0; 
 .stock-pill {
   position: absolute; bottom: .55rem; inset-inline-start: .55rem; z-index: 3;
   display: inline-flex; align-items: center; gap: .35em;
-  font-size: .7rem; font-weight: 700; padding: .3em .7em;
+  font-size: .75rem; font-weight: 700; padding: .3em .7em;
   border-radius: var(--pill); background: rgba(255, 255, 255, .95);
   border: 1.5px solid var(--line); color: var(--ink-2);
   box-shadow: 0 2px 6px rgba(18, 20, 26, .1);
@@ -631,7 +697,7 @@ html[lang="ar"] .p-card-brand, html[lang="ar"] .p-card-cat { letter-spacing: 0; 
 }
 .pdf-info { flex: 1; min-width: 240px; }
 .pdf-info h2 { color: #fff; font-size: clamp(1.2rem, 2.6vw, 1.7rem); margin-block: .35rem; }
-.pdf-info .meta-line { color: #aeb4c2; }
+.pdf-info .meta-line { color: #aeb4c2; min-height: 3.3em; }
 .pdf-info .kicker { color: var(--amber); }
 .pdf-actions { display: flex; gap: .7rem; flex-wrap: wrap; }
 .pdf-card .btn-ghost { border-color: rgba(255, 255, 255, .4); color: #fff; }
@@ -642,7 +708,7 @@ html[lang="ar"] .p-card-brand, html[lang="ar"] .p-card-cat { letter-spacing: 0; 
 .form-card.wa-card { background: var(--ink); border-color: var(--ink); color: #e8eaf0; }
 .wa-card .btn-ghost { border-color: rgba(255, 255, 255, .4); color: #fff; }
 .wa-card .btn-ghost:hover { background: #fff; color: var(--ink); }
-.wa-card h3 { color: #fff; }
+.wa-card h3, .wa-card h2 { color: #fff; }
 .wa-card .kicker { color: var(--amber); }
 .wa-card .meta-line { color: #aeb4c2; }
 .wa-number {
@@ -740,7 +806,7 @@ html[dir="rtl"] .cart-panel { animation-name: cartInRtl; }
   display: flex; flex-wrap: wrap; gap: .28rem; margin-top: .35rem;
 }
 .p-card-opts span {
-  font-size: .68rem; font-weight: 600; color: var(--ink-2);
+  font-size: .75rem; font-weight: 600; color: var(--ink-2);
   background: var(--bg); border: 1px solid var(--line);
   border-radius: var(--pill); padding: .14em .55em;
 }
@@ -832,7 +898,7 @@ html[dir="rtl"] .cart-panel { animation-name: cartInRtl; }
 .why-card:hover { border-color: var(--amber); transform: translateY(-4px); box-shadow: var(--sh-2); }
 .why-num {
   font-family: var(--font-display); font-weight: 700; font-size: 1.6rem;
-  color: var(--amber); margin-bottom: .5rem; letter-spacing: -.02em;
+  color: var(--amber-600); margin-bottom: .5rem; letter-spacing: -.02em;
 }
 .why-card h3 { font-size: 1rem; margin-bottom: .35rem; }
 .why-card p { font-size: .86rem; color: var(--muted); }
@@ -894,13 +960,32 @@ html[dir="rtl"] .cart-panel { animation-name: cartInRtl; }
 .page-hero .container { position: relative; }
 .page-hero h1 { color: #fff; font-size: clamp(1.8rem, 4vw, 3rem); margin-block: .5rem .6rem; }
 .page-hero p { color: #aeb4c2; max-width: 64ch; }
+/* category hero is filled from the catalog after boot: reserve the title
+   line and clamp the description so the page below never jumps (CLS) */
+#catTitle { min-height: 1.16em; }
+#catDesc {
+  min-height: 1.65em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden;
+}
+/* one scrollable chip rail: the row keeps a constant height whatever the
+   number of subcategories */
+#subCats {
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  min-height: 37px; padding-bottom: 2px;
+}
+#subCats::-webkit-scrollbar { display: none; }
+#subCats .chip { flex: none; }
 .page-hero .kicker { color: var(--amber); }
 
 /* breadcrumbs */
 .breadcrumbs {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .45em;
+  display: flex; flex-wrap: nowrap; align-items: center; gap: .45em;
   font-size: .8rem; color: var(--muted); margin-bottom: 1rem;
+  min-height: 22px; white-space: nowrap; overflow-x: auto;
+  scrollbar-width: none;
 }
+.breadcrumbs::-webkit-scrollbar { display: none; }
+.breadcrumbs > * { flex: none; }
 .breadcrumbs a { color: var(--amber-600); font-weight: 600; }
 .breadcrumbs a:hover { text-decoration: underline; }
 .bc-sep { color: var(--line-2); }
@@ -914,7 +999,8 @@ html[dir="rtl"] .cart-panel { animation-name: cartInRtl; }
   display: grid; gap: .9rem; align-content: start;
   max-height: calc(100vh - 120px); overflow: auto;
 }
-.filters-body { display: grid; gap: .9rem; align-content: start; }
+.filters-body { display: grid; gap: .9rem; align-content: start; visibility: hidden; }
+.filters-body.is-ready { visibility: visible; }
 .filter-card {
   background: var(--surface); border: 1.5px solid var(--line);
   border-radius: var(--r-lg); padding: 1rem 1.05rem;
@@ -999,6 +1085,12 @@ html[lang="ar"] .filter-title { letter-spacing: 0; }
 }
 
 .catalog-main { min-width: 0; display: grid; gap: 1.1rem; }
+.catalog-search {
+  width: 100%; padding: .8em 1em;
+  border: 1.5px solid var(--line); border-radius: 999px;
+  font: inherit; font-size: 1rem;
+}
+.catalog-search:focus { outline: 3px solid var(--amber); outline-offset: 0; }
 .toolbar {
   display: flex; align-items: center; justify-content: space-between;
   gap: 1rem; flex-wrap: wrap;
@@ -1529,18 +1621,21 @@ html[lang="ar"] .nu-cat { letter-spacing: 0; }
 }
 .footer-brand .logo-txt strong { color: #fff; }
 .footer-tag { font-size: .9rem; color: #aeb4c2; margin-top: .9rem; max-width: 34ch; }
-.footer-col h4 {
-  color: #fff; font-size: .74rem; font-weight: 700;
+.footer-col h2, .footer-col h3 {
+  color: #fff; font-size: .75rem; font-weight: 700;
   letter-spacing: .14em; text-transform: uppercase; margin-bottom: 1rem;
   font-family: var(--font-display);
 }
-html[lang="ar"] .footer-col h4 { letter-spacing: 0; }
+html[lang="ar"] .footer-col h2, html[lang="ar"] .footer-col h3 { letter-spacing: 0; }
 .footer-col ul { list-style: none; padding: 0; display: grid; gap: .5rem; }
 .footer-col:not(.footer-brand):not(.footer-contact) > a { display: block; margin-bottom: .42rem; }
 .footer-col a { font-size: .9rem; color: #aeb4c2; transition: color .15s; }
 .footer-col a:hover { color: var(--amber); }
+.footer-col .btn-wa { color: #fff; }
+.footer-col .btn-ghost { color: #fff; border-color: rgba(255,255,255,.4); }
+.footer-col .btn-ghost:hover { background: var(--amber); border-color: var(--amber); color: var(--ink); }
 .footer-cta-list { display: grid; gap: .6rem; }
-.footer-legal { position: relative; font-size: .8rem; color: #767d8d; display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; justify-content: space-between; padding-block: 1.2rem; border-top: 1.5px solid rgba(255, 255, 255, .1); }
+.footer-legal { position: relative; font-size: .8rem; color: #8f96a6; display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; justify-content: space-between; padding-block: 1.2rem; border-top: 1.5px solid rgba(255, 255, 255, .1); }
 .footer-sync { color: var(--amber); font-weight: 600; }
 .footer-bottom {
   position: relative; font-size: .8rem; color: #9ea4b2;
@@ -1635,6 +1730,8 @@ html[dir="rtl"] .drawer-panel { animation-name: slideInRtl; }
 }
 @media (max-width: 720px) {
   body { font-size: 15.5px; }
+  #site-header { min-height: 91px; }
+  #catDesc { min-height: 3.3em; -webkit-line-clamp: 2; }
   .site-header { padding-inline: .6rem; }
   .nav-bar { padding: .38rem .45rem .38rem .7rem; border-radius: 22px; }
   .logo { margin-inline-end: .3rem; gap: .45rem; }
@@ -1661,9 +1758,9 @@ html[dir="rtl"] .drawer-panel { animation-name: slideInRtl; }
   .grid { gap: .8rem; }
   .p-card-body { gap: .22rem; padding: .62rem .7rem .5rem; }
   .p-card-head { gap: .24rem; padding-bottom: .38rem; }
-  .p-card-brand { font-size: .56rem; padding: .18em .55em; }
+  .p-card-brand { font-size: .75rem; padding: .18em .55em; }
   .p-card-cat {
-    font-size: .6rem; max-width: 100%;
+    font-size: .75rem; max-width: 100%;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .p-card-name {
@@ -1680,14 +1777,14 @@ html[dir="rtl"] .drawer-panel { animation-name: slideInRtl; }
     unicode-bidi: plaintext; text-align: right;
     padding-right: 12px; margin-right: -12px;
   }
-  .p-card-meta { margin-top: 0; padding-top: .28rem; font-size: .67rem; gap: .28rem; }
+  .p-card-meta { margin-top: 0; padding-top: .28rem; font-size: .75rem; gap: .28rem; }
   .p-card-swatches { margin-top: .22rem; padding-top: .28rem; }
   .sw-dot { width: 11px; height: 11px; }
-  .sw-more { font-size: .63rem; }
+  .sw-more { font-size: .75rem; }
   .p-card-opts { margin-top: .24rem; gap: .22rem; }
-  .p-card-opts span { font-size: .62rem; padding: .12em .5em; }
-  .p-reason { font-size: .62rem; padding: .22em .55em; }
-  .stock-pill { bottom: .42rem; inset-inline-start: .42rem; font-size: .62rem; padding: .24em .58em; }
+  .p-card-opts span { font-size: .75rem; padding: .12em .5em; }
+  .p-reason { font-size: .75rem; padding: .22em .55em; }
+  .stock-pill { bottom: .42rem; inset-inline-start: .42rem; font-size: .75rem; padding: .24em .58em; }
   .p-card-share-slot { top: .42rem; inset-inline-end: .42rem; }
   .share-overlay { width: 30px; height: 30px; }
   .p-card-actions {
@@ -1696,7 +1793,7 @@ html[dir="rtl"] .drawer-panel { animation-name: slideInRtl; }
   }
   /* price label = own full-width line, then the two icon buttons split the
      row evenly so the footer reads as one organized bar */
-  .p-card-actions .price-chip { flex: 0 0 100%; text-align: center; font-size: .66rem; padding: .26em .62em; }
+  .p-card-actions .price-chip { flex: 0 0 100%; text-align: center; font-size: .75rem; padding: .26em .62em; }
   /* action buttons icon-only on phones: the label ("Choisir les options" /
      "Choisir la couleur" / "Ajouter au devis") stretched full width and
      crowded the card — the icon alone says it; aria-label keeps it named */

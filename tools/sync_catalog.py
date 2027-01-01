@@ -5,8 +5,10 @@ sync_catalog.py — FORBEST catalog synchronizer (stdlib only, no dependencies).
 Pulls the live forbest.ma catalog (sitemap -> categories -> products ->
 static content) and writes two deterministic JSON files:
 
-    assets/data/catalog.json   categories + brands + products (search index)
-    assets/data/content.json   home copy, FAQ, about, contact, catalogues, trends
+    assets/data/catalog.json        categories + brands + products (full index)
+    assets/data/catalog.lite.json   listing payload (no description/specs/attributes/url)
+    assets/data/p/<slug>.json       product page bundle: {product, related[]}
+    assets/data/content.json        home copy, FAQ, about, contact, catalogues, trends
 
 Run:  python3 tools/sync_catalog.py [--quiet]
 Used by: .github/workflows/sync-deploy.yml (daily cron + every push)
@@ -155,6 +157,7 @@ def mirror_images(products: list[dict], log) -> None:
     urls = [u for u in urls if u not in local_ok]
     if not urls and local_ok:
         log(f"   images: {len(local_ok)} product images served locally ✓")
+        _ensure_sm_images(log)
         return
 
     def plan(u: str) -> tuple[str, list[tuple[str, str]]]:
@@ -236,6 +239,37 @@ def mirror_images(products: list[dict], log) -> None:
     log(f"   images: {total - kept}/{total} product images served locally"
         + (f", {kept} remote fallback(s), {failed} download error(s)"
            if kept or failed else " ✓"))
+    _ensure_sm_images(log)
+
+
+def _ensure_sm_images(log=None) -> None:
+    """Derive the 400 px card/hero variant from the mirrored 600 px _md.
+
+    Cards only display 160-320 CSS px, so `_md` (600 px) was 2-4x the
+    needed pixels. `_sm` is generated locally (Pillow) — never fetched —
+    and served through srcset; skipped cleanly when Pillow is absent.
+    """
+    try:
+        from PIL import Image
+    except Exception:  # noqa: BLE001 — Pillow is optional at sync time
+        if log:
+            log("   images: Pillow absent — skipped _sm variants")
+        return
+    made = 0
+    for md in IMG_DIR.glob("*_md.webp"):
+        dest = md.with_name(md.name[:-len("_md.webp")] + "_sm.webp")
+        if dest.exists() and dest.stat().st_size > 0:
+            continue
+        try:
+            with Image.open(md) as im:
+                im = im.convert("RGBA").resize((400, 400), Image.LANCZOS)
+                im.save(dest, "WEBP", quality=78, method=4)
+            made += 1
+        except Exception as exc:  # noqa: BLE001
+            if log:
+                log(f"   ! _sm variant failed for {md.name}: {exc}")
+    if made and log:
+        log(f"   images: {made} _sm.webp (400 px) generated")
 
 
 # ---------------------------------------------------------------- parsing
@@ -309,8 +343,8 @@ def media_images(page: str) -> list[str]:
                 continue
             # strip query string only for identity check
             u_no_q = u.split("?")[0]
-            base = re.sub(r"_(?:original|md|thumb)(\.\w+)$", r"\1", u_no_q)
-            rank = 2 if "_original." in u_no_q else (1 if not re.search(r"_(?:md|thumb)\.", u_no_q) else 0)
+            base = re.sub(r"_(?:original|sm|md|thumb)(\.\w+)$", r"\1", u_no_q)
+            rank = 2 if "_original." in u_no_q else (1 if not re.search(r"_(?:sm|md|thumb)\.", u_no_q) else 0)
             if base not in seen or rank > seen[base][1]:
                 seen[base] = (u_no_q, rank)
         return [u for u, _ in seen.values()]
@@ -883,7 +917,7 @@ def image_hygiene(products):
     Returns the cleaned list (same dicts, reordered images).
     """
     def img_key(u):
-        return re.sub(r"_(original|md|thumb)(\.\w+)?$", "", u.split("/")[-1])
+        return re.sub(r"_(original|sm|md|thumb)(\.\w+)?$", "", u.split("/")[-1])
 
     def norm_name(s):
         s = re.sub(r"[^\w\s]", " ", (s or "").lower(), flags=re.UNICODE)
@@ -930,6 +964,100 @@ def image_hygiene(products):
         if best_i:
             p["images"] = [imgs[best_i]] + imgs[:best_i] + imgs[best_i + 1:]
     return products, dropped
+
+
+# ------------------------------------------------- derived data payloads
+# Browsers never need the marketing copy to draw a listing grid, and a
+# product page only needs its own record. catalog.json stays the full
+# index; two derived sets are emitted next to it and kept in sync by every
+# code path that rewrites catalog.json (full sync + the partial modes).
+
+LITE_DROP_FIELDS = ("description", "specs", "attributes", "url")
+
+
+def lite_product(p: dict) -> dict:
+    return {k: v for k, v in p.items() if k not in LITE_DROP_FIELDS}
+
+
+def build_lite_catalog(catalog: dict) -> dict:
+    return {**catalog, "products": [lite_product(p) for p in catalog["products"]]}
+
+
+def _category_trees(catalog: dict) -> dict[str, set[str]]:
+    kids: dict[str, list[str]] = {}
+    for c in catalog["categories"]:
+        kids.setdefault(c.get("parent") or "", []).append(c["slug"])
+
+    def tree(root: str) -> set[str]:
+        out: set[str] = set()
+        stack = [root]
+        while stack:
+            s = stack.pop()
+            if s in out:
+                continue
+            out.add(s)
+            stack.extend(kids.get(s, []))
+        return out
+
+    return {c["slug"]: tree(c["slug"]) for c in catalog["categories"]}
+
+
+def build_product_bundles(catalog: dict) -> dict[str, dict]:
+    """One bundle per product page: the full product record plus up to 8
+    related cards. Related slugs come first; below 4, the rest is filled
+    from the same category subtree (the rule product.js used to compute
+    client-side from the full catalog)."""
+    products = catalog["products"]
+    lite = {p["slug"]: lite_product(p) for p in products}
+    trees = _category_trees(catalog)
+    bundles: dict[str, dict] = {}
+    for p in products:
+        chosen: list[str] = []
+        for s in p.get("related") or []:
+            if s in lite and s != p["slug"] and s not in chosen:
+                chosen.append(s)
+        chosen = chosen[:8]
+        if len(chosen) < 4:
+            tree = trees.get(p.get("categorySlug", ""), {p.get("categorySlug", "")})
+            seen = set(chosen) | {p["slug"]}
+            for q in products:
+                if len(chosen) >= 8:
+                    break
+                if q["categorySlug"] in tree and q["slug"] not in seen:
+                    chosen.append(q["slug"])
+                    seen.add(q["slug"])
+        bundles[p["slug"]] = {"product": p, "related": [lite[s] for s in chosen[:8]]}
+    return bundles
+
+
+def write_derived_catalog(catalog: dict, log=None) -> None:
+    DATA.mkdir(parents=True, exist_ok=True)
+    lite = build_lite_catalog(catalog)
+    new = json.dumps(lite, ensure_ascii=False, separators=(",", ":"))
+    dest = DATA / "catalog.lite.json"
+    old = dest.read_text(encoding="utf-8") if dest.exists() else ""
+    dest.write_text(new, encoding="utf-8")
+    if log:
+        log(f"   catalog.lite.json: {len(new):,} bytes"
+            + (" (changed)" if new != old else " (unchanged)"))
+    bundles = build_product_bundles(catalog)
+    pdir = DATA / "p"
+    pdir.mkdir(parents=True, exist_ok=True)
+    changed = 0
+    for slug, bundle in bundles.items():
+        f = pdir / f"{slug}.json"
+        payload = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"))
+        if not f.exists() or f.read_text(encoding="utf-8") != payload:
+            f.write_text(payload, encoding="utf-8")
+            changed += 1
+    removed = 0
+    for f in pdir.glob("*.json"):
+        if f.stem not in bundles:
+            f.unlink()
+            removed += 1
+    if log:
+        log(f"   p/<slug>.json: {len(bundles)} files ({changed} changed"
+            + (f", {removed} removed" if removed else "") + ")")
 
 
 def main() -> int:
@@ -1023,6 +1151,7 @@ def main() -> int:
         mirror_images(cat["products"], log)
         src.write_text(json.dumps(cat, ensure_ascii=False, separators=(",", ":")),
                        encoding="utf-8")
+        write_derived_catalog(cat, log)
         log(f"   updated galleries={changed_imgs}, stock={fixed_stock}, "
             f"skus={fixed_sku}, pruned_related={pruned_rel}, missed={missed}")
         log(f"done in {time.time() - t0:.0f}s")
@@ -1057,6 +1186,7 @@ def main() -> int:
                 with_var += 1
         src.write_text(json.dumps(cat, ensure_ascii=False, separators=(",", ":")),
                        encoding="utf-8")
+        write_derived_catalog(cat, log)
         log(f"   {filled} products with characteristics, {empty} without, "
             f"{with_var} with variant options, {missed} page(s) not fetched")
         log(f"done in {time.time() - t0:.0f}s")
@@ -1072,6 +1202,7 @@ def main() -> int:
         mirror_images(cat["products"], log)
         src.write_text(json.dumps(cat, ensure_ascii=False, separators=(",", ":")),
                        encoding="utf-8")
+        write_derived_catalog(cat, log)
         log(f"done in {time.time() - t0:.0f}s")
         return 0
 
@@ -1266,6 +1397,7 @@ def main() -> int:
         old = dest.read_text(encoding="utf-8") if dest.exists() else ""
         dest.write_text(new, encoding="utf-8")
         log(f"   {name}: {len(new):,} bytes" + (" (changed)" if new != old else " (unchanged)"))
+    write_derived_catalog(catalog, log)
 
     # sitemap: static pages + every product & category URL (SEO)
     SITE = "https://nova-pub.github.io/web"   # ← tools/set_site_url.sh rewrites this

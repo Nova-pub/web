@@ -32,6 +32,7 @@ const ok = (name, cond, extra = "") => {
   ok("suggest rows appear", rows >= 3, `(${rows})`);
   await page.click("#searchDrop .search-row");
   await page.waitForFunction(() => location.href.includes("product.html"), { timeout: 5000 });
+  await page.waitForSelector("h1", { timeout: 5000 });
   const pdName = await page.$eval("h1", (e) => e.textContent.trim());
   ok("navigates to a real product", pdName.length > 3, `(${pdName})`);
 
@@ -708,6 +709,10 @@ const ok = (name, cond, extra = "") => {
   await page11.waitForSelector("#pdFull");
   await page11.click("#pdFull");
   await page11.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
+  await page11.waitForFunction(() => {
+    const im = document.querySelector("#pdLbImg");
+    return im && im.complete && im.naturalWidth > 0;
+  }, { timeout: 5000 });
   const lb0 = await page11.evaluate(() => {
     const img = document.querySelector("#pdLbImg");
     return {
@@ -738,9 +743,12 @@ const ok = (name, cond, extra = "") => {
     lock: document.documentElement.classList.contains("lb-open"),
     main: document.querySelector("#pdMainImg").getAttribute("src"),
   }));
+  // main gallery now serves the 600 px _md while the fullscreen lightbox
+  // fetches the original — compare the underlying image, not the variant suffix
+  const imgBase = (u) => String(u || "").replace(/_(original|md|sm|thumb)(\.\w+)$/, "$2");
   ok("X closes the lightbox and keeps the current image in sync",
-    lbBeforeClose.count === "3 / 7" && lbClosed.hidden && !lbClosed.lock && lbClosed.main === lbBeforeClose.src,
-    JSON.stringify({ count: lbBeforeClose.count, hidden: lbClosed.hidden, lock: lbClosed.lock }));
+    lbBeforeClose.count === "3 / 7" && lbClosed.hidden && !lbClosed.lock && imgBase(lbClosed.main) === imgBase(lbBeforeClose.src),
+    JSON.stringify({ count: lbBeforeClose.count, hidden: lbClosed.hidden, lock: lbClosed.lock, main: lbClosed.main, lb: lbBeforeClose.src }));
   await page11.click("#pdFull");
   await page11.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
   await page11.keyboard.press("Escape");
@@ -781,6 +789,10 @@ const ok = (name, cond, extra = "") => {
   ok("phone emulation is coarse-pointer", finePhone === false, `(${finePhone})`);
   await page12.tap("#pdMainImg");
   await page12.waitForSelector("#pdLb", { visible: true, timeout: 3000 });
+  await page12.waitForFunction(() => {
+    const im = document.querySelector("#pdLbImg");
+    return im && im.complete && im.naturalWidth > 0;
+  }, { timeout: 5000 });
   const lbPhone = await page12.evaluate(() => {
     const img = document.querySelector("#pdLbImg");
     const w = img.getBoundingClientRect();

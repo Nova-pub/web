@@ -31,6 +31,7 @@ export async function init() {
   document.getElementById("brandsRow").innerHTML = catalog.brands
     .map((b) => `<a class="brand-pill" href="products.html?brand=${encodeURIComponent(b.slug)}">${esc(b.name)}</a>`)
     .join("");
+  document.getElementById("aboutProse").closest(".content-pending")?.classList.remove("content-pending");
 }
 
 function esc(s) {

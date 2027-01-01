@@ -29,6 +29,7 @@ export async function init() {
     document.head.appendChild(ld);
   }
   bindWa(box);
+  box.closest(".content-pending")?.classList.remove("content-pending");
 }
 
 function esc(s) {

@@ -7,8 +7,10 @@ export async function init() {
   const arts = content.articles || [];
   const box = document.getElementById("articles");
 
+  const pending = box.closest(".content-pending");
   if (!arts.length) {
     box.innerHTML = `<div class="empty"><p>${t("tr.empty")}</p></div>`;
+    pending?.classList.remove("content-pending");
     return;
   }
   box.innerHTML = arts.map((a, i) => `
@@ -22,6 +24,8 @@ export async function init() {
         <a class="btn btn-wa btn-sm" href="quote.html" style="margin-top:.6rem">${t("q.title")} <span class="dir-arrow" aria-hidden="true">→</span></a>
       </div>
     </details>`).join("");
+
+  pending?.classList.remove("content-pending");
 
   /* open the article linked from the homepage */
   if (location.hash) {
