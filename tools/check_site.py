@@ -25,6 +25,9 @@ EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.\w{2,}(?!.*\.(?:webp|jpg|jpeg|png|svg))")
 SOCIAL = re.compile(r"https?://(?:www\.)?(?:facebook\.com/(?!sharer)|instagram\.com/|linkedin\.com/|youtube\.com/|tiktok\.com/)\S*", re.I)
 WA_THIRD = re.compile(r"wa\.me/(?!212768533129)\d{8,}|api\.whatsapp\.com/(?:phone=(?!212768533129)\d|\?text=)", re.I)
 MY_OWN_WA = re.compile(r"212768533129|212[\s.-]?768[\s.-]?533[\s.-]?129")
+MY_OWN_EMAIL = re.compile(r"novapub\.ma@gmail\.com", re.I)
+MY_OWN_IG = re.compile(
+    r"https?://(?:www\.)?instagram\.com/nova_pub\.ma/?(?:\?[^\s\"'<>]*)?", re.I)
 CITY = re.compile(r"\bSalé\b|\bTanger\b|(?<![\u0621-\u064A])سلا(?![\u0621-\u064A])|(?<![\u0621-\u064A])طنجة(?![\u0621-\u064A])", re.I)
 SUPPLIER_SKU = re.compile(r"\bFB26-\d+|\bNP-26-\d+-COPY\b", re.I)
 # pictographic emoji are banned everywhere client-visible (typographic
@@ -74,8 +77,10 @@ def check_page(path: Path) -> None:
 
 
 def check_leaks(path: Path, text: str) -> None:
-    # the client's own WhatsApp number is the whole point of the site
+    # the client's own contact channels are the whole point of the site
     text = MY_OWN_WA.sub(" ", text)
+    text = MY_OWN_EMAIL.sub(" ", text)
+    text = MY_OWN_IG.sub(" ", text)
     # SVG path data is decimals, not phone numbers
     text = re.sub(r'\bd="[^"]*"', " ", text)
     # the image mirror may legitimately keep remote URLs only as a

@@ -69,6 +69,8 @@ export const ICONS = {
   check: svg(`<path d="m4 12.6 5.2 5.2L20 6.6"/>`),
   doc: svg(`<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h5"/>`),
   help: svg(`<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.6 2.6 0 1 1 3.5 2.5c-.8.4-1.1 1-1.1 1.9"/><path d="M12 16.7h.01"/>`),
+  mail: svg(`<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.6 7 8.4 6 8.4-6"/>`),
+  instagram: svg(`<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/>`),
   search: svg(`<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>`),
   cart: svg(`<path d="M3 4h2.6l2.3 11h10l2.3-8H7"/><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/>`),
   cartPlus: svg(`<path d="M3 4h2.6l2.3 11h10l2.3-8H7"/><circle cx="9.5" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/><path d="M13 8.5v5M10.5 11h5"/>`),
@@ -536,12 +538,16 @@ export async function mountFooter() {
       </div>
       <div class="footer-col footer-contact">
         <h2>${t("ftr.contact")}</h2>
-        <p class="footer-tag" style="margin-top:0">${t("ftr.waOnly")}</p>
+        <p class="footer-tag" style="margin-top:0">${t("ftr.contactNote")}</p>
         <div class="footer-cta-list">
           <a class="btn btn-wa btn-sm" href="${waHref}" target="_blank" rel="noopener" data-wa="general" data-source="footer">${icon("chat")} ${t("c.waCta")}</a>
           <a class="btn btn-ghost btn-sm" href="quote.html">${t("nav.quote")}</a>
         </div>
         <p class="meta-line" style="margin-top:.7rem;color:var(--amber)"><bdi dir="ltr">${esc(CONFIG.WHATSAPP_DISPLAY)}</bdi></p>
+        <div class="footer-direct">
+          <a href="mailto:${esc(CONFIG.EMAIL)}">${icon("mail")} <bdi dir="ltr">${esc(CONFIG.EMAIL)}</bdi></a>
+          <a href="${esc(CONFIG.INSTAGRAM)}" target="_blank" rel="noopener">${icon("instagram")} <bdi dir="ltr">${esc(CONFIG.INSTAGRAM_DISPLAY)}</bdi></a>
+        </div>
       </div>
     </div>
     <div class="footer-bottom">

@@ -3,9 +3,24 @@
 Liste de prospection terrain des commerces de **publicité, impression et signalétique** à Fès, constituée à partir des 80 entrées de `fes pubs.docx` (vérifiées une par une sur Google Maps) et complétée par une recherche systématique dans toute la ville.
 
 - **Fichier principal :** `novapub_prospection_fes.xlsx` (4 onglets : `À visiter`, `Hors cible`, `Exclus`, `Synthèse`)
-- **Mise à jour :** 31/12/2026
+- **Mise à jour :** 01/01/2027
 - **Point de départ des tournées :** Stade du Complexe Sportif de Fès (Saiss) — `34.002638, -4.970113`
 - **Contenu :** **194 fiches à visiter** (cœur pub & impression), **133 fiches hors cible** (annexe, sans tournée), **30 fiches écartées** (motif dans l'onglet `Exclus`)
+
+## Contact NOVAPUB (sur le terrain)
+
+- **WhatsApp :** +212 768 533 129 — `https://wa.me/212768533129`
+- **E-mail :** novapub.ma@gmail.com
+- **Instagram :** @nova_pub.ma — `https://www.instagram.com/nova_pub.ma/`
+- **Site / catalogue :** `https://nova-pub.github.io/web/`
+
+Le bloc contact est repris dans l'onglet `Synthèse` du classeur.
+
+## Catalogue WhatsApp Business
+
+- **`whatsapp_catalogue.csv`** : 64 produits (8 par catégorie) prêts à copier dans WhatsApp Business — nom, description FR et AR (≤ 256 caractères, « Prix sur devis. »), photo locale et URL, 2 images alternatives, lien fiche produit et lien catégorie. Séparateur `;`, encodage UTF-8 avec BOM (Excel / Google Sheets).
+- **Photos :** `../assets/img/wa/` — 64 photos produit 800 × 800 px + `whatsapp-profile.png` (640 × 640 px, photo de profil professionnelle).
+- **Guide complet :** `../docs/whatsapp-catalog.md` (mode d'emploi, textes à copier, liens directs).
 
 ## Ordre de visite (quartier par quartier)
 
@@ -108,6 +123,7 @@ Colonnes : `N°`, `Nom`, `Type`, `Catégorie Google`, `Adresse`, `Téléphone`, 
 
 ```bash
 python3 prospection/build_prospection.py
+python3 tools/build_wa_catalogue.py   # régénère le CSV + docs/whatsapp-catalog.md
 ```
 
 Le script (`prospection/build_prospection.py`, Python + openpyxl) relit les données brutes stockées dans `prospection/.build/` (non versionné : réponses Google Maps, coordonnées et géocodage OSM) et réécrit `novapub_prospection_fes.xlsx` ainsi qu'un contrôle texte `prospection/.build/master_review.txt`. Sans le dossier `.build/`, le script ne peut pas tourner : les données brutes ne sont pas commitées pour ne pas alourdir le dépôt.

@@ -14,6 +14,11 @@ export const CONFIG = {
   WHATSAPP: "212768533129",              // ← your real number
   WHATSAPP_DISPLAY: "+212 768 533 129",  // ← human-readable form
 
+  /* ---------- public contact (footer, contact page, JSON-LD) ---------- */
+  EMAIL: "novapub.ma@gmail.com",
+  INSTAGRAM: "https://www.instagram.com/nova_pub.ma/",
+  INSTAGRAM_DISPLAY: "@nova_pub.ma",
+
   /* ---------- YOUR brand ---------- */
   BRAND: {
     name: "NOVAPUB",                     // ← your brand name

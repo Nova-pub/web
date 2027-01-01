@@ -39,9 +39,9 @@ PAGES = {
         desc="Demandez un devis personnalisé : quantités, dimensions, délai. Réponse chiffrée sous 48 heures.",
         path="quote.html", og="website"),
     "contact.html": dict(
-        title="CONTACT — WhatsApp, réponse en moins d'une heure | NOVAPUB",
-        desc="Une seule adresse pour nous joindre : WhatsApp. Réponse rapide, devis sous 48 h, "
-             "livraison partout au Maroc.",
+        title="CONTACT — WhatsApp, e-mail & Instagram | NOVAPUB",
+        desc="Joignez NOVAPUB sur WhatsApp, par e-mail (novapub.ma@gmail.com) ou sur Instagram "
+             "(@nova_pub.ma). Réponse rapide, devis sous 48 h, livraison partout au Maroc.",
         path="contact.html", og="website"),
     "faq.html": dict(
         title="FAQ — commandes, prix, livraison | NOVAPUB",

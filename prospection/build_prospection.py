@@ -28,7 +28,7 @@ OUT = HERE / "novapub_prospection_fes.xlsx"
 REVIEW = BUILD / "master_review.txt"
 
 STADIUM = (34.0026379, -4.9701134)  # Stade du Complexe Sportif de Fès (Saiss)
-TODAY = "31/12/2026"
+TODAY = "01/01/2027"
 
 # ----------------------------------------------------------------------------- palette NOVAPUB (Ink & Amber)
 INK = "12141A"
@@ -972,6 +972,27 @@ def build_workbook(main_rows, annex_rows, excl_rows, hay_order, stats, by_hay, m
         return b
 
     r = 4
+    block_title(r, "Contact NOVAPUB")
+    r += 1
+    contact_rows = [
+        ("WhatsApp", "+212 768 533 129", "https://wa.me/212768533129"),
+        ("E-mail", "novapub.ma@gmail.com", "mailto:novapub.ma@gmail.com"),
+        ("Instagram", "@nova_pub.ma — https://www.instagram.com/nova_pub.ma/", "https://www.instagram.com/nova_pub.ma/"),
+        ("Site", "https://nova-pub.github.io/web/", "https://nova-pub.github.io/web/"),
+    ]
+    for label, value, link in contact_rows:
+        a = ws3.cell(row=r, column=1, value=label)
+        a.font = Font(name="Calibri", size=10, bold=True, color=INK)
+        a.alignment = Alignment(vertical="center")
+        a.border = Border(bottom=thin)
+        b = ws3.cell(row=r, column=2, value=value)
+        b.font = Font(name="Calibri", size=10, color=BLUE_LINK if label != "WhatsApp" else INK)
+        b.alignment = Alignment(horizontal="left", vertical="center")
+        b.hyperlink = link
+        b.border = Border(bottom=thin)
+        ws3.merge_cells(start_row=r, start_column=2, end_row=r, end_column=8)
+        r += 1
+    r += 1
     block_title(r, "Chiffres clés")
     r += 1
     n_init = sum(1 for x in excl_rows if x["source"] == "Liste initiale")

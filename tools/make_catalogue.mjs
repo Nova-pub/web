@@ -46,6 +46,8 @@ const cfgSrc = fs.readFileSync(path.join(ROOT, "assets/js/config.js"), "utf8");
 const grab = (re, d) => (cfgSrc.match(re) || [])[1] || d;
 const SITE = grab(/SITE_URL: *"([^"]+)"/, "https://YOUR-USERNAME.github.io/YOUR-REPO").replace(/\/$/, "");
 const SITE_LABEL = /YOUR-USERNAME|YOUR-REPO/i.test(SITE) ? "Catalogue en ligne" : SITE;
+const EMAIL = "novapub.ma@gmail.com";
+const IG_HANDLE = "@nova_pub.ma";
 const BRAND = grab(/BRAND:[\s\S]*?name:[\s]*"([^"]+)"/, "NOVAPUB");
 const WA = grab(/WHATSAPP_DISPLAY: *"([^"]+)"/, "");
 const WA_TEL = grab(/WHATSAPP: *"([^"]+)"/, "212768533129").replace(/\D/g, "");
@@ -323,7 +325,9 @@ const TOTAL = pageNo + 1;       // + back cover
    our unique digit prefix. */
 const stripOwn = (t) => t
   .replace(/212[\s.-]*768[\s.-]*533[\s\S]{0,60}?129/g, " ")
-  .replace(/212[\s.-]*768[\s.-]*533/g, " ");
+  .replace(/212[\s.-]*768[\s.-]*533/g, " ")
+  .replace(/novapub\.ma@gmail\.com/gi, " ")
+  .replace(/(?:https?:\/\/)?(?:www\.)?instagram\.com\/nova_pub\.ma\/?(?:\?[^\s]*)?/gi, " ");
 const LEAKS = [
   ["supplier name", /\bforbest\b/i],
   ["phone number", /\+212[\d\s().-]{7,}\d|(?<!\d)0[5-7](?:[\s.-]?\d{2}){4}(?!\d)/],
@@ -587,6 +591,7 @@ const backSheet = () => `<section class="sheet back" id="pg-${TOTAL}">
        sous 48 heures. Livraison partout au Maroc.</p>
     <span class="bigbtn">WhatsApp ${esc(WA)}</span>
     <span class="bsite">${esc(SITE_LABEL)}</span>
+    <span class="bmeta">${esc(EMAIL)} · Instagram ${esc(IG_HANDLE)}</span>
   </div>
   ${mk(TOTAL)}
 </section>`;
@@ -805,6 +810,7 @@ h2 { font-family: "Space Grotesk", sans-serif; font-size: 30px; letter-spacing: 
           font-weight: 700; font-size: 14pt; padding: 11px 32px; border-radius: 99px;
           margin-top: 3mm; }
 .bsite { color: #ff9f1c; font-size: 10.5pt; font-weight: 600; }
+.bmeta { color: #cfd3dd; font-size: 9.5pt; font-weight: 500; }
 `;
 
 const buildHtml = () => `<!doctype html><html lang="fr"><head><meta charset="utf-8">

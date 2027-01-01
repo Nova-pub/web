@@ -6,6 +6,54 @@ Gates to run before commit: `AGENTS.md §6`.
 
 ---
 
+## Round 16 — WhatsApp Business (profil + 64 fiches) & contacts e-mail / Instagram (2027-01-01)
+
+### R16.1 Photo de profil et catalogue WhatsApp Business
+- [x] Photo de profil 640 × 640 px rendue depuis `whatsapp.svg` (fond encre,
+      ruban N crème/ambre, marge circulaire) → `assets/img/wa/whatsapp-profile.png`.
+- [x] 64 photos produit 800 × 800 px (8 par catégorie racine), recadrées sur
+      fond blanc depuis nos images catalogue → `assets/img/wa/<catégorie>-01…08.jpg`
+      + `tools/.build/wa/manifest.json` (correspondance fichier → fiche produit).
+- [x] `tools/build_wa_catalogue.py` génère `prospection/whatsapp_catalogue.csv`
+      (UTF-8 BOM, séparateur `;`) et `docs/whatsapp-catalog.md` : nom, descriptions
+      FR + AR (≤ 256 caractères, « Prix sur devis. » / « السعر حسب الطلب. »),
+      photo locale + URL, 2 images alternatives `_md.webp`, lien fiche produit
+      et lien catégorie. Aucun prix inventé, aucune donnée fournisseur.
+- **Accept** : 64 fiches, 8 par catégorie, toutes les images et URL valides,
+  descriptions FR/AR ≤ 256 caractères.
+
+### R16.2 E-mail et Instagram sur le site et les supports de prospection
+- [x] `assets/js/config.js` : `EMAIL`, `INSTAGRAM`, `INSTAGRAM_DISPLAY`
+      (`novapub.ma@gmail.com`, `https://www.instagram.com/nova_pub.ma/`,
+      `@nova_pub.ma`).
+- [x] Pied de page (`ui.js`) : lien e-mail + Instagram avec icônes SVG ; carte
+      dédiée sur `contact.html` (FR/AR via `i18n.js`) ; JSON-LD Organization
+      (`email`, `sameAs`, `telephone`) ; meta contact mise à jour (`seo_head.py`).
+- [x] `tools/check_site.py` + `tools/make_catalogue.mjs` : allowlist de notre
+      propre e-mail et de notre propre Instagram (même principe que `MY_OWN_WA`),
+      le scan des fuites fournisseur reste bloquant.
+- [x] Catalogue PDF : e-mail + Instagram ajoutés au dos de couverture.
+- [x] Prospection : bloc « Contact NOVAPUB » dans l'onglet `Synthèse` du classeur
+      (liens cliquables), `prospection/README.md` mis à jour (contact + catalogue
+      WhatsApp), `prospection/novapub_prospection_fes.xlsx` régénéré.
+- [x] Print : carte de visite et brochure 2 volets A5 avec Instagram (recto,
+      dos, couverture) ; `designs/kit_officiel/company.json` complété ;
+      PDF/PPTX/aperçus régénérés.
+- **Accept** : `check_site.py` PASS, `check_i18n.mjs` PASS, e2e 103/103,
+  shots 20 + pied de page FR/AR/mobile contrôlés, catalogue PDF probe OK.
+
+- **Verified 2027-01-01** : 64 JPG 800 × 800 + profil 640 × 640 (12,7 Ko) ;
+  CSV 64 lignes / 12 colonnes, 0 image ou URL manquante, descriptions max
+  164 car. FR / 150 car. AR ; `check_site.py` PASS (12 pages + 42 assets +
+  catalogue.pdf), `check_i18n.mjs` PASS (226 clés), e2e 103/103,
+  `tools/shots.mjs` 20 captures + footer FR/AR/mobile, `make_catalogue.mjs`
+  → 62 pages / 11,1 Mo, probe OK + leak scan clean ; `build_print_pro` +
+  `finalize_print` → carte 85 Ko, brochure 8,2 Mo, QR décodés, leak scan clean ;
+  xlsx 4 onglets, bloc contact + liens, métadonnées propres ; AI detect sur
+  la copie FR modifiée : **human / 0.054 / human_rate 0.907 / Turnitin 4,9 %**.
+
+---
+
 ## Round 15 — Correctifs CLS / accessibilité des pages secondaires + Google Tag Manager (2027-01-01)
 
 ### R15.1 CLS & accessibilité (pages auditées après R14)
